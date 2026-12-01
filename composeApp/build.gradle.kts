@@ -9,7 +9,7 @@ plugins {
 }
 
 /** App version for the APK and desktop installers; CI passes the tag (v1.2.3 → 1.2.3) with -PappVersion. */
-val appVersion = (findProperty("appVersion") as String?)?.removePrefix("v") ?: "1.1.2"
+val appVersion = (findProperty("appVersion") as String?)?.removePrefix("v") ?: "1.1.3"
 
 kotlin {
     // jvmSharedMain: code for both JVM platforms (Android and desktop), e.g. HTTP downloads for updates.
@@ -53,6 +53,8 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.gms.code.scanner)
+            // The code scanner pulls in androidx.fragment 1.0.0, which Play flags as outdated; force a current one.
+            implementation(libs.androidx.fragment)
             implementation(libs.concentus)
         }
         desktopMain.dependencies {
@@ -113,7 +115,10 @@ android {
     }
     buildTypes {
         getByName("release") {
-            isMinifyEnabled = false
+            // R8: shrinks and obfuscates the release APK/bundle (Play flags 0% obfuscation). Keep rules: proguard-rules.pro.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (keystore != null) signingConfig = signingConfigs.getByName("release")
         }
     }

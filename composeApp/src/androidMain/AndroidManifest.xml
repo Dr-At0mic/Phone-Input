@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-feature android:name="android.hardware.microphone" android:required="true" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
@@ -48,6 +49,13 @@
             android:name="app.phoneinput.android.stream.StreamService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+
+        <!-- The QR scanner library locks its invisible delegate activity to portrait; Android 16 ignores
+             that on large screens and Play flags it, so drop the restriction. -->
+        <activity
+            android:name="com.google.mlkit.vision.codescanner.internal.GmsBarcodeScanningDelegateActivity"
+            android:screenOrientation="unspecified"
+            tools:replace="android:screenOrientation" />
 
         <receiver
             android:name="app.phoneinput.android.update.UpdateInstallReceiver"
