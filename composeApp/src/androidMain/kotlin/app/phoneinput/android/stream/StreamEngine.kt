@@ -1,5 +1,7 @@
 package app.phoneinput.android.stream
 
+import app.phoneinput.protocol.InputAccess
+
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioFormat
@@ -111,13 +113,26 @@ class StreamEngine(
             var lastPublish = 0L
             var lostSince = 0L
 
+            var lastInputAsk = 0L
             while (running) {
+                val micOn = StreamController.state.value.micOn
                 val wanted = AudioConfig(
                     settings.micSource.value,
                     settings.echoCancellation.value,
                     settings.autoGain.value,
                 )
-                if (record == null || wanted != config) {
+                if (!micOn) {
+                    // Connected without the microphone (speaker / mouse / keyboard): release it, keep the 10 ms pace.
+                    if (record != null) {
+                        Log.i(TAG, "Microphone off")
+                        effects.forEach { runCatching { it.release() } }
+                        effects = emptyList()
+                        record.let { runCatching { it.stop() }; it.release() }
+                        record = null
+                        config = null
+                    }
+                    Thread.sleep(PhoneInputProtocol.FRAME_MS.toLong())
+                } else if (record == null || wanted != config) {
                     effects.forEach { runCatching { it.release() } }
                     record?.let { runCatching { it.stop() }; it.release() }
                     Log.i(TAG, "Opening microphone: $wanted")
@@ -127,13 +142,13 @@ class StreamEngine(
                     suppressor.reset()
                 }
 
-                val n = record.read(frame, 0, frame.size, AudioRecord.READ_BLOCKING)
+                val n = if (record != null) record.read(frame, 0, frame.size, AudioRecord.READ_BLOCKING) else frame.size
                 if (n < 0) throw IOException("Microphone read failed ($n)")
                 if (n == 0) continue
-                if (n == frame.size) suppressor.process(frame, settings.noiseSuppression.value)
+                if (record != null && n == frame.size) suppressor.process(frame, settings.noiseSuppression.value)
 
                 val now = SystemClock.elapsedRealtime()
-                val muted = StreamController.state.value.muted
+                val muted = StreamController.state.value.muted || !micOn
                 val db = if (muted) AudioLevels.FLOOR_DB else AudioLevels.rmsDbfs(frame, n)
                 history.push(AudioLevels.toMeter(db))
                 if (muted) frame.fill(0, 0, n)
@@ -161,7 +176,19 @@ class StreamEngine(
                     l.send(Packet.Hello(sessionId, PhoneInputProtocol.SAMPLE_RATE, PhoneInputProtocol.CHANNELS, deviceName, codecs))
                     lastHello = now
                 }
+                if (l != null && acked) InputChannel.attach(l, sessionId) else InputChannel.detach()
+                // Mouse and keyboard: ask while a control screen is open and the computer hasn't answered for good.
                 if (l != null && acked) {
+                    val st = StreamController.state.value
+                    val settled = st.inputAccess == InputAccess.Allowed || st.inputAccess == InputAccess.Denied
+                    if (InputChannel.askNow || (InputChannel.isWanted && !settled && now - lastInputAsk >= 1_000)) {
+                        InputChannel.asked()
+                        lastInputAsk = now
+                        l.send(Packet.InputRequest(sessionId, settings.clientId))
+                        if (st.inputAskedAtMs == 0L) StreamController.update { it.copy(inputAskedAtMs = now) }
+                    }
+                }
+                if (l != null && acked && micOn) {
                     if (codec == Codec.Opus) {
                         val enc = encoder ?: newEncoder().also { encoder = it }
                         if (resetEncoder) {
@@ -252,6 +279,7 @@ class StreamEngine(
             error = e.message ?: "Streaming stopped unexpectedly."
             endedByUser = false
         } finally {
+            InputChannel.detach()
             speakerPlayer?.release()
             speakerPlayer = null
             opened?.let { runCatching { it.close() } }
@@ -336,6 +364,13 @@ class StreamEngine(
                             it.speaker -> it.copy(speakerOn = p.on)
                             else -> it.copy(speakerOn = false)
                         }
+                    }
+                }
+                is Packet.InputState -> if (p.sessionId == sessionId) {
+                    val st = StreamController.state.value
+                    if (st.inputAccess != p.access || st.inputMessage != p.message) {
+                        Log.i(TAG, "Mouse and keyboard: ${p.access}${if (p.message.isNotEmpty()) " (${p.message})" else ""}")
+                        StreamController.update { it.copy(inputAccess = p.access, inputMessage = p.message) }
                     }
                 }
                 is Packet.Bye -> if (p.sessionId == sessionId) {

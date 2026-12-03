@@ -73,6 +73,17 @@ class AppSettings private constructor(context: Context) {
         }
     }
 
+    inner class FloatPref(private val key: String, default: Float, val range: ClosedFloatingPointRange<Float>) {
+        private val flow = MutableStateFlow(prefs.getFloat(key, default).coerceIn(range))
+        val state: StateFlow<Float> = flow.asStateFlow()
+        val value: Float get() = flow.value
+
+        fun set(v: Float) {
+            flow.value = v.coerceIn(range)
+            prefs.edit().putFloat(key, flow.value).apply()
+        }
+    }
+
     private val _micSource = MutableStateFlow(MicSource.of(prefs.getString(KEY_MIC, null)))
     val micSource: StateFlow<MicSource> = _micSource.asStateFlow()
 
@@ -86,6 +97,33 @@ class AppSettings private constructor(context: Context) {
     /** Send Opus instead of raw PCM when the computer supports it. */
     val compression = BoolPref("compression", true)
     val keepScreenOn = BoolPref("keepScreenOn", false)
+
+    /** Mic and speaker as they were when the last session ended ("Restore what was on"). */
+    val micOn = BoolPref("micOn", true)
+    val speakerOn = BoolPref("speakerOn", false)
+    val restoreState = BoolPref("restoreState", true)
+
+    /** Touchpad: pointer gain (× per dp, before acceleration) and scroll gain. */
+    val pointerSpeed = FloatPref("pointerSpeed", 1.4f, 0.4f..3f)
+    val scrollSpeed = FloatPref("scrollSpeed", 1f, 0.3f..3f)
+
+    /** Content follows the fingers, like scrolling on the phone itself. */
+    val naturalScroll = BoolPref("naturalScroll", true)
+    val tapToClick = BoolPref("tapToClick", true)
+    val clickHaptics = BoolPref("clickHaptics", true)
+    val airSensitivity = FloatPref("airSensitivity", 6f, 1f..10f)
+
+    /** Keyboard: true sends each key as typed; false sends the line on Enter. */
+    val liveTyping = BoolPref("liveTyping", true)
+    val keyHaptics = BoolPref("keyHaptics", true)
+
+    /** Identifies this install to computers that remember "allowed to control" (not tied to the device). */
+    val clientId: String = prefs.getString("clientId", null) ?: java.util.UUID.randomUUID().toString().also {
+        prefs.edit().putString("clientId", it).apply()
+    }
+
+    /** The first-run welcome was seen. People updating from an older version already know the app. */
+    val onboarded = BoolPref("onboarded", prefs.contains(KEY_HOSTS) || prefs.contains("lastHostAddress"))
 
     /** Check for new releases when the app opens and download them on Wi-Fi. */
     val autoUpdate = BoolPref("autoUpdate", true)

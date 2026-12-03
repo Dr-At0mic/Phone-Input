@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -30,6 +31,9 @@ class StreamService : Service() {
     private var engine: StreamEngine? = null
     private val main = Handler(Looper.getMainLooper())
 
+    /** Keeps Wi-Fi out of power save while connected; power save adds tens of ms to every packet. */
+    private var wifiLock: WifiManager.WifiLock? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -41,6 +45,7 @@ class StreamService : Service() {
                     return START_NOT_STICKY
                 }
                 startInForeground(host)
+                acquireWifiLock()
                 engine?.stop()
                 val settings = AppSettings.get(this)
                 settings.rememberHost(host)
@@ -53,9 +58,23 @@ class StreamService : Service() {
         return START_NOT_STICKY
     }
 
+    private fun acquireWifiLock() {
+        if (wifiLock?.isHeld == true) return
+        val wifi = applicationContext.getSystemService(WifiManager::class.java) ?: return
+        @Suppress("DEPRECATION")
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) WifiManager.WIFI_MODE_FULL_LOW_LATENCY else WifiManager.WIFI_MODE_FULL_HIGH_PERF
+        wifiLock = runCatching { wifi.createWifiLock(mode, "PhoneInput").apply { setReferenceCounted(false); acquire() } }.getOrNull()
+    }
+
+    private fun releaseWifiLock() {
+        wifiLock?.let { if (it.isHeld) runCatching { it.release() } }
+        wifiLock = null
+    }
+
     private fun shutdown(error: String?) {
         engine?.stop()
         engine = null
+        releaseWifiLock()
         StreamController.finished(error)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -64,6 +83,7 @@ class StreamService : Service() {
     override fun onDestroy() {
         engine?.stop()
         engine = null
+        releaseWifiLock()
         if (StreamController.isStreaming) StreamController.finished(null)
         super.onDestroy()
     }
@@ -88,8 +108,8 @@ class StreamService : Service() {
         val stop = PendingIntent.getService(this, 1, stopIntent(this), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_mic)
-            .setContentTitle("Streaming to ${host.name}")
-            .setContentText("PhoneInput is using your microphone")
+            .setContentTitle("Connected to ${host.name}")
+            .setContentText("PhoneInput: mic, speaker, mouse and keyboard")
             .setOngoing(true)
             .setContentIntent(open)
             .addAction(0, "Stop", stop)

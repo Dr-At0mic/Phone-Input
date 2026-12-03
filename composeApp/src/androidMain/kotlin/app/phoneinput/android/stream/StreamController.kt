@@ -1,5 +1,7 @@
 package app.phoneinput.android.stream
 
+import app.phoneinput.protocol.InputAccess
+
 import android.content.Context
 import androidx.core.content.ContextCompat
 import app.phoneinput.android.Host
@@ -31,6 +33,13 @@ data class StreamUiState(
     val startedAtMs: Long = 0L,
     /** Why the last session ended, shown on the Connect screen. */
     val lastError: String? = null,
+    /** The microphone is captured and sent (off: connected for speaker / mouse / keyboard only). */
+    val micOn: Boolean = true,
+    /** Mouse and keyboard: the computer's answer, null until asked. */
+    val inputAccess: InputAccess? = null,
+    val inputMessage: String = "",
+    /** When control was first asked for in this session (elapsedRealtime), 0 if never. */
+    val inputAskedAtMs: Long = 0L,
 )
 
 /** Process-wide stream state shared by the UI and [StreamService]. */
@@ -40,8 +49,8 @@ object StreamController {
 
     val isStreaming: Boolean get() = _state.value.link != LinkState.Idle
 
-    fun start(context: Context, host: Host) {
-        _state.value = StreamUiState(link = LinkState.Connecting, host = host, startedAtMs = System.currentTimeMillis())
+    fun start(context: Context, host: Host, micOn: Boolean = true, speaker: Boolean = false) {
+        _state.value = StreamUiState(link = LinkState.Connecting, host = host, startedAtMs = System.currentTimeMillis(), micOn = micOn, speaker = speaker)
         ContextCompat.startForegroundService(context, StreamService.startIntent(context, host))
     }
 
@@ -50,6 +59,8 @@ object StreamController {
     }
 
     fun setMuted(muted: Boolean) = _state.update { it.copy(muted = muted) }
+
+    fun setMicOn(on: Boolean) = _state.update { it.copy(micOn = on, muted = if (on) it.muted else false) }
 
     fun setSpeaker(on: Boolean) = _state.update { it.copy(speaker = on, speakerOn = on && it.speakerOn, speakerMessage = null) }
 

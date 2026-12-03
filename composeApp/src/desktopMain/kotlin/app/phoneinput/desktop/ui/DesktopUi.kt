@@ -1,5 +1,7 @@
 package app.phoneinput.desktop.ui
 
+import app.phoneinput.protocol.InputAccess
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -205,6 +207,9 @@ private fun DeviceRow(device: StreamServer.Device, index: Int, level: Float?, mu
                         Icon(PmIcons.Bluetooth, contentDescription = "Bluetooth", tint = PmColors.TextMuted, modifier = Modifier.size(12.dp))
                     app.phoneinput.desktop.net.Transport.WiFi -> Unit
                 }
+                if (device.control == InputAccess.Allowed) {
+                    Icon(PmIcons.Mouse, contentDescription = "Controls the mouse and keyboard", tint = PmColors.Accent, modifier = Modifier.size(12.dp))
+                }
                 if (device.speaker) {
                     Icon(PmIcons.Speaker, contentDescription = "Playing this computer's audio", tint = PmColors.Accent, modifier = Modifier.size(12.dp))
                 }
@@ -311,6 +316,9 @@ private fun MainPane(state: DesktopState, controller: DesktopController, modifie
             )
         }
         state.serverError?.let { Banner(it, PmColors.Danger) }
+        state.controlRequests.forEach { ControlRequest(it, controller) }
+        if (state.inputUnavailable) InputSetup(state, controller)
+        ControlCard(state, controller)
         if (state.outputError) Banner("Couldn't play into ${state.virtualMic.deviceName}. Retrying…", PmColors.Warn)
         if (state.active == null) {
             EmptyState(state, controller)
@@ -475,6 +483,85 @@ private fun ActiveCard(state: DesktopState, controller: DesktopController) {
                     SwitchChip(d.name, onClick = { controller.select(d.sessionId) })
                 }
             }
+        }
+    }
+}
+
+/** A phone asks to control the mouse and keyboard. */
+@Composable
+private fun ControlRequest(device: StreamServer.Device, controller: DesktopController) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(PmColors.Surface)
+            .border(1.dp, PmColors.Accent.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(PmIcons.Mouse, contentDescription = null, tint = PmColors.Accent, modifier = Modifier.size(22.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("${device.name} wants to control this computer's mouse and keyboard", color = PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text("Allow only phones you own. You can stop it any time.", color = PmColors.TextMuted, fontSize = 12.sp)
+        }
+        OutlineButton("Don't allow", onClick = { controller.setControl(device.sessionId, false) }, height = 38.dp, radius = 10.dp)
+        AccentButton("Allow", onClick = { controller.setControl(device.sessionId, true) }, height = 38.dp)
+    }
+}
+
+/** Linux: input needs access to /dev/uinput first. */
+@Composable
+private fun InputSetup(state: DesktopState, controller: DesktopController) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(PmColors.Surface)
+            .border(1.dp, PmColors.Warn.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(PmIcons.Alert, contentDescription = null, tint = PmColors.Warn, modifier = Modifier.size(20.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("A phone wants to use the mouse and keyboard", color = PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                "PhoneInput needs permission to create a virtual mouse and keyboard (/dev/uinput). This is asked once.",
+                color = PmColors.TextMuted,
+                fontSize = 12.sp,
+            )
+        }
+        AccentButton(
+            if (state.enablingInput) "Enabling…" else "Enable",
+            onClick = controller::enableInput,
+            enabled = !state.enablingInput,
+            height = 38.dp,
+        )
+    }
+}
+
+/** Phones currently allowed to control the mouse and keyboard, each with a way to stop it. */
+@Composable
+private fun ControlCard(state: DesktopState, controller: DesktopController) {
+    val controlling = state.connected.filter { it.control == InputAccess.Allowed }
+    if (controlling.isEmpty()) return
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(PmColors.Surface).padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(PmIcons.Mouse, contentDescription = null, tint = PmColors.Accent, modifier = Modifier.size(20.dp))
+        Text(
+            "Mouse & keyboard: " + controlling.joinToString { it.name },
+            color = PmColors.Text,
+            fontSize = 14.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        controlling.forEach { d ->
+            OutlineButton(if (controlling.size > 1) "Stop ${d.name}" else "Stop", onClick = { controller.setControl(d.sessionId, false) }, height = 36.dp, radius = 10.dp)
         }
     }
 }

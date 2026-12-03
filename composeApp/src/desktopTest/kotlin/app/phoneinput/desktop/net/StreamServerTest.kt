@@ -381,4 +381,81 @@ class StreamServerTest {
         assertTrue(synchronized(written) { written.isNotEmpty() && written.all { it.toInt() == 0 } }, "muted output is silence")
         assertTrue(meters.get() > 0, "meter updates published")
     }
+
+    // --- Mouse and keyboard control --------------------------------------------------------
+
+    private class RecordingInjector : app.phoneinput.desktop.input.InputInjector {
+        val log = java.util.Collections.synchronizedList(mutableListOf<String>())
+        override fun unavailableReason(): String? = null
+        override fun move(dx: Int, dy: Int) { log += "move $dx,$dy" }
+        override fun scroll(h: Int, v: Int) { log += "scroll $h,$v" }
+        override fun button(button: Int, down: Boolean) { log += "button $button ${if (down) "down" else "up"}" }
+        override fun key(code: Int, down: Boolean): Boolean { log += "key $code ${if (down) "down" else "up"}"; return true }
+        override fun text(text: String) { log += "text $text" }
+        override fun action(action: app.phoneinput.protocol.InputAction) { log += "action $action" }
+    }
+
+    private fun FakePhone.nextInputState(): Packet.InputState {
+        while (true) {
+            val p = receive()
+            if (p is Packet.InputState) return p
+        }
+    }
+
+    @Test
+    fun controlNeedsApprovalAndAppliesEachEventOnce() {
+        val server = startServer()
+        val injector = RecordingInjector()
+        server.input = app.phoneinput.desktop.input.InputRouter(injector)
+        val trusted = mutableListOf<String>()
+        server.onTrustChanged = { id, _, ok -> if (ok) trusted += id }
+        val phone = phone(server)
+        phone.hello(7, "Pixel")
+
+        phone.send(Packet.InputRequest(7, "install-1"))
+        assertEquals(app.phoneinput.protocol.InputAccess.Pending, phone.nextInputState().access)
+        waitFor { server.snapshot.value.devices.any { it.control == app.phoneinput.protocol.InputAccess.Pending } }
+
+        // Not allowed yet: nothing reaches the computer, the phone is reminded.
+        phone.send(Packet.Input(7, 5, 5, 0, 0, emptyList()))
+        assertEquals(app.phoneinput.protocol.InputAccess.Pending, phone.nextInputState().access)
+        assertTrue(injector.log.isEmpty())
+
+        server.setControl(7, allowed = true)
+        assertEquals(app.phoneinput.protocol.InputAccess.Allowed, phone.nextInputState().access)
+        assertEquals(listOf("install-1"), trusted)
+
+        val down = app.phoneinput.protocol.InputEvent.Key(1, app.phoneinput.protocol.Keys.SHIFT, true)
+        phone.send(Packet.Input(7, 3, -2, 0, 120, listOf(down)))
+        phone.send(Packet.Input(7, 0, 0, 0, 0, listOf(down))) // the Wi-Fi repeat
+        waitFor { injector.log.size >= 3 }
+        Thread.sleep(100)
+        assertEquals(listOf("move 3,-2", "scroll 0,120", "key ${app.phoneinput.protocol.Keys.SHIFT} down"), injector.log.toList())
+
+        // The phone leaves while holding Shift: it is let go.
+        phone.send(Packet.Bye(7))
+        waitFor { injector.log.size == 4 }
+        assertEquals("key ${app.phoneinput.protocol.Keys.SHIFT} up", injector.log.last())
+    }
+
+    @Test
+    fun trustedPhoneIsAllowedAndDeniedPhoneCanAskAgainLater() {
+        var now = 1_000_000L
+        val server = startServer(clock = { now })
+        server.input = app.phoneinput.desktop.input.InputRouter(RecordingInjector())
+        server.isTrustedController = { it == "known" }
+        val phone = phone(server)
+        phone.hello(8, "Tablet")
+        phone.send(Packet.InputRequest(8, "known"))
+        assertEquals(app.phoneinput.protocol.InputAccess.Allowed, phone.nextInputState().access)
+
+        server.setControl(8, allowed = false)
+        assertEquals(app.phoneinput.protocol.InputAccess.Denied, phone.nextInputState().access)
+        server.isTrustedController = { false }
+        phone.send(Packet.InputRequest(8, "known"))
+        assertEquals(app.phoneinput.protocol.InputAccess.Denied, phone.nextInputState().access)
+        now += 6_000
+        phone.send(Packet.InputRequest(8, "known"))
+        assertEquals(app.phoneinput.protocol.InputAccess.Pending, phone.nextInputState().access)
+    }
 }

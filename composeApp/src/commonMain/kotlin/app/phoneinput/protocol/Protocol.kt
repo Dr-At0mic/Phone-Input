@@ -119,6 +119,25 @@ sealed class Packet {
 
     /** Desktop → phone: whether computer audio is being sent; [message] explains a failure. */
     data class SpeakerState(val sessionId: Int, val on: Boolean, val message: String) : Packet()
+
+    /**
+     * Phone → desktop: pointer motion ([dx], [dy] in pixels), scrolling ([scrollX], [scrollY] in
+     * 1/120 of a wheel notch) and recent discrete [events] (repeated; see [InputEvent]).
+     */
+    class Input(
+        val sessionId: Int,
+        val dx: Int,
+        val dy: Int,
+        val scrollX: Int,
+        val scrollY: Int,
+        val events: List<InputEvent>,
+    ) : Packet()
+
+    /** Phone → desktop: asks to control the mouse and keyboard. [clientId] stays the same across sessions. */
+    data class InputRequest(val sessionId: Int, val clientId: String) : Packet()
+
+    /** Desktop → phone: answer to [InputRequest] (and to [Input] while not allowed). */
+    data class InputState(val sessionId: Int, val access: InputAccess, val message: String) : Packet()
 }
 
 object PacketCodec {
@@ -138,6 +157,18 @@ object PacketCodec {
     private const val TYPE_SPEAKER_REQUEST = 11
     private const val TYPE_SPEAKER_AUDIO = 12
     private const val TYPE_SPEAKER_STATE = 13
+    private const val TYPE_INPUT = 14
+    private const val TYPE_INPUT_REQUEST = 15
+    private const val TYPE_INPUT_STATE = 16
+
+    private const val EV_BUTTON = 1
+    private const val EV_KEY = 2
+    private const val EV_TAP = 3
+    private const val EV_TEXT = 4
+    private const val EV_ACTION = 5
+
+    /** Longest text one [InputEvent.Text] carries, in UTF-8 bytes; the phone splits longer text. */
+    const val MAX_TEXT_BYTES = 200
 
     fun encode(packet: Packet): ByteArray {
         val w = ByteWriter(PhoneInputProtocol.MAX_PACKET_BYTES.coerceAtLeast(sizeHint(packet)))
@@ -218,6 +249,27 @@ object PacketCodec {
                 w.i32(packet.sessionId)
                 w.u8(if (packet.active) 1 else 0)
             }
+            is Packet.Input -> {
+                w.u8(TYPE_INPUT)
+                w.i32(packet.sessionId)
+                w.s16(packet.dx)
+                w.s16(packet.dy)
+                w.s16(packet.scrollX)
+                w.s16(packet.scrollY)
+                w.u8(packet.events.size)
+                packet.events.forEach { writeEvent(w, it) }
+            }
+            is Packet.InputRequest -> {
+                w.u8(TYPE_INPUT_REQUEST)
+                w.i32(packet.sessionId)
+                w.str(packet.clientId)
+            }
+            is Packet.InputState -> {
+                w.u8(TYPE_INPUT_STATE)
+                w.i32(packet.sessionId)
+                w.u8(packet.access.code)
+                w.longStr(packet.message)
+            }
         }
         return w.toByteArray()
     }
@@ -242,11 +294,72 @@ object PacketCodec {
                 TYPE_PONG -> Packet.Pong(r.i32(), r.i64())
                 TYPE_BYE -> Packet.Bye(r.i32())
                 TYPE_STATE -> Packet.State(r.i32(), r.u8() == 1)
+                TYPE_INPUT -> {
+                    val id = r.i32()
+                    val dx = r.s16()
+                    val dy = r.s16()
+                    val sx = r.s16()
+                    val sy = r.s16()
+                    val n = r.u8()
+                    Packet.Input(id, dx, dy, sx, sy, List(n) { readEvent(r) }.filterNotNull())
+                }
+                TYPE_INPUT_REQUEST -> Packet.InputRequest(r.i32(), r.str())
+                TYPE_INPUT_STATE -> Packet.InputState(r.i32(), InputAccess.of(r.u8()), r.longStr())
                 else -> null
             }
         }
     } catch (_: MalformedPacketException) {
         null
+    }
+
+    /** id u16, kind u8, payload length u8, payload: unknown kinds can be skipped. */
+    private fun writeEvent(w: ByteWriter, e: InputEvent) {
+        w.u16(e.id and 0xFFFF)
+        when (e) {
+            is InputEvent.Button -> { w.u8(EV_BUTTON); w.u8(2); w.u8(e.button); w.u8(if (e.down) 1 else 0) }
+            is InputEvent.Key -> { w.u8(EV_KEY); w.u8(3); w.u16(e.code); w.u8(if (e.down) 1 else 0) }
+            is InputEvent.Tap -> { w.u8(EV_TAP); w.u8(3); w.u16(e.code); w.u8(e.mods) }
+            is InputEvent.Text -> {
+                val bytes = utf8Prefix(e.text, MAX_TEXT_BYTES)
+                w.u8(EV_TEXT)
+                w.u8(bytes.size)
+                w.bytes(bytes)
+            }
+            is InputEvent.Action -> { w.u8(EV_ACTION); w.u8(1); w.u8(e.action.code) }
+        }
+    }
+
+    private fun readEvent(r: ByteReader): InputEvent? {
+        val id = r.u16()
+        val kind = r.u8()
+        val len = r.u8()
+        val payload = r.take(len)
+        val p = ByteReader(payload, payload.size)
+        return when (kind) {
+            EV_BUTTON -> InputEvent.Button(id, p.u8(), p.u8() == 1)
+            EV_KEY -> InputEvent.Key(id, p.u16(), p.u8() == 1)
+            EV_TAP -> InputEvent.Tap(id, p.u16(), p.u8())
+            EV_TEXT -> InputEvent.Text(id, payload.decodeToString())
+            EV_ACTION -> InputAction.of(p.u8())?.let { InputEvent.Action(id, it) }
+            else -> null
+        }
+    }
+
+    /** At most [max] bytes of [s] in UTF-8, cut on a character boundary. */
+    fun utf8Prefix(s: String, max: Int): ByteArray {
+        val bytes = s.encodeToByteArray()
+        if (bytes.size <= max) return bytes
+        var end = max
+        while (end > 0 && (bytes[end].toInt() and 0xC0) == 0x80) end--
+        return bytes.copyOf(end)
+    }
+
+    /** Encoded size of one event, so the phone can keep packets under the MTU. */
+    fun eventSize(e: InputEvent): Int = 4 + when (e) {
+        is InputEvent.Button -> 2
+        is InputEvent.Key, is InputEvent.Tap -> 3
+        is InputEvent.Text -> utf8Prefix(e.text, MAX_TEXT_BYTES).size
+        is InputEvent.Action -> 1
     }
 
     private fun sizeHint(packet: Packet): Int = when (packet) {
@@ -270,6 +383,15 @@ private class ByteWriter(capacity: Int) {
     fun u16(v: Int) {
         u8(v ushr 8)
         u8(v)
+    }
+
+    fun s16(v: Int) = u16(v.coerceIn(-32768, 32767) and 0xFFFF)
+
+    /** Up to 255 UTF-8 bytes (messages longer than a name). */
+    fun longStr(s: String) {
+        val data = PacketCodec.utf8Prefix(s, 255)
+        u8(data.size)
+        bytes(data)
     }
 
     fun i32(v: Int) {
@@ -324,6 +446,15 @@ private class ByteReader(private val buf: ByteArray, private val end: Int) {
     fun optU8(): Int? = if (pos < end) u8() else null
 
     fun u16(): Int = (u8() shl 8) or u8()
+
+    fun s16(): Int = u16().toShort().toInt()
+
+    fun longStr(): String = str()
+
+    fun take(n: Int): ByteArray {
+        need(n)
+        return buf.copyOfRange(pos, pos + n).also { pos += n }
+    }
 
     fun i32(): Int = (u8() shl 24) or (u8() shl 16) or (u8() shl 8) or u8()
 

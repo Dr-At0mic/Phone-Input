@@ -40,7 +40,14 @@ import androidx.core.view.WindowInsetsControllerCompat
 import app.phoneinput.android.stream.LinkState
 import app.phoneinput.android.stream.StreamController
 import app.phoneinput.android.ui.ConnectScreen
-import app.phoneinput.android.ui.LiveScreen
+import app.phoneinput.android.ui.ConnectedShell
+import app.phoneinput.android.ui.Dest
+import app.phoneinput.android.ui.GuideScreen
+import app.phoneinput.android.ui.WelcomeScreen
+import app.phoneinput.android.ui.KeyboardScreen
+import app.phoneinput.android.ui.MicScreen
+import app.phoneinput.android.ui.MouseScreen
+import app.phoneinput.android.ui.OverviewScreen
 import app.phoneinput.android.ui.SettingsScreen
 import app.phoneinput.android.update.AppUpdates
 import app.phoneinput.ui.theme.PhoneInputTheme
@@ -91,14 +98,33 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class Screen { Connect, Live, Settings }
+private enum class Screen(val dest: Dest?) {
+    Connect(null),
+    Overview(Dest.Overview),
+    Mic(Dest.Mic),
+    Mouse(Dest.Mouse),
+    Keyboard(Dest.Keyboard),
+    Settings(null),
+    Welcome(null),
+    Guide(null),
+}
+
+private fun Dest.screen(): Screen = Screen.entries.first { it.dest == this }
 
 @Composable
 private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<String?>) {
     val context = LocalContext.current
     val stream by StreamController.state.collectAsState()
-    var screen by rememberSaveable { mutableStateOf(if (StreamController.isStreaming) Screen.Live else Screen.Connect) }
+    var screen by rememberSaveable { mutableStateOf(
+            when {
+                StreamController.isStreaming -> Screen.Overview
+                !settings.onboarded.value -> Screen.Welcome
+                else -> Screen.Connect
+            },
+        ) }
     var settingsReturn by rememberSaveable { mutableStateOf(Screen.Connect) }
+    var keyboardReturn by rememberSaveable { mutableStateOf(Screen.Overview) }
+    var guideReturn by rememberSaveable { mutableStateOf(Screen.Connect) }
     var pendingHost by remember { mutableStateOf<Host?>(null) }
     var permissionDenied by remember { mutableStateOf(false) }
 
@@ -112,8 +138,8 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
         pendingHost = null
         if (result[Manifest.permission.RECORD_AUDIO] == true && host != null) {
             permissionDenied = false
-            StreamController.start(context, host)
-            screen = Screen.Live
+            startSession(context, settings, host)
+            screen = Screen.Overview
         } else {
             permissionDenied = true
         }
@@ -123,8 +149,8 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
         StreamController.clearError()
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (granted) {
-            StreamController.start(context, host)
-            screen = Screen.Live
+            startSession(context, settings, host)
+            screen = Screen.Overview
         } else {
             pendingHost = host
             launcher.launch(permissions)
@@ -162,11 +188,41 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
 
     // When a session ends (by the user, the computer, or an error) go back to the device list.
     LaunchedEffect(stream.link) {
-        if (stream.link == LinkState.Idle && screen == Screen.Live) screen = Screen.Connect
+        if (stream.link == LinkState.Idle && screen.dest != null) screen = Screen.Connect
+    }
+
+    fun finishWelcome() {
+        settings.onboarded.set(true)
+        screen = Screen.Connect
     }
 
     BackHandler(enabled = screen != Screen.Connect) {
-        screen = if (screen == Screen.Settings) settingsReturn else Screen.Connect
+        screen = when (screen) {
+            Screen.Welcome -> {
+                finishWelcome()
+                Screen.Connect
+            }
+            Screen.Guide -> guideReturn
+            Screen.Settings -> settingsReturn
+            Screen.Keyboard -> keyboardReturn
+            Screen.Overview -> Screen.Connect
+            else -> Screen.Overview
+        }
+    }
+
+    fun openSettings() {
+        settingsReturn = screen
+        screen = Screen.Settings
+    }
+
+    fun openGuide() {
+        guideReturn = screen
+        screen = Screen.Guide
+    }
+
+    fun open(dest: Dest) {
+        if (dest == Dest.Keyboard && screen != Screen.Keyboard) keyboardReturn = screen
+        screen = dest.screen()
     }
 
     Box(Modifier.fillMaxSize().background(PmColors.Bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -181,23 +237,41 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
                     QrPairing.scan(context, onResult = ::connectFromLink, onError = StreamController::reportError)
                 },
                 qrBusy = qrBusy,
-                onOpenLive = { screen = Screen.Live },
-                onSettings = {
-                    settingsReturn = Screen.Connect
-                    screen = Screen.Settings
-                },
+                onOpenLive = { screen = Screen.Overview },
+                onSettings = ::openSettings,
             )
-            Screen.Live -> LiveScreen(
-                stream = stream,
-                settings = settings,
-                onBack = { screen = Screen.Connect },
-                onSettings = {
-                    settingsReturn = Screen.Live
-                    screen = Screen.Settings
-                },
-                onStop = { StreamController.stop(context) },
-            )
-            Screen.Settings -> SettingsScreen(settings = settings, onBack = { screen = settingsReturn })
+            Screen.Settings -> SettingsScreen(settings = settings, onBack = { screen = settingsReturn }, onGuide = ::openGuide)
+            Screen.Welcome -> WelcomeScreen(onDone = ::finishWelcome, onGuide = ::openGuide)
+            Screen.Guide -> GuideScreen(onBack = { screen = guideReturn })
+            else -> {
+                val dest = screen.dest ?: Dest.Overview
+                ConnectedShell(
+                    current = dest,
+                    stream = stream,
+                    onSelect = ::open,
+                    onSettings = ::openSettings,
+                    // The system keyboard takes the bottom of the screen; Keyboard has a Back arrow instead.
+                    showBottomBar = dest != Dest.Keyboard,
+                ) { wide ->
+                    when (dest) {
+                        Dest.Overview -> OverviewScreen(stream, settings, wide, onOpen = ::open, onSettings = ::openSettings)
+                        Dest.Mic -> MicScreen(stream, settings)
+                        Dest.Mouse -> MouseScreen(stream, settings, wide, onKeyboard = { open(Dest.Keyboard) })
+                        Dest.Keyboard -> KeyboardScreen(stream, settings, wide, onBack = if (wide) null else ({ screen = keyboardReturn }))
+                    }
+                }
+            }
         }
     }
+}
+
+/** Connects with the mic and speaker as they were last time, if the user wants that. */
+private fun startSession(context: android.content.Context, settings: AppSettings, host: Host) {
+    val restore = settings.restoreState.value
+    StreamController.start(
+        context,
+        host,
+        micOn = if (restore) settings.micOn.value else true,
+        speaker = restore && settings.speakerOn.value,
+    )
 }

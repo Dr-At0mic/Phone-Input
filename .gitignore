@@ -25,3 +25,6 @@ docs/
 # Google Play bundles (uploaded to Play Console by hand)
 /play-store
 *.aab
+
+# graphify knowledge graph (local)
+graphify-out/

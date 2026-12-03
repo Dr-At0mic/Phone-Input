@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import app.phoneinput.ui.components.PmSwitch
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
@@ -51,12 +53,9 @@ import app.phoneinput.ui.theme.PmMono
 import kotlinx.coroutines.delay
 
 @Composable
-fun LiveScreen(
+fun MicScreen(
     stream: StreamUiState,
     settings: AppSettings,
-    onBack: () -> Unit,
-    onSettings: () -> Unit,
-    onStop: () -> Unit,
 ) {
     val keepScreenOn by settings.keepScreenOn.state.collectAsState()
     val micSource by settings.micSource.collectAsState()
@@ -76,10 +75,12 @@ fun LiveScreen(
     }
     var micPickerOpen by remember { mutableStateOf(false) }
 
-    val muted = stream.muted
+    val micOn = stream.micOn
+    val muted = stream.muted || !micOn
     val (statusText, statusColor) = when {
         stream.link == LinkState.Connecting -> "Connecting…" to PmColors.Warn
         stream.link == LinkState.Reconnecting -> "Reconnecting…" to PmColors.Warn
+        !micOn -> "Off" to PmColors.TextMuted
         stream.link == LinkState.Standby -> "Standby" to PmColors.TextMuted
         muted -> "Muted" to PmColors.Warn
         else -> "Live" to PmColors.Accent
@@ -87,19 +88,18 @@ fun LiveScreen(
     val live = stream.link == LinkState.Live
 
     val header: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-            BarIconButton(PmIcons.Back, "Back to computers", onBack, Modifier.padding(end = 0.dp))
-            Spacer(Modifier.weight(1f))
+        ScreenHeader("Microphone") {
             StatusChip(statusText, statusColor)
-            Spacer(Modifier.weight(1f))
-            BarIconButton(PmIcons.Sliders, "Settings", onSettings)
+            Spacer(Modifier.width(10.dp))
+            PmSwitch(checked = micOn, onCheckedChange = { settings.setMic(it) })
         }
     }
     val details: @Composable (Modifier) -> Unit = { m ->
         Column(m.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             stream.speakerMessage?.let { Banner(it, PmColors.Warn) }
+            if (!micOn) Banner("The microphone is off. Turn it on to send your voice to the computer.", PmColors.TextMuted)
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Streaming to", color = PmColors.TextMuted, fontSize = 13.sp)
+                Text(if (micOn) "Streaming to" else "Connected to", color = PmColors.TextMuted, fontSize = 13.sp)
                 Text(stream.host?.name ?: "—", color = PmColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 val host = stream.host
                 val transport = host?.transport ?: Transport.WiFi
@@ -131,31 +131,42 @@ fun LiveScreen(
         }
     }
     val controls: @Composable () -> Unit = {
-        val speakerLabel = when {
-            !stream.speaker -> "Play computer audio here"
-            stream.speakerOn -> "Playing computer audio"
-            else -> "Starting computer audio…"
-        }
-        if (stream.speaker) {
-            AccentButton(speakerLabel, onClick = { StreamController.setSpeaker(false) }, icon = PmIcons.Speaker, modifier = Modifier.fillMaxWidth())
-        } else {
-            OutlineButton(speakerLabel, onClick = { StreamController.setSpeaker(true) }, icon = PmIcons.Speaker, enabled = live || stream.link == LinkState.Standby, modifier = Modifier.fillMaxWidth())
-        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-            RoundIconButton(PmIcons.Stop, "Stop streaming", onStop, 64.dp, PmColors.DangerBg, PmColors.Danger)
+            RoundIconButton(
+                PmIcons.Speaker,
+                if (stream.speaker) "Stop playing computer audio here" else "Play computer audio here",
+                { settings.setSpeaker(!stream.speaker) },
+                64.dp,
+                if (stream.speaker) PmColors.AccentBg else PmColors.Surface2,
+                if (stream.speaker) PmColors.Accent else PmColors.Text,
+            )
             RoundIconButton(
                 icon = if (muted) PmIcons.MicOff else PmIcons.Mic,
-                label = if (muted) "Unmute microphone" else "Mute microphone",
-                onClick = { StreamController.setMuted(!muted) },
+                label = when {
+                    !micOn -> "Turn the microphone on"
+                    muted -> "Unmute microphone"
+                    else -> "Mute microphone"
+                },
+                onClick = { if (!micOn) settings.setMic(true) else StreamController.setMuted(!stream.muted) },
                 size = 96.dp,
-                container = if (muted) PmColors.Warn else PmColors.Accent,
-                content = if (muted) PmColors.OnWarn else PmColors.OnAccent,
+                container = when {
+                    !micOn -> PmColors.Surface2
+                    muted -> PmColors.Warn
+                    else -> PmColors.Accent
+                },
+                content = when {
+                    !micOn -> PmColors.Text
+                    muted -> PmColors.OnWarn
+                    else -> PmColors.OnAccent
+                },
             )
             RoundIconButton(PmIcons.Swap, "Switch microphone", { micPickerOpen = true }, 64.dp, PmColors.Surface2, PmColors.Text)
         }
         Text(
             when {
+                !micOn -> "Microphone off · tap to turn it on"
                 stream.link == LinkState.Standby -> "Connected · the computer is using another device"
+                stream.speaker && !stream.speakerOn -> "Starting computer audio…"
                 muted -> "Muted: the computer hears silence"
                 stream.speaker && !aec -> "Tap to mute · the mic can pick up the computer's audio; mute it or turn on echo cancellation"
                 else -> "Tap to mute"

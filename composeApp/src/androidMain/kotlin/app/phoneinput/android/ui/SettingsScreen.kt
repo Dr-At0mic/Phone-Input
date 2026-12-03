@@ -17,6 +17,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,7 +53,7 @@ import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
 
 @Composable
-fun SettingsScreen(settings: AppSettings, onBack: () -> Unit) {
+fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Unit) {
     val mic by settings.micSource.collectAsState()
     val ns by settings.noiseSuppression.collectAsState()
     val aec by settings.echoCancellation.state.collectAsState()
@@ -58,6 +61,15 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit) {
     val reconnect by settings.autoReconnect.state.collectAsState()
     val compression by settings.compression.state.collectAsState()
     val screenOn by settings.keepScreenOn.state.collectAsState()
+    val restore by settings.restoreState.state.collectAsState()
+    val pointer by settings.pointerSpeed.state.collectAsState()
+    val scroll by settings.scrollSpeed.state.collectAsState()
+    val natural by settings.naturalScroll.state.collectAsState()
+    val tapClick by settings.tapToClick.state.collectAsState()
+    val clickHaptics by settings.clickHaptics.state.collectAsState()
+    val air by settings.airSensitivity.state.collectAsState()
+    val liveTyping by settings.liveTyping.state.collectAsState()
+    val keyHaptics by settings.keyHaptics.state.collectAsState()
     val savedHosts by settings.savedHosts.collectAsState()
     val autoUpdate by settings.autoUpdate.state.collectAsState()
     val update by AppUpdates.state.collectAsState()
@@ -94,11 +106,44 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit) {
         Group("Connection") {
             SwitchRow("Reconnect automatically", reconnect, settings.autoReconnect::set, subtitle = "Keep trying if the Wi-Fi drops")
             RowDivider()
+            SwitchRow("Restore what was on", restore, settings.restoreState::set, subtitle = "Turn the mic and speaker back on as they were last time")
+            RowDivider()
             NavRow("Saved computers", subtitle = if (savedHosts.isEmpty()) "None yet" else "${savedHosts.size} saved · edit or remove them from the home screen")
+        }
+
+        Group("Mouse") {
+            SliderRow("Pointer speed", pointer, settings.pointerSpeed.range, settings.pointerSpeed::set, "%.1f×".format(pointer))
+            RowDivider()
+            SliderRow("Scroll speed", scroll, settings.scrollSpeed.range, settings.scrollSpeed::set, "%.1f×".format(scroll))
+            RowDivider()
+            SwitchRow("Natural scrolling", natural, settings.naturalScroll::set, subtitle = "Content follows your fingers, like on the phone")
+            RowDivider()
+            SwitchRow("Tap to click", tapClick, settings.tapToClick::set, subtitle = "Tap: left click · two-finger tap: right click")
+            RowDivider()
+            SwitchRow("Vibrate on click", clickHaptics, settings.clickHaptics::set)
+            RowDivider()
+            SliderRow("Air mouse sensitivity", air, settings.airSensitivity.range, settings.airSensitivity::set, "%.0f".format(air))
+        }
+
+        Group("Keyboard") {
+            SwitchRow(
+                "Live typing",
+                liveTyping,
+                settings.liveTyping::set,
+                subtitle = if (liveTyping) "Each key goes to the computer as you type" else "The line is sent when you press Enter",
+            )
+            RowDivider()
+            SwitchRow("Vibrate on PC keys", keyHaptics, settings.keyHaptics::set)
         }
 
         Group("While streaming") {
             SwitchRow("Keep screen on", screenOn, settings.keepScreenOn::set, subtitle = "Streaming continues with the screen off")
+        }
+
+        Group("Help") {
+            NavRow("User guide", subtitle = "Connecting, mic, speaker, mouse and keyboard", onClick = onGuide)
+            RowDivider()
+            NavRow("Get the computer app", subtitle = "Send the Windows / Linux download link", onClick = { shareDownloadLink(context) })
         }
 
         Group("Updates") {
@@ -143,6 +188,17 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit) {
             settings.setMicSource(it)
             micPickerOpen = false
         }, onDismiss = { micPickerOpen = false })
+    }
+}
+
+@Composable
+private fun SliderRow(title: String, value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit, valueText: String) {
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text(valueText, color = PmColors.TextMuted, fontSize = 14.sp, fontFamily = app.phoneinput.ui.theme.PmMono)
+        }
+        Slider(value = value, onValueChange = onChange, valueRange = range, colors = pmSliderColors(), modifier = Modifier.semantics { contentDescription = title })
     }
 }
 

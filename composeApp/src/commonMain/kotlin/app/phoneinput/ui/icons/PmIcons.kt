@@ -87,6 +87,22 @@ object PmIcons {
     val Pencil = stroke("Pencil", "M4 20h4L19 9l-4-4L4 16z", "M13.5 6.5l4 4")
     val Trash = stroke("Trash", "M4 7h16", "M10 11v6M14 11v6", "M6 7l1 13h10l1-13", "M9 7V4h6v3")
     val More = stroke("More", "M12 5h.01M12 12h.01M12 19h.01")
+    val Mouse = stroke("Mouse", "M12 2a7 7 0 0 0-7 7v6a7 7 0 0 0 14 0V9a7 7 0 0 0-7-7z", "M12 6v4")
+    val Keyboard = stroke("Keyboard", "M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M10 13h4M7 16h10")
+    val Grid = stroke("Grid", "M4 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z", "M15 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z", "M4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z", "M15 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z")
+    val Power = stroke("Power", "M12 2v10", "M18.4 6.6a9 9 0 1 1-12.8 0")
+    val Move = stroke("Move", "M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20")
+    val ChevronUp = stroke("ChevronUp", "M6 15l6-6 6 6")
+    val ChevronDown = stroke("ChevronDown", "M6 9l6 6 6-6")
+    val ChevronLeft = stroke("ChevronLeft", "M15 18l-6-6 6-6")
+    val Crosshair = stroke("Crosshair", "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16z", "M12 2v4M12 18v4M2 12h4M18 12h4")
+    val Prev = stroke("Prev", "M19 20L9 12l10-8z", "M5 19V5")
+    val Next = stroke("Next", "M5 4l10 8-10 8z", "M19 5v14")
+    val Play = stroke("Play", "M7 4l13 8-13 8z")
+    val Pause = stroke("Pause", "M7 5h3v14H7zM14 5h3v14h-3z")
+    val Minus = stroke("Minus", "M5 12h14")
+    val Laser = stroke("Laser", "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z", "M12 2v3M12 19v3M2 12h3M19 12h3")
+    val Screen = stroke("Screen", "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z")
     val Link = stroke(
         "Link",
         "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1",

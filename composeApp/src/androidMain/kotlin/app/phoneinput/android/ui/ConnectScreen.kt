@@ -120,13 +120,19 @@ fun ConnectScreen(
                     Text(if (found.isEmpty()) "Searching Wi-Fi…" else "${found.size} on Wi-Fi", color = PmColors.TextMuted, fontSize = 13.sp)
                 }
                 if (items.isEmpty()) {
-                    Text(
-                        "Open PhoneInput on your Windows or Linux computer. It shows up here when both are on the same Wi-Fi.",
-                        color = PmColors.TextMuted,
-                        fontSize = 14.sp,
-                        lineHeight = 21.sp,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(PmColors.Surface).padding(16.dp),
-                    )
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    Column(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(PmColors.Surface).padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Text(
+                            "Open PhoneInput on your Windows or Linux computer. It shows up here when both are on the same Wi-Fi.",
+                            color = PmColors.TextMuted,
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                        )
+                        OutlineButton("Don't have it? Get the computer app", onClick = { shareDownloadLink(context) }, icon = PmIcons.Monitor, height = 40.dp, horizontalPadding = 14.dp)
+                    }
                 } else {
                     // Only the list scrolls, and only when there are more computers than fit.
                     LazyColumn(Modifier.weight(1f, fill = false).clip(RoundedCornerShape(16.dp)).background(PmColors.Surface)) {
@@ -150,7 +156,7 @@ fun ConnectScreen(
         if (permissionDenied) Banner("PhoneInput needs microphone permission to stream. Allow it in the prompt or in system settings.", PmColors.Warn)
         stream.lastError?.let { Banner(it, PmColors.Warn) }
         if (!idle) {
-            AccentButton("Streaming to ${stream.host?.name ?: "computer"}: open", onClick = onOpenLive, modifier = Modifier.fillMaxWidth())
+            AccentButton("Connected to ${stream.host?.name ?: "computer"}: open", onClick = onOpenLive, modifier = Modifier.fillMaxWidth())
         }
     }
     val actions: @Composable () -> Unit = {

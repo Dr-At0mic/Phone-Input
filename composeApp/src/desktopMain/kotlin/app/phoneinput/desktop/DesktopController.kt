@@ -1,5 +1,10 @@
 package app.phoneinput.desktop
 
+import app.phoneinput.desktop.input.InputInjector
+import app.phoneinput.desktop.input.InputRouter
+import app.phoneinput.desktop.input.LinuxUinput
+import app.phoneinput.protocol.InputAccess
+
 import app.phoneinput.audio.AudioLevels
 import app.phoneinput.desktop.audio.AudioPump
 import app.phoneinput.desktop.audio.InstallState
@@ -71,7 +76,15 @@ data class DesktopState(
     val startWithWindows: Boolean = false,
     /** The user chose "Later" for this version; the banner stays hidden until a newer one appears. */
     val dismissedUpdate: AppVersion? = null,
+    /** Linux: running the command that gives PhoneInput access to /dev/uinput. */
+    val enablingInput: Boolean = false,
 ) {
+    /** Phones waiting for the user to allow mouse and keyboard control. */
+    val controlRequests: List<StreamServer.Device> get() = devices.filter { it.connected && it.control == InputAccess.Pending }
+
+    /** A phone asked for control but this computer can't inject input yet (Linux without uinput access). */
+    val inputUnavailable: Boolean get() = devices.any { it.connected && it.control == InputAccess.Unavailable }
+
     /** What the QR code encodes: a phoneinput:// link with this computer's LAN addresses. */
     val pairingUri: String? get() = if (addresses.isEmpty()) null else PairingUri.build(PairingInfo(hostName, addresses, PhoneInputProtocol.AUDIO_PORT, HostInfo.os))
 
@@ -118,6 +131,21 @@ class DesktopController : AutoCloseable {
         },
         log = { message, error -> if (error == null) Log.i(message) else Log.w("$message: ${error.message}") },
     )
+    /** Phones allowed to control this computer: install id → name, one "id<TAB>name" line each. */
+    private val trusted = prefs.get(KEY_TRUSTED, "").lines().filter { it.isNotBlank() }.associate { line ->
+        line.substringBefore(TAB) to line.substringAfter(TAB, "")
+    }.toMutableMap()
+    private val inputRouter = InputInjector.forHost(HostInfo.os)?.let(::InputRouter)?.also { router ->
+        server.input = router
+        server.isTrustedController = { id -> synchronized(trusted) { id in trusted } }
+        server.onTrustChanged = { id, name, allowed ->
+            synchronized(trusted) {
+                if (allowed) trusted[id] = name else trusted.remove(id)
+                val lines = trusted.entries.map { (k, v) -> k + TAB + v.filter { it != TAB && it != '\n' } }
+                prefs.put(KEY_TRUSTED, lines.joinToString("\n"))
+            }
+        }
+    }
     private val bluetooth = BluetoothBridge(server, HostInfo.os, "PhoneInput on $hostName") { status -> _state.update { it.copy(bluetooth = status) } }
 
     /**
@@ -292,6 +320,29 @@ class DesktopController : AutoCloseable {
 
     fun disconnect(sessionId: Int) = server.disconnect(sessionId)
 
+    /** Answers a phone's request to control the mouse and keyboard (remembered for next time), or revokes it. */
+    fun setControl(sessionId: Int, allowed: Boolean) = server.setControl(sessionId, allowed)
+
+    /** Linux: installs a udev rule (with the user's password via pkexec) so PhoneInput can use /dev/uinput. */
+    fun enableInput() {
+        if (HostInfo.os != HostOs.Linux || _state.value.enablingInput) return
+        _state.update { it.copy(enablingInput = true) }
+        scope.launch(Dispatchers.IO) {
+            try {
+                val p = ProcessBuilder("pkexec", "sh", "-c", LinuxUinput.ENABLE_SCRIPT).redirectErrorStream(true).start()
+                val out = p.inputStream.bufferedReader().readText()
+                val code = p.waitFor()
+                if (code != 0) Log.w("Enabling uinput failed ($code): ${out.trim()}") else Log.i("uinput access enabled")
+                delay(500) // udev applies the ACL asynchronously
+                server.recheckControl()
+            } catch (e: Exception) {
+                Log.e("Enabling uinput failed", e)
+            } finally {
+                _state.update { it.copy(enablingInput = false) }
+            }
+        }
+    }
+
     fun forgetRecent(sessionId: Int) = server.forgetRecent(sessionId)
 
     fun clearRecent() = server.clearRecent()
@@ -317,6 +368,7 @@ class DesktopController : AutoCloseable {
         speaker.close()
         discovery.close()
         server.close()
+        inputRouter?.close()
         virtualMic?.close()
         scope.cancel()
     }
@@ -325,5 +377,7 @@ class DesktopController : AutoCloseable {
         const val KEY_GAIN = "gainDb"
         const val KEY_MONITOR = "monitor"
         const val KEY_AUTO_UPDATE = "autoUpdate"
+        const val KEY_TRUSTED = "controlTrusted"
+        const val TAB = '\t'
     }
 }

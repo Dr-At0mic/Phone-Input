@@ -1,10 +1,13 @@
-Use your Android phone as a microphone for your Windows or Linux computer, over Wi-Fi, USB or Bluetooth.
+Use your Android phone as a microphone, speaker, mouse and keyboard for your Windows or Linux computer, over Wi-Fi, USB or Bluetooth.
 
 ## What's new
 
-- **PhoneInput icon on Windows and Linux.** The installer, Start Menu and desktop shortcuts, and the Linux app menu now show the PhoneInput icon. v1.1.1 showed the Kotlin logo there.
-- Windows remembers shortcut icons. If the old icon still shows after updating, sign out and back in.
-- Updating from v1.1.0 or v1.1.1 works as usual (**Restart to update**). Coming from v1.0.0? Install this version by hand once.
+- **Mouse and keyboard.** The phone is now also your computer's touchpad (tap to click, two-finger scroll and right click, drag, three-finger swipes), air mouse (gyroscope), presentation remote (slides, laser, media keys) and keyboard (live typing plus Esc, Tab, arrows, F1–F12 and Ctrl/Alt/Win/Shift). Built for low lag.
+- **Overview.** After connecting, one screen has everything: mic and speaker switches, mouse, keyboard, shortcuts and Disconnect. Phones get a bottom bar; tablets and landscape get a side rail.
+- **You stay in control.** The computer asks before a phone can use its mouse and keyboard, and remembers your answer. On Linux, click **Enable** once and enter your password.
+- **First-run welcome and user guide.** New users are reminded to install the computer app (with a link to send to it). The [user guide](https://github.com/Dr-At0mic/Phone-Input/blob/main/USER_GUIDE.md) is also in the app under Settings › Help.
+- Mic, speaker, mouse and keyboard work in any combination. Turn the mic off and keep using the rest.
+- **Update both apps.** Mouse and keyboard need v1.2.0 on the phone and the computer.
 
 ## Downloads
 

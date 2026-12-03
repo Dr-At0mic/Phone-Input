@@ -1,10 +1,12 @@
 # PhoneInput
 
-Use your Android phone as a microphone for your Windows or Linux (beta) computer, over Wi-Fi, USB or Bluetooth.
+Use your Android phone as a microphone, speaker, mouse and keyboard for your Windows or Linux (beta) computer, over Wi-Fi, USB or Bluetooth.
+
+**New here? Read the [user guide](USER_GUIDE.md).** You need the app on both the phone and the computer.
 
 https://github.com/user-attachments/assets/7dff6e40-04e6-46e1-a393-43e5d807e170
 
-The phone app captures the mic and streams it to the desktop app, which plays it into a virtual microphone that Discord, Zoom, OBS and other apps can select. The phone can also play the computer's audio back ("phone as speaker").
+The phone app captures the mic and streams it to the desktop app, which plays it into a virtual microphone that Discord, Zoom, OBS and other apps can select. The phone can also play the computer's audio back ("phone as speaker"), and work as the computer's touchpad, air mouse, presentation remote and keyboard.
 
 ## Screenshots
 
@@ -26,6 +28,7 @@ The phone app captures the mic and streams it to the desktop app, which plays it
 - **Opus compression** (96 kbit/s, low-delay) with PCM fallback, and an adaptive jitter buffer with packet-loss concealment.
 - **On-phone audio processing**: noise suppression (Off / Light / Strong) that runs inside PhoneInput, plus the phone's echo cancellation and automatic gain.
 - **Phone as speaker**: stream the computer's audio to the phone in stereo Opus.
+- **Mouse and keyboard**: touchpad with gestures (tap, two-finger scroll and right click, drag, three-finger swipes), gyroscope air mouse, presenter remote with laser, and a keyboard with live typing and PC keys (Esc, Tab, arrows, F1–F12, sticky Ctrl/Alt/Win/Shift). Built for low lag: touches are sent the moment they happen and applied on arrival. Each phone must be allowed on the computer first. Windows uses SendInput; Linux uses uinput (works on Wayland and X11, one-time **Enable** with your password).
 - **No echo in screen shares (Windows)**: the virtual mic bypasses the Windows mixer, so Discord Go Live / OBS desktop audio do not replay your voice.
 - **Guided VB-CABLE install** on Windows (downloads VB-Audio's official setup; you confirm it).
 
@@ -37,8 +40,8 @@ One Kotlin Multiplatform module, `composeApp` (Compose Multiplatform 1.11, Kotli
 |---|---|
 | `commonMain` | Wire protocol (`protocol/`), level metering (`audio/`), theme tokens, icons and shared UI components (`ui/`) |
 | `commonTest` | Protocol, pairing, jitter buffer and noise suppressor tests |
-| `androidMain` | `MainActivity`, `AppSettings`, `QrPairing`; `ui/` (Connect / Live / Settings screens, Bluetooth panel); `stream/` (`StreamService` foreground service, `StreamEngine` AudioRecord → link, `Links` Wi-Fi/USB/Bluetooth transports, `SpeakerPlayer`, `DiscoveryClient`) |
-| `desktopMain` | `Main.kt` (window + tray), `DesktopController`; `net/` (`StreamServer`, `DiscoveryResponder`, `AdbBridge`, `BluetoothBridge` + `bluetooth/` RFCOMM per OS, `SpeakerStreamer`); `audio/` (`AudioPump`, `VirtualMic`, `WasapiOutput`, `WasapiLoopback`, `PulseMonitorCapture`, `VbCableInstaller`); `win/` (JNA COM / Core Audio helpers); `ui/` |
+| `androidMain` | `MainActivity`, `AppSettings`, `QrPairing`; `ui/` (Welcome / Guide, Connect, the connected shell with Overview / Mic / Mouse / Keyboard, Settings, Bluetooth panel); `stream/InputChannel` (mouse and keyboard sender); `stream/` (`StreamService` foreground service, `StreamEngine` AudioRecord → link, `Links` Wi-Fi/USB/Bluetooth transports, `SpeakerPlayer`, `DiscoveryClient`) |
+| `desktopMain` | `Main.kt` (window + tray), `DesktopController`; `net/` (`StreamServer`, `DiscoveryResponder`, `AdbBridge`, `BluetoothBridge` + `bluetooth/` RFCOMM per OS, `SpeakerStreamer`); `audio/` (`AudioPump`, `VirtualMic`, `WasapiOutput`, `WasapiLoopback`, `PulseMonitorCapture`, `VbCableInstaller`); `win/` (JNA COM / Core Audio helpers); `input/` (`InputRouter`, `WindowsInput` SendInput, `LinuxUinput`); `ui/` |
 | `desktopTest` | UDP loopback stream server and frame assembler tests |
 
 ## Download
