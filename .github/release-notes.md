@@ -2,17 +2,11 @@ Use your Android phone as a microphone, speaker, mouse and keyboard for your Win
 
 ## What's new
 
-**A touchpad that feels like hardware.**
+**Wi-Fi connections that stay connected.**
 
-- **A metal scroll wheel.** A 3D machined alloy wheel with real lighting now sits in the touchpad's corner. It turns in notches like a mouse wheel: each notch scrolls one step with a crisp tick and a click, and it settles into the nearest notch when you let go. Tap it for a middle click.
-- **Keep scrolling without lifting.** Flick the wheel and it keeps spinning; hold your finger near its top or bottom and it keeps turning. A two-finger flick on the pad glides on too.
-- **Full screen touchpad.** Tap the new full screen icon on the Mouse tab: the pad fills the whole screen, with Buttons (top left) to show Left / Middle / Right / Drag lock, Keyboard (top right), and the wheel bottom right. Back leaves full screen.
-- **A bigger touchpad.** The wheel moved into the pad's corner, so the pad now uses the full width.
-- **Gravity dots.** The dots on the pad are pulled towards your fingers and light up, then spring back when you let go.
-- **Vibration that works on every phone.** Scroll ticks, clicks, mute and connection buzzes now drive the vibration motor directly, so phones such as OPPO / ColorOS that skipped them before now feel them. Turn groups off in Settings as before.
-- **Wheel sound.** A soft mechanical click per notch. Turn it off with *Scroll wheel sound* in Settings › Mouse (your mic may pick it up during a call).
+- **No more drop and reconnect on Wi-Fi.** Some Wi-Fi cards briefly lose every packet between the phone and the computer, for example when the phone tries a direct Wi-Fi link that the computer's driver can't set up. The computer used to treat 3 seconds of silence as a disconnect, so the phone dropped off and joined again, and had to ask for mouse control again. It now waits up to 15 seconds: after a short outage the phone carries on as the same device, still active and still allowed to control the mouse.
 
-The changes are in the phone app. The computer app only gets the new version number, and v1.3.2 works with v1.3.0 and later on the other side.
+The fix is in the computer app. The phone app only gets the new version number, and v1.3.3 works with v1.3.0 and later on the other side.
 
 ## Downloads
 
