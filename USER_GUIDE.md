@@ -83,6 +83,21 @@ Big **Next / Previous** buttons for slides, **Start show** (F5) / **End show** (
 - **Shortcuts:** Copy, Paste, Undo, Switch app, Show desktop, Lock, Play/Pause and volume, one tap each.
 - There's a small touchpad on the Keyboard screen too, when there's room.
 
+### Vibration
+
+The phone gives short vibrations so you can feel what happened without looking:
+
+| You feel | When |
+|---|---|
+| A light tick for each step | Scrolling, with two fingers or the scroll strip, like the notches of a mouse wheel |
+| One tap | A click, a PC key, a switch or a new mode / mic choice |
+| A quick double tick | A drag starts, or **Drag lock** turns on |
+| A firm pulse / a lighter one | Mute / unmute |
+| A confirm buzz / a different "lost" buzz | The phone connects / the connection drops |
+| A small bump | A slider reaches its end |
+
+Turn them off in **Settings**: **Vibrate on click and scroll** (Mouse), **Vibrate on PC keys** (Keyboard) and **Vibrate on actions** (While streaming). If your phone's own touch vibration is off, PhoneInput stays quiet too.
+
 ## 7. Troubleshooting
 
 | Problem | Try |

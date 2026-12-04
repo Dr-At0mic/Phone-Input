@@ -74,6 +74,7 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
     val air by settings.airSensitivity.state.collectAsState()
     val liveTyping by settings.liveTyping.state.collectAsState()
     val keyHaptics by settings.keyHaptics.state.collectAsState()
+    val uiHaptics by settings.uiHaptics.state.collectAsState()
     val savedHosts by settings.savedHosts.collectAsState()
     val autoUpdate by settings.autoUpdate.state.collectAsState()
     val update by AppUpdates.state.collectAsState()
@@ -118,7 +119,7 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
             RowDivider()
             SwitchRow("Tap to click", tapClick, settings.tapToClick::set, subtitle = "Tap: left click · two-finger tap: right click")
             RowDivider()
-            SwitchRow("Vibrate on click", clickHaptics, settings.clickHaptics::set)
+            SwitchRow("Vibrate on click and scroll", clickHaptics, settings.clickHaptics::set, subtitle = "Clicks, scroll steps and drags")
             RowDivider()
             SliderRow("Air mouse sensitivity", air, settings.airSensitivity.range, settings.airSensitivity::set, "%.0f".format(air))
         }
@@ -136,6 +137,8 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
 
         Group("While streaming", 4) {
             SwitchRow("Keep screen on", screenOn, settings.keepScreenOn::set, subtitle = "Streaming continues with the screen off")
+            RowDivider()
+            SwitchRow("Vibrate on actions", uiHaptics, settings.uiHaptics::set, subtitle = "Mute, switches, modes, slider ends, connected and connection lost")
         }
 
         Group("Help", 5) {
@@ -197,7 +200,7 @@ private fun SliderRow(title: String, value: Float, range: ClosedFloatingPointRan
             Text(title, color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             Text(valueText, color = PmColors.TextMuted, fontSize = 14.sp, fontFamily = app.phoneinput.ui.theme.PmMono)
         }
-        Slider(value = value, onValueChange = onChange, valueRange = range, colors = pmSliderColors(), modifier = Modifier.semantics { contentDescription = title })
+        Slider(value = value, onValueChange = withEdgeFeel(value, range, onChange), valueRange = range, colors = pmSliderColors(), modifier = Modifier.semantics { contentDescription = title })
     }
 }
 

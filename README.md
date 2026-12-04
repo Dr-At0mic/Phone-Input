@@ -29,6 +29,8 @@ The phone app captures the mic and streams it to the desktop app, which plays it
 - **On-phone audio processing**: noise suppression (Off / Light / Strong) that runs inside PhoneInput, plus the phone's echo cancellation and automatic gain.
 - **Phone as speaker**: stream the computer's audio to the phone in stereo Opus.
 - **Mouse and keyboard**: touchpad with gestures (tap, two-finger scroll and right click, drag, three-finger swipes), gyroscope air mouse, presenter remote with laser, and a keyboard with live typing and PC keys (Esc, Tab, arrows, F1–F12, sticky Ctrl/Alt/Win/Shift). Built for low lag: touches are sent the moment they happen and applied on arrival. Each phone must be allowed on the computer first. Windows uses SendInput; Linux uses uinput (works on Wayland and X11, one-time **Enable** with your password).
+- **Halo design**: a dark, high-contrast look with colour that means something (mint for sound, blue-violet for mouse and keyboard, amber when muted, coral for disconnect), smooth motion, and layouts that fit small phones, curved-edge screens, landscape and tablets.
+- **Feels like real hardware**: short vibrations for scroll steps (like mouse-wheel notches), clicks, drags, mute, switches, slider ends and connect / disconnect. Each group can be turned off in Settings, and the phone's own touch-vibration setting is respected. No sounds: the phone is the microphone, so PhoneInput never plays clicks the call could hear.
 - **No echo in screen shares (Windows)**: the virtual mic bypasses the Windows mixer, so Discord Go Live / OBS desktop audio do not replay your voice.
 - **Guided VB-CABLE install** on Windows (downloads VB-Audio's official setup; you confirm it).
 

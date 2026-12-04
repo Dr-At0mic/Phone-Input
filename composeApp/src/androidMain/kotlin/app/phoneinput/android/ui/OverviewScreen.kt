@@ -114,7 +114,7 @@ fun OverviewScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, 
                         TouchpadSurface(settings, Modifier.weight(1f).fillMaxWidth())
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             MouseButtonKey("Left", MouseButton.LEFT, Modifier.weight(1f), settings = settings)
-                            MouseButtonKey("Middle", MouseButton.MIDDLE, Modifier.weight(0.5f), settings = settings)
+                            MouseButtonKey("Middle", MouseButton.MIDDLE, Modifier.weight(0.8f), settings = settings)
                             MouseButtonKey("Right", MouseButton.RIGHT, Modifier.weight(1f), settings = settings)
                         }
                     }

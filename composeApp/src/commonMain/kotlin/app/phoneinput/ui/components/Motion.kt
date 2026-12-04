@@ -1,6 +1,7 @@
 ﻿package app.phoneinput.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -136,6 +137,7 @@ fun SegmentedControl(
     iris: Boolean = false,
     height: Dp = 44.dp,
 ) {
+    val haptic = rememberPmHaptic()
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
@@ -166,7 +168,10 @@ fun SegmentedControl(
                         .weight(1f)
                         .height(height)
                         .clip(RoundedCornerShape(12.dp))
-                        .clickable(role = Role.Tab) { onSelect(i) }
+                        .clickable(role = Role.Tab) {
+                            if (i != selected) haptic(HapticFeedbackType.SegmentTick)
+                            onSelect(i)
+                        }
                         .semantics { this.selected = on },
                     contentAlignment = Alignment.Center,
                 ) {

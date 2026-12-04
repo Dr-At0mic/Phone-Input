@@ -2,12 +2,17 @@ Use your Android phone as a microphone, speaker, mouse and keyboard for your Win
 
 ## What's new
 
-- **A whole new look ("Halo").** Deep black screens, new fonts, and colours that mean something: mint for sound, blue-violet for mouse and keyboard, amber when muted, coral for disconnect. Applies to both the phone app and the computer app.
-- **Smooth motion.** Cards rise in, big titles shrink as you scroll, buttons react to touch, and a floating bar at the bottom moves between Overview, Mic, Mouse and Keyboard.
-- **Connecting screen.** After you pick a computer, you see the link come up step by step, then go straight to your controls.
-- **Redesigned screens.** A larger mute button that glows with your voice, a dotted touchpad, settings grouped by colour, and on the computer a live card with a waveform, level and connection stats.
-- **Tray shortcut.** On the computer, the tray menu can stop a phone controlling the mouse in one click.
-- Fixes and polish throughout. v1.3.0 works with v1.2.0 on the other side, but updating both gives the full new look.
+**Feel it, not just see it.** The phone app now gives short vibrations so the controls feel like real hardware.
+
+- **Scrolling has notches.** Scrolling with two fingers or the scroll strip ticks lightly, like a mouse wheel.
+- **Drags you can feel.** A quick double tick when a drag starts or Drag lock turns on.
+- **Mute you can feel.** A firm pulse when you mute and a lighter one when you unmute, from any screen or the notification.
+- **Connection you can feel.** A confirm buzz when the phone connects and a different buzz if the connection drops.
+- **Switches, modes and sliders** give a soft tick, and sliders bump when they reach the end.
+- **Your choice.** Turn each group off in Settings: *Vibrate on click and scroll*, *Vibrate on PC keys* and the new *Vibrate on actions*. If your phone's touch vibration is off, PhoneInput stays quiet too. There are no sounds, so nothing can leak into your microphone.
+- **Fits smaller phones.** On narrow and curved-edge screens, the Mouse buttons no longer squeeze: Drag lock shows as an icon and "Middle" stays on one line.
+
+The changes are in the phone app. The computer app only gets the new version number, and v1.3.1 works with v1.3.0 on the other side.
 
 ## Downloads
 

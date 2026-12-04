@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.phoneinput.android.AppSettings
@@ -128,7 +129,7 @@ fun MouseButtonKey(label: String, button: Int, modifier: Modifier = Modifier, he
     val view = LocalView.current
     val haptics by settings.clickHaptics.state.collectAsState()
     var pressed by remember { mutableStateOf(false) }
-    Box(
+    BoxWithConstraints(
         modifier
             .height(height)
             .graphicsLayer { val sc = if (pressed) 0.96f else 1f; scaleX = sc; scaleY = sc }
@@ -149,18 +150,25 @@ fun MouseButtonKey(label: String, button: Int, modifier: Modifier = Modifier, he
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (pressed) PmColors.IrisSoft else PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        val narrowKey = maxWidth < 64.dp
+        Text(
+            label, color = if (pressed) PmColors.IrisSoft else PmColors.Text, fontWeight = FontWeight.SemiBold,
+            // Never wrap mid-word ("Middl/e"); on very narrow buttons the text gets a little smaller.
+            fontSize = if (narrowKey) 12.sp else 14.sp, maxLines = 1, softWrap = false,
+        )
     }
 }
 
 @Composable
 private fun TouchpadMode(settings: AppSettings, compact: Boolean, sideKeys: Boolean) {
     var dragLock by remember { mutableStateOf(false) }
+    val view = LocalView.current
+    val haptics by settings.clickHaptics.state.collectAsState()
     DisposableEffect(Unit) { onDispose { if (dragLock) InputChannel.button(MouseButton.LEFT, false) } }
     val buttons: @Composable (Modifier) -> Unit = { m ->
         Row(m, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MouseButtonKey("Left", MouseButton.LEFT, Modifier.weight(1f), settings = settings)
-            MouseButtonKey("Middle", MouseButton.MIDDLE, Modifier.weight(0.6f), settings = settings)
+            MouseButtonKey("Middle", MouseButton.MIDDLE, Modifier.weight(0.85f), settings = settings)
             MouseButtonKey("Right", MouseButton.RIGHT, Modifier.weight(1f), settings = settings)
         }
     }
@@ -175,19 +183,26 @@ private fun TouchpadMode(settings: AppSettings, compact: Boolean, sideKeys: Bool
                 )
                 ScrollStrip(settings, Modifier.width(40.dp).fillMaxHeight())
             }
+            // Narrow phones (under ~400 dp for this row) get an icon-only Drag lock so the three
+            // mouse buttons keep room for their labels on one line.
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val narrow = maxWidth < 400.dp
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 buttons(Modifier.weight(1f))
                 KeyChip(
-                    if (compact) "" else "Drag lock",
+                    if (compact || narrow) "" else "Drag lock",
                     onClick = {
                         dragLock = !dragLock
                         InputChannel.button(MouseButton.LEFT, dragLock)
+                        view.feel(if (dragLock) Feel.Double else Feel.Light, haptics)
                     },
+                    modifier = if (compact || narrow) Modifier.widthIn(min = 56.dp) else Modifier,
                     active = dragLock,
                     icon = PmIcons.Move,
                     height = 56.dp,
                     description = if (dragLock) "Drag lock on: left button held" else "Drag lock",
                 )
+            }
             }
         }
         if (sideKeys) PcKeysColumn(Modifier.width(200.dp).fillMaxHeight())
@@ -325,7 +340,7 @@ private fun AirMouseMode(settings: AppSettings, compact: Boolean) {
             Text("Sensitivity", color = PmColors.TextMuted, fontSize = 13.sp, modifier = Modifier.width(84.dp))
             Slider(
                 value = sens,
-                onValueChange = settings.airSensitivity::set,
+                onValueChange = withEdgeFeel(sens, settings.airSensitivity.range, settings.airSensitivity::set),
                 valueRange = settings.airSensitivity.range,
                 colors = pmSliderColors(),
                 modifier = Modifier.weight(1f),

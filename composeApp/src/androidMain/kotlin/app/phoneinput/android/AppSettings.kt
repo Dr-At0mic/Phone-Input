@@ -117,6 +117,9 @@ class AppSettings private constructor(context: Context) {
     val liveTyping = BoolPref("liveTyping", true)
     val keyHaptics = BoolPref("keyHaptics", true)
 
+    /** Vibrate for mute, switches, mode changes, slider ends and connect / disconnect. */
+    val uiHaptics = BoolPref("uiHaptics", true)
+
     /** Identifies this install to computers that remember "allowed to control" (not tied to the device). */
     val clientId: String = prefs.getString("clientId", null) ?: java.util.UUID.randomUUID().toString().also {
         prefs.edit().putString("clientId", it).apply()

@@ -207,6 +207,7 @@ private fun MuteOrb(stream: StreamUiState, settings: AppSettings, modifier: Modi
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MicChips(current: MicSource, onPick: (MicSource) -> Unit, modifier: Modifier = Modifier) {
+    val haptic = app.phoneinput.ui.components.rememberPmHaptic()
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         MicSource.entries.forEach { m ->
             val on = m == current
@@ -219,7 +220,10 @@ private fun MicChips(current: MicSource, onPick: (MicSource) -> Unit, modifier: 
                     .clip(CircleShape)
                     .background(bg)
                     .border(1.dp, if (on) PmColors.Text else PmColors.BorderStrong, CircleShape)
-                    .clickable(src, ripple(), role = Role.RadioButton) { onPick(m) }
+                    .clickable(src, ripple(), role = Role.RadioButton) {
+                        if (!on) haptic(androidx.compose.ui.hapticfeedback.HapticFeedbackType.SegmentTick)
+                        onPick(m)
+                    }
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {

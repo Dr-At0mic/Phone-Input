@@ -111,6 +111,7 @@ fun TouchpadSurface(
                         val tapDrag = c.tapToClick && startMs - lastTapUpMs < DOUBLE_TAP_MS &&
                             (startPos - lastTapPos).getDistance() < 40f * density
                         var dragging = false
+                        var scrolled = 0f
                         while (true) {
                             event.changes.forEach { it.consume() }
                             val down = event.changes.filter { it.pressed }
@@ -132,6 +133,7 @@ fun TouchpadSurface(
                                         if (tapDrag && !dragging && travel > slop) {
                                             dragging = true
                                             InputChannel.button(MouseButton.LEFT, true)
+                                            view.feel(Feel.Double, c.haptics)
                                         }
                                         val dt = (moving[0].uptimeMillis - moving[0].previousUptimeMillis).coerceAtLeast(1)
                                         val v = hypot(dx, dy) / dt
@@ -143,6 +145,12 @@ fun TouchpadSurface(
                                         val k = 4f * c.scrollSpeed
                                         val sign = if (c.natural) 1f else -1f
                                         InputChannel.scroll(-dx * k * sign, dy * k * sign)
+                                        // A light tick every wheel-notch of finger travel.
+                                        scrolled += hypot(dx, dy)
+                                        if (scrolled >= SCROLL_TICK_DP) {
+                                            scrolled %= SCROLL_TICK_DP
+                                            view.feel(Feel.Scroll, c.haptics)
+                                        }
                                     }
                                     down.size >= 3 && !swiped -> {
                                         swipe += Offset(dx, dy)
@@ -218,8 +226,11 @@ private const val DOUBLE_TAP_MS = 300L
 fun ScrollStrip(settings: AppSettings, modifier: Modifier = Modifier) {
     val scrollSpeed by settings.scrollSpeed.state.collectAsState()
     val natural by settings.naturalScroll.state.collectAsState()
+    val haptics by settings.clickHaptics.state.collectAsState()
+    val view = LocalView.current
     val density = LocalDensity.current.density
     val cfg = rememberUpdatedState(scrollSpeed to natural)
+    val feelOn = rememberUpdatedState(haptics)
     Box(
         modifier
             .clip(RoundedCornerShape(22.dp))
@@ -227,14 +238,24 @@ fun ScrollStrip(settings: AppSettings, modifier: Modifier = Modifier) {
             .border(1.dp, PmColors.BorderStrong, RoundedCornerShape(22.dp))
             .semantics { contentDescription = "Scroll strip" }
             .pointerInput(Unit) {
+                var scrolled = 0f
                 awaitPointerEventScope {
                     while (true) {
                         val e = awaitPointerEvent(PointerEventPass.Initial)
                         e.changes.forEach { ch ->
+                            if (ch.pressed && !ch.previousPressed) scrolled = 0f
                             if (ch.pressed && ch.previousPressed) {
                                 val dy = (ch.position.y - ch.previousPosition.y) / density
                                 val (s, nat) = cfg.value
-                                if (abs(dy) > 0f) InputChannel.scroll(0f, dy * 4f * s * if (nat) 1f else -1f)
+                                if (abs(dy) > 0f) {
+                                    InputChannel.scroll(0f, dy * 4f * s * if (nat) 1f else -1f)
+                                    // Feels like the notches of a mouse wheel.
+                                    scrolled += abs(dy)
+                                    if (scrolled >= SCROLL_TICK_DP) {
+                                        scrolled %= SCROLL_TICK_DP
+                                        view.feel(Feel.Scroll, feelOn.value)
+                                    }
+                                }
                             }
                             ch.consume()
                         }

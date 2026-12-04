@@ -35,6 +35,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -157,12 +158,20 @@ fun PmSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, accent: Co
     val x by animateDpAsState(if (checked) 22.dp else 0.dp, PmMotion.knob(), label = "knob")
     val track by animateColorAsState(if (checked) accent else PmColors.BorderStrong, PmMotion.color(), label = "track")
     val knob by animateColorAsState(if (checked) onAccent else PmColors.TextMuted, PmMotion.color(), label = "knobColor")
+    val haptic = rememberPmHaptic()
     Box(
         Modifier
             .size(width = 52.dp, height = 30.dp)
             .clip(CircleShape)
             .background(track)
-            .then(if (onCheckedChange != null) Modifier.toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange) else Modifier)
+            .then(
+                if (onCheckedChange != null) {
+                    Modifier.toggleable(checked, role = Role.Switch) {
+                        haptic(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                        onCheckedChange(it)
+                    }
+                } else Modifier,
+            )
             .padding(3.dp),
     ) {
         Box(Modifier.offset(x = x).size(24.dp).clip(CircleShape).background(knob))
@@ -180,11 +189,15 @@ fun SwitchRow(
     minHeight: Dp = 64.dp,
     padding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
 ) {
+    val haptic = rememberPmHaptic()
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = minHeight)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .toggleable(value = checked, role = Role.Switch) {
+                haptic(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                onCheckedChange(it)
+            }
             .padding(padding),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

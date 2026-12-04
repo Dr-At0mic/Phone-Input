@@ -50,6 +50,9 @@ import app.phoneinput.android.ui.MicScreen
 import app.phoneinput.android.ui.MouseScreen
 import app.phoneinput.android.ui.OverviewScreen
 import app.phoneinput.android.ui.SettingsScreen
+import app.phoneinput.android.ui.StreamFeel
+import app.phoneinput.ui.components.LocalPmHaptics
+import androidx.compose.runtime.CompositionLocalProvider
 import app.phoneinput.android.update.AppUpdates
 import app.phoneinput.ui.theme.PhoneInputTheme
 import app.phoneinput.ui.theme.PmColors
@@ -93,7 +96,10 @@ class MainActivity : ComponentActivity() {
         pendingLink.value = intent?.dataString
         setContent {
             PhoneInputTheme {
-                AndroidRoot(settings, pendingLink)
+                val uiHaptics by settings.uiHaptics.state.collectAsState()
+                CompositionLocalProvider(LocalPmHaptics provides uiHaptics) {
+                    AndroidRoot(settings, pendingLink)
+                }
             }
         }
     }
@@ -117,6 +123,7 @@ private fun Dest.screen(): Screen = Screen.entries.first { it.dest == this }
 private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<String?>) {
     val context = LocalContext.current
     val stream by StreamController.state.collectAsState()
+    StreamFeel(stream, LocalPmHaptics.current)
     var screen by rememberSaveable { mutableStateOf(
             when {
                 StreamController.isStreaming -> Screen.Overview
