@@ -11,14 +11,14 @@ The phone app captures the mic and streams it to the desktop app, which plays it
 ## Screenshots
 
 <p align="center">
-  <img src="assets/images/desktop/connected.png" alt="Desktop app streaming from a connected phone" width="760">
+  <img src="assets/images/desktop/live.png" alt="Desktop app: a phone streaming as the computer's microphone, a second phone on standby" width="760">
 </p>
 
 <p align="center">
-  <img src="assets/images/mobile/home.jpeg" alt="Phone app: pick a computer over Wi-Fi, USB or Bluetooth" width="180">
-  <img src="assets/images/mobile/live.jpeg" alt="Phone app: live and streaming to the computer" width="180">
-  <img src="assets/images/mobile/microphone.jpeg" alt="Phone app: choose the microphone source" width="180">
-  <img src="assets/images/mobile/settings.jpeg" alt="Phone app: audio settings" width="180">
+  <img src="assets/images/mobile/overview.jpg" alt="Phone app: connected, with microphone, speaker, mouse and keyboard" width="180">
+  <img src="assets/images/mobile/mic.jpg" alt="Phone app: live microphone with mute and mic choice" width="180">
+  <img src="assets/images/mobile/touchpad.jpg" alt="Phone app: touchpad with scroll wheel" width="180">
+  <img src="assets/images/mobile/keyboard.jpg" alt="Phone app: keyboard with PC keys and shortcuts" width="180">
 </p>
 
 ## Features
