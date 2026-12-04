@@ -37,8 +37,16 @@ object PhoneInputProtocol {
     const val FRAME_SAMPLES = 480
     const val FRAME_MS = 10
 
-    /** A session with no packets for this long is considered gone. */
+    /** The phone treats the link as lost after this long without a Pong, and says Hello again. */
     const val SESSION_TIMEOUT_MS = 3_000L
+
+    /**
+     * The computer keeps a silent session this long before ending it. Longer than
+     * [SESSION_TIMEOUT_MS] on purpose: Wi-Fi can drop every packet between phone and computer for
+     * several seconds (e.g. a failed TDLS direct-link setup), and a phone that comes back within
+     * this window resumes its session (active device, mouse permission) instead of reconnecting.
+     */
+    const val HOST_SESSION_TIMEOUT_MS = 15_000L
 
     const val MAX_PACKET_BYTES = 1500
 

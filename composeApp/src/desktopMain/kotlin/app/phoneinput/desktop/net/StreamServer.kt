@@ -32,7 +32,7 @@ import kotlin.concurrent.thread
  * [JitterBuffer] and therefore the virtual microphone. The others stay connected on standby so
  * switching is instant. Each phone learns its role through [Packet.State].
  *
- * A session ends on Bye or after [PhoneInputProtocol.SESSION_TIMEOUT_MS] of silence. Pings are
+ * A session ends on Bye or after [PhoneInputProtocol.HOST_SESSION_TIMEOUT_MS] of silence. Pings are
  * answered only for known sessions, so a phone that lost its session says Hello again.
  */
 class StreamServer(
@@ -437,10 +437,10 @@ class StreamServer(
 
     fun checkTimeouts() {
         val now = clock()
-        if (sessions.values.none { now - it.lastSeenMs > PhoneInputProtocol.SESSION_TIMEOUT_MS }) return
+        if (sessions.values.none { now - it.lastSeenMs > PhoneInputProtocol.HOST_SESSION_TIMEOUT_MS }) return
         synchronized(lock) {
-            sessions.values.filter { now - it.lastSeenMs > PhoneInputProtocol.SESSION_TIMEOUT_MS }
-                .forEach { remove(it, "timed out") }
+            sessions.values.filter { now - it.lastSeenMs > PhoneInputProtocol.HOST_SESSION_TIMEOUT_MS }
+                .forEach { remove(it, "timed out (no packets for ${(now - it.lastSeenMs) / 1000} s)") }
         }
     }
 

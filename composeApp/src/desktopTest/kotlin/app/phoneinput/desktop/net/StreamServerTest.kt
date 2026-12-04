@@ -158,6 +158,28 @@ class StreamServerTest {
     }
 
     @Test
+    fun aFewSecondsOfWiFiSilenceResumeTheSameSession() {
+        var now = 1_000_000L
+        val server = startServer(clock = { now })
+        val phone = phone(server)
+        assertIs<Packet.HelloAck>(phone.hello(7, "Galaxy"))
+        phone.receiveState()
+        val connectedAt = server.snapshot.value.active!!.connectedAtMs
+
+        // Longer than the phone's own Pong timeout, as when Wi-Fi drops packets for a while.
+        now += 8_000
+        server.checkTimeouts()
+        assertEquals("Galaxy", server.snapshot.value.active?.name, "a short outage is not a disconnect")
+
+        // The phone says Hello again with the same session: it is acknowledged, not reconnected.
+        assertEquals(Packet.HelloAck(7, true), phone.hello(7, "Galaxy"))
+        assertEquals(Packet.State(7, true), phone.receiveState())
+        val device = server.snapshot.value.devices.single()
+        assertTrue(device.connected)
+        assertEquals(connectedAt, device.connectedAtMs)
+    }
+
+    @Test
     fun sessionTimesOutAndPingsFromStaleSessionGetNoPong() {
         var now = 1_000_000L
         val server = startServer(clock = { now })
@@ -165,7 +187,7 @@ class StreamServerTest {
         assertIs<Packet.HelloAck>(phone.hello(7, "Galaxy"))
         phone.receiveState()
 
-        now += PhoneInputProtocol.SESSION_TIMEOUT_MS + 1
+        now += PhoneInputProtocol.HOST_SESSION_TIMEOUT_MS + 1
         server.checkTimeouts()
         assertNull(server.snapshot.value.active)
 
