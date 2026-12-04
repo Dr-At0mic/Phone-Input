@@ -108,6 +108,16 @@ object PmIcons {
         "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1",
         "M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
     )
+    val Copy = stroke("Copy", "M9 9h11a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2z", "M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1")
+    val Paste = stroke("Paste", "M9 3h6v4H9z", "M8 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-2")
+    val SwitchApp = stroke("SwitchApp", "M7 7h14", "M17 3l4 4-4 4", "M17 17H3", "M7 13l-4 4 4 4")
+    val Screenshot = stroke("Screenshot", "M3 8V5h3", "M21 8V5h-3", "M3 16v3h3", "M21 16v3h-3", "M9 12h6")
+    val Lock = stroke("Lock", "M5 11h14v10H5z", "M8 11V7a4 4 0 0 1 8 0v4")
+    val Shield = stroke("Shield", "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z", "M9 12l2 2 4-4")
+    val ArrowRight = stroke("ArrowRight", "M5 12h14", "M13 5l7 7-7 7")
+    val Gyro = stroke("Gyro", circle(12f, 12f, 3f), "M12 2v4", "M12 18v4", "M2 12h4", "M18 12h4")
+    val Present = stroke("Present", "M2 3h20", "M4 3v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V3", "M12 16v5", "M8 21h8")
+
     val Stop = ImageVector.Builder("Stop", 24.dp, 24.dp, 24f, 24f).apply {
         addPath(
             addPathNodes("M8 6h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"),

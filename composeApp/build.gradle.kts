@@ -57,6 +57,8 @@ kotlin {
             implementation(libs.androidx.fragment)
             implementation(libs.concentus)
         }
+        // Halo fonts (OFL, see src/commonFonts/fonts/licenses): classpath resources on desktop, assets on Android.
+        desktopMain.resources.srcDir("src/commonFonts")
         desktopMain.dependencies {
             implementation(compose.desktop.currentOs)
             implementation(libs.kotlinx.coroutines.swing)
@@ -99,6 +101,7 @@ android {
             buildConfigField("boolean", "SELF_UPDATE", "false")
         }
     }
+    sourceSets.getByName("main").assets.srcDir("src/commonFonts")
     // Removes the updater's permission and receivers from the Play build's merged manifest.
     sourceSets.getByName("play").manifest.srcFile("src/androidPlay/AndroidManifest.xml")
     // Release signing comes from the environment (CI secrets); without it the release APK is unsigned.

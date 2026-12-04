@@ -25,7 +25,7 @@ Pick one way to connect:
 | Way | What to do |
 |---|---|
 | **Wi-Fi** (easiest) | Phone and computer on the same network. The computer appears in the phone's list; tap it. |
-| **QR code** | Not in the list? Tap **Scan QR** on the phone and scan the code shown on the computer. |
+| **QR code** | Not in the list? Tap **Scan the QR code** on the phone and scan the code shown on the computer. |
 | **USB** (steadiest) | Turn on *USB debugging* on the phone (Settings › About phone › tap *Build number* 7 times › Developer options). Plug in the cable, then on the phone tap **USB › Connect over USB**. |
 | **Bluetooth** | Pair the phone with the computer in the system settings first, then pick the computer under **Bluetooth**. |
 
@@ -87,7 +87,7 @@ Big **Next / Previous** buttons for slides, **Start show** (F5) / **End show** (
 
 | Problem | Try |
 |---|---|
-| The computer doesn't appear on Wi-Fi | Same network? Allow UDP ports **5823** and **5824** in the computer's firewall, or use **Scan QR** or USB. |
+| The computer doesn't appear on Wi-Fi | Same network? Allow UDP ports **5823** and **5824** in the computer's firewall, or use **Scan the QR code** or USB. |
 | "Update PhoneInput on the computer" | The computer app is older than the phone app. Install the latest from Releases. |
 | "Waiting for …" on Mouse / Keyboard | Click **Allow** in the PhoneInput window on the computer. |
 | "Not allowed" | You clicked *Don't allow*. Tap **Ask again** on the phone and click **Allow** on the computer. |

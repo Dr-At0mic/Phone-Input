@@ -1,5 +1,7 @@
 package app.phoneinput.android.ui
 
+import app.phoneinput.ui.theme.PmRadius
+import app.phoneinput.ui.components.rise
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -158,27 +160,27 @@ fun KeyboardScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, 
                 description = if (live) "Typing mode: live, each key is sent as you type" else "Typing mode: the line is sent when you press Enter",
             )
         }
-        ControlGate(stream, Modifier.weight(1f).fillMaxWidth()) {
+        ControlGate(stream, Modifier.weight(1f).fillMaxWidth().rise(0)) {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .heightIn(min = if (tight) 44.dp else 52.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(PmRadius.Control))
                         .background(PmColors.Surface)
-                        .border(1.dp, PmColors.BorderStrong, RoundedCornerShape(14.dp))
+                        .border(1.dp, PmColors.IrisLine, RoundedCornerShape(PmRadius.Control))
                         .padding(horizontal = 14.dp, vertical = if (tight) 8.dp else 12.dp),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     val shown = field.text.removePrefix(SENTINEL)
                     if (shown.isEmpty()) {
-                        Text(if (live) "Type here: keys go to the computer as you type" else "Type a line, then press Enter to send it", color = PmColors.TextMuted, fontSize = 15.sp)
+                        Text(if (live) "Type here: keys go to the computer as you type" else "Type a line, then press Enter to send it", color = PmColors.TextFaint, fontSize = 15.sp)
                     }
                     BasicTextField(
                         value = field,
                         onValueChange = ::onChange,
                         textStyle = TextStyle(color = PmColors.Text, fontSize = 16.sp),
-                        cursorBrush = SolidColor(PmColors.Accent),
+                        cursorBrush = SolidColor(PmColors.Iris),
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.None,

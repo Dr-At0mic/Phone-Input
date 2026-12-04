@@ -79,6 +79,22 @@ import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.ui.theme.PmMono
 import kotlin.math.roundToInt
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.key
+import androidx.compose.ui.graphics.graphicsLayer
+import app.phoneinput.ui.components.IconTile
+import app.phoneinput.ui.components.PulseDot
+import app.phoneinput.ui.components.PulseRings
+import app.phoneinput.ui.components.rise
+import app.phoneinput.ui.theme.PmDisplay
+import app.phoneinput.ui.theme.PmMotion
+import app.phoneinput.ui.theme.PmRadius
 
 /** Small status pill shown in the title bar. */
 @Composable
@@ -91,12 +107,12 @@ fun TitleStatus(state: DesktopState) {
         else -> "Waiting for a device" to PmColors.TextMuted
     }
     Row(
-        Modifier.clip(CircleShape).background(PmColors.Surface).padding(horizontal = 10.dp, vertical = 4.dp),
+        Modifier.clip(CircleShape).background(color.copy(alpha = 0.12f)).border(1.dp, color.copy(alpha = 0.28f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.size(7.dp).clip(CircleShape).background(color))
-        Text(text, color = PmColors.TextMuted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
+        PulseDot(color, pulsing = active != null && !state.muted, size = 7.dp)
+        Text(text, color = if (color == PmColors.TextMuted) PmColors.TextMuted else color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
     }
 }
 
@@ -139,8 +155,8 @@ private fun Sidebar(state: DesktopState, controller: DesktopController, onShowQr
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(Modifier.padding(start = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel("Devices", Modifier.weight(1f))
-                if (state.connected.size > 1) Text("Ctrl+1…${state.connected.size.coerceAtMost(9)} to switch", color = PmColors.TextMuted, fontSize = 11.sp)
+                SectionLabel("Phones", Modifier.weight(1f))
+                if (state.connected.size > 1) Text("Ctrl+1…${state.connected.size.coerceAtMost(9)} to switch", color = PmColors.TextFaint, fontSize = 11.sp, fontFamily = PmMono)
             }
             if (state.connected.isEmpty()) {
                 Text(
@@ -171,23 +187,23 @@ private fun DeviceRow(device: StreamServer.Device, index: Int, level: Float?, mu
     val interaction = remember { MutableInteractionSource() }
     val hovered by interaction.collectIsHoveredAsState()
     val bg = when {
-        device.active -> PmColors.Surface2
+        device.active -> PmColors.LiveBg
         hovered -> PmColors.Surface
         else -> Color.Transparent
     }
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(bg)
-            .then(if (device.active) Modifier.border(1.dp, PmColors.Accent.copy(alpha = 0.45f), RoundedCornerShape(12.dp)) else Modifier)
+            .border(1.dp, if (device.active) PmColors.AccentLine else if (hovered) PmColors.Border else Color.Transparent, RoundedCornerShape(16.dp))
             .selectable(selected = device.active, interactionSource = interaction, indication = null, role = Role.RadioButton, onClick = onSelect)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(if (device.active) PmColors.AccentBg else PmColors.Surface2),
+            Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(if (device.active) PmColors.AccentBg else PmColors.Surface2),
             contentAlignment = Alignment.Center,
         ) {
             Icon(PmIcons.Phone, contentDescription = null, tint = if (device.active) PmColors.Accent else PmColors.TextMuted, modifier = Modifier.size(18.dp))
@@ -208,7 +224,7 @@ private fun DeviceRow(device: StreamServer.Device, index: Int, level: Float?, mu
                     app.phoneinput.desktop.net.Transport.WiFi -> Unit
                 }
                 if (device.control == InputAccess.Allowed) {
-                    Icon(PmIcons.Mouse, contentDescription = "Controls the mouse and keyboard", tint = PmColors.Accent, modifier = Modifier.size(12.dp))
+                    Icon(PmIcons.Mouse, contentDescription = "Controls the mouse and keyboard", tint = PmColors.Iris, modifier = Modifier.size(12.dp))
                 }
                 if (device.speaker) {
                     Icon(PmIcons.Speaker, contentDescription = "Playing this computer's audio", tint = PmColors.Accent, modifier = Modifier.size(12.dp))
@@ -258,11 +274,11 @@ private fun RecentRow(device: StreamServer.Device, onForget: () -> Unit) {
 @Composable
 private fun ThisComputer(state: DesktopState, controller: DesktopController, onShowQr: () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(12.dp)).background(PmColors.Surface).padding(12.dp),
+        Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(PmRadius.Tile)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(PmRadius.Tile)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         SectionLabel("This computer")
-        Text(state.hostName, color = PmColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(state.hostName, color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, maxLines = 1, overflow = TextOverflow.Ellipsis)
         state.addresses.forEach { Text("$it:${PhoneInputProtocol.AUDIO_PORT}", color = PmColors.TextMuted, fontSize = 12.sp, fontFamily = PmMono) }
         if (state.addresses.isEmpty()) Text("Not on a network", color = PmColors.Warn, fontSize = 12.sp)
         val usbReady = state.usb.devices.count { !it.wireless && it.state == app.phoneinput.desktop.net.UsbDevice.State.Ready }
@@ -302,7 +318,7 @@ private fun ThisComputer(state: DesktopState, controller: DesktopController, onS
 
 @Composable
 private fun MainPane(state: DesktopState, controller: DesktopController, modifier: Modifier) {
-    Column(modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    Column(modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         val update = state.update
         val hidden = (update as? UpdateState.Available)?.release?.version ?: (update as? UpdateState.Ready)?.release?.version
         if (hidden == null || hidden != state.dismissedUpdate) {
@@ -316,15 +332,15 @@ private fun MainPane(state: DesktopState, controller: DesktopController, modifie
             )
         }
         state.serverError?.let { Banner(it, PmColors.Danger) }
-        state.controlRequests.forEach { ControlRequest(it, controller) }
+        state.controlRequests.forEach { key(it.sessionId) { Box(Modifier.rise(0)) { ControlRequest(it, controller) } } }
         if (state.inputUnavailable) InputSetup(state, controller)
         ControlCard(state, controller)
         if (state.outputError) Banner("Couldn't play into ${state.virtualMic.deviceName}. Retrying…", PmColors.Warn)
         if (state.active == null) {
             EmptyState(state, controller)
         } else {
-            ActiveCard(state, controller)
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
+            key(state.active?.sessionId) { Box(Modifier.rise(0)) { ActiveCard(state, controller) } }
+            BoxWithConstraints(Modifier.fillMaxWidth().rise(2)) {
                 val twoColumns = maxWidth >= 640.dp
                 if (twoColumns) {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -349,9 +365,9 @@ private fun EmptyState(state: DesktopState, controller: DesktopController) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterVertically),
     ) {
-        ConnectIllustration()
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Connect a phone or tablet", color = PmColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Box(Modifier.rise(0)) { ConnectIllustration() }
+        Column(Modifier.rise(1), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Connect a phone or tablet", color = PmColors.Text, fontSize = 32.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, letterSpacing = (-0.6).sp)
             Text(
                 "PhoneInput turns it into a microphone for this computer. Several devices can stay connected; pick the one to use from the list.",
                 color = PmColors.TextMuted,
@@ -361,10 +377,10 @@ private fun EmptyState(state: DesktopState, controller: DesktopController) {
                 modifier = Modifier.widthIn(max = 520.dp),
             )
         }
-        BoxWithConstraints(Modifier.widthIn(max = 900.dp).fillMaxWidth()) {
+        BoxWithConstraints(Modifier.widthIn(max = 900.dp).fillMaxWidth().rise(2)) {
             val steps: List<@Composable (Modifier) -> Unit> = listOf(
                 { m -> Step(m, 1, "Open PhoneInput", "Install the Android app and open it on your phone or tablet.") },
-                { m -> Step(m, 2, "Scan the QR code", "Tap QR in the app and point it at this screen. It connects right away.") },
+                { m -> Step(m, 2, "Scan the QR code", "Tap Scan the QR code in the app and point it at this screen. It connects right away.") },
                 { m -> Step(m, 3, "Or pick from the list", "On the same Wi-Fi, ${state.hostName} appears in the app. With a cable choose USB; if paired, Bluetooth.") },
             )
             if (maxWidth >= 720.dp) {
@@ -381,18 +397,18 @@ private fun EmptyState(state: DesktopState, controller: DesktopController) {
                 }
             }
         }
-        UsbCard(state.usb, onInstallAdb = controller::installAdb, modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth())
-        BluetoothCard(state.bluetooth, modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth())
+        UsbCard(state.usb, onInstallAdb = controller::installAdb, modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth().rise(3))
+        BluetoothCard(state.bluetooth, modifier = Modifier.widthIn(max = 900.dp).fillMaxWidth().rise(4))
         if (!state.virtualMic.ready) {
             OutputCard(state, controller, Modifier.widthIn(max = 560.dp).fillMaxWidth())
         } else {
             Row(
-                Modifier.clip(CircleShape).background(PmColors.Surface).padding(horizontal = 14.dp, vertical = 8.dp),
+                Modifier.rise(5).clip(CircleShape).background(PmColors.AccentBg).border(1.dp, PmColors.AccentLine, CircleShape).padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(PmIcons.Check, contentDescription = null, tint = PmColors.Accent, modifier = Modifier.size(16.dp))
-                Text("Apps will hear it as “${state.virtualMic.deviceName}”", color = PmColors.TextMuted, fontSize = 13.sp)
+                Text("Apps will hear it as “${state.virtualMic.deviceName}”", color = PmColors.AccentSoft, fontSize = 13.sp)
             }
         }
     }
@@ -400,11 +416,17 @@ private fun EmptyState(state: DesktopState, controller: DesktopController) {
 
 @Composable
 private fun ConnectIllustration() {
+    val t = rememberInfiniteTransition(label = "wave")
+    val phase by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart), label = "phase")
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        IllustrationTile(PmIcons.Phone, 72.dp)
+        Box(Modifier.size(112.dp), contentAlignment = Alignment.Center) {
+            PulseRings(PmColors.Accent, Modifier.size(112.dp), rings = 2, maxScale = 1.4f)
+            IllustrationTile(PmIcons.Phone, 72.dp)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf(0.35f, 0.6f, 1f, 0.6f, 0.35f).forEach { a ->
-                Box(Modifier.size(width = 6.dp, height = (28 * a + 8).dp).clip(CircleShape).background(PmColors.Accent.copy(alpha = 0.25f + 0.6f * a)))
+            repeat(5) { i ->
+                val a = (0.5f + 0.5f * kotlin.math.sin((phase - i / 5f) * 2f * kotlin.math.PI.toFloat())).coerceIn(0f, 1f)
+                Box(Modifier.size(width = 6.dp, height = 36.dp).graphicsLayer { scaleY = 0.25f + 0.75f * a }.clip(CircleShape).background(PmColors.Accent.copy(alpha = 0.3f + 0.6f * a)))
             }
         }
         IllustrationTile(PmIcons.Monitor, 88.dp)
@@ -414,7 +436,7 @@ private fun ConnectIllustration() {
 @Composable
 private fun IllustrationTile(icon: ImageVector, size: Dp) {
     Box(
-        Modifier.size(size).clip(RoundedCornerShape(22.dp)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(22.dp)),
+        Modifier.size(size).clip(RoundedCornerShape(26.dp)).background(PmColors.Surface).border(1.dp, PmColors.BorderStrong, RoundedCornerShape(26.dp)),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = PmColors.Text, modifier = Modifier.size(size * 0.42f))
@@ -424,14 +446,14 @@ private fun IllustrationTile(icon: ImageVector, size: Dp) {
 @Composable
 private fun Step(modifier: Modifier, number: Int, title: String, body: String) {
     Row(
-        modifier.clip(RoundedCornerShape(16.dp)).background(PmColors.Surface).padding(18.dp),
+        modifier.clip(RoundedCornerShape(PmRadius.Tile)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(PmRadius.Tile)).padding(18.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.size(28.dp).clip(CircleShape).background(PmColors.AccentBg), contentAlignment = Alignment.Center) {
-            Text("$number", color = PmColors.Accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(PmColors.AccentBg).border(1.dp, PmColors.AccentLine, RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+            Text("0$number", color = PmColors.Accent, fontSize = 12.sp, fontFamily = PmMono, fontWeight = FontWeight.Medium)
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay)
             Text(body, color = PmColors.TextMuted, fontSize = 13.sp, lineHeight = 19.sp)
         }
     }
@@ -440,24 +462,27 @@ private fun Step(modifier: Modifier, number: Int, title: String, body: String) {
 @Composable
 private fun ActiveCard(state: DesktopState, controller: DesktopController) {
     val active = state.active ?: return
-    PmCard(padding = PaddingValues(horizontal = 24.dp, vertical = 20.dp)) {
+    val tint = if (state.muted) PmColors.Warn else PmColors.Accent
+    val bg by animateColorAsState(if (state.muted) PmColors.Surface else PmColors.LiveBg, PmMotion.color(), label = "heroBg")
+    val line by animateColorAsState(if (state.muted) PmColors.WarnLine else PmColors.AccentLine, PmMotion.color(), label = "heroLine")
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(PmRadius.Hero)).background(bg).border(1.dp, line, RoundedCornerShape(PmRadius.Hero))
+            .padding(horizontal = 28.dp, vertical = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(active.name, color = PmColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    StatusChip(
-                        text = if (state.muted) "Muted" else "Live",
-                        color = if (state.muted) PmColors.Warn else PmColors.Accent,
-                        background = if (state.muted) PmColors.Surface2 else PmColors.AccentBg,
+                    PulseDot(tint, pulsing = !state.muted)
+                    Text(
+                        (if (state.muted) "Muted" else "Live") + " · " + active.transport.label + " · " + active.codec.label,
+                        color = tint, fontSize = 12.sp, fontFamily = PmMono, letterSpacing = 1.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { stateDescription = if (state.muted) "Muted" else "Live" },
                     )
                 }
                 Text(
-                    "${active.transport.label}${if (active.transport == app.phoneinput.desktop.net.Transport.WiFi) " · " + active.address else ""} · ${active.codec.label} · buffer ${state.bufferMs} ms · loss ${"%.1f".format(state.lossPercent)}%",
-                    color = PmColors.TextMuted,
-                    fontSize = 12.sp,
-                    fontFamily = PmMono,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    active.name, color = PmColors.Text, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay,
+                    letterSpacing = (-0.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
             AccentButton(
@@ -466,14 +491,26 @@ private fun ActiveCard(state: DesktopState, controller: DesktopController) {
                 icon = if (state.muted) PmIcons.Mic else PmIcons.MicOff,
                 container = if (state.muted) PmColors.Warn else PmColors.Surface2,
                 content = if (state.muted) PmColors.OnWarn else PmColors.Text,
-                height = 40.dp,
+                height = 44.dp,
             )
-            OutlineButton("Disconnect", onClick = { controller.disconnect(active.sessionId) }, height = 40.dp, radius = 10.dp)
+            OutlineButton(
+                "Disconnect", onClick = { controller.disconnect(active.sessionId) }, height = 44.dp,
+                contentColor = PmColors.Danger, borderColor = PmColors.DangerLine,
+            )
         }
-        LevelMeter(state.levels, barCount = 72, active = !state.muted, modifier = Modifier.fillMaxWidth().height(80.dp))
-        Row(Modifier.fillMaxWidth()) {
-            Text("Input level  (Ctrl+M to mute)", color = PmColors.TextMuted, fontSize = 12.sp, fontFamily = PmMono, modifier = Modifier.weight(1f))
-            Text("${Formats.dbfs(state.rmsDb)} · peak ${Formats.db(state.peakDb)}", color = PmColors.TextMuted, fontSize = 12.sp, fontFamily = PmMono)
+        LevelMeter(state.levels, barCount = 72, active = !state.muted, modifier = Modifier.fillMaxWidth().height(96.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            HeroStat("Level", Formats.dbfs(state.rmsDb), Modifier.weight(1f))
+            HeroStat("Peak", Formats.db(state.peakDb) + " dB", Modifier.weight(1f))
+            HeroStat("Buffer", "${state.bufferMs} ms", Modifier.weight(1f))
+            HeroStat("Loss", "${"%.1f".format(state.lossPercent)}%", Modifier.weight(1f))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (active.transport == app.phoneinput.desktop.net.Transport.WiFi) active.address else active.transport.label,
+                color = PmColors.TextFaint, fontSize = 12.sp, fontFamily = PmMono, modifier = Modifier.weight(1f),
+            )
+            Text("Ctrl+M mutes", color = PmColors.TextFaint, fontSize = 12.sp, fontFamily = PmMono)
         }
         if (state.connected.size > 1) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(PmColors.Border))
@@ -487,26 +524,41 @@ private fun ActiveCard(state: DesktopState, controller: DesktopController) {
     }
 }
 
+@Composable
+private fun HeroStat(label: String, value: String, modifier: Modifier) {
+    Column(
+        modifier.clip(RoundedCornerShape(16.dp)).background(PmColors.Bg.copy(alpha = 0.55f)).border(1.dp, PmColors.Border, RoundedCornerShape(16.dp))
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(label, color = PmColors.TextMuted, fontSize = 11.sp)
+        Text(value, color = PmColors.Text, fontSize = 15.sp, fontFamily = PmMono, maxLines = 1)
+    }
+}
+
 /** A phone asks to control the mouse and keyboard. */
 @Composable
 private fun ControlRequest(device: StreamServer.Device, controller: DesktopController) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(PmColors.Surface)
-            .border(1.dp, PmColors.Accent.copy(alpha = 0.6f), RoundedCornerShape(14.dp))
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .clip(RoundedCornerShape(PmRadius.Tile))
+            .background(PmColors.IrisBg)
+            .border(1.dp, PmColors.IrisLine, RoundedCornerShape(PmRadius.Tile))
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Icon(PmIcons.Mouse, contentDescription = null, tint = PmColors.Accent, modifier = Modifier.size(22.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("${device.name} wants to control this computer's mouse and keyboard", color = PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-            Text("Allow only phones you own. You can stop it any time.", color = PmColors.TextMuted, fontSize = 12.sp)
+        Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+            PulseRings(PmColors.Iris, Modifier.size(44.dp), rings = 2, maxScale = 1.35f)
+            IconTile(PmIcons.Mouse, size = 40.dp, tint = PmColors.Iris, background = PmColors.Bg.copy(alpha = 0.5f))
         }
-        OutlineButton("Don't allow", onClick = { controller.setControl(device.sessionId, false) }, height = 38.dp, radius = 10.dp)
-        AccentButton("Allow", onClick = { controller.setControl(device.sessionId, true) }, height = 38.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("${device.name} wants to control this computer's mouse and keyboard", color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text("Allow only phones you own. It's remembered for this phone; you can stop it any time.", color = PmColors.IrisSoft.copy(alpha = 0.8f), fontSize = 12.sp)
+        }
+        OutlineButton("Don't allow", onClick = { controller.setControl(device.sessionId, false) }, height = 40.dp, borderColor = PmColors.IrisLine)
+        AccentButton("Allow", onClick = { controller.setControl(device.sessionId, true) }, height = 40.dp, container = PmColors.Iris, content = PmColors.OnIris)
     }
 }
 
@@ -516,9 +568,9 @@ private fun InputSetup(state: DesktopState, controller: DesktopController) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(PmColors.Surface)
-            .border(1.dp, PmColors.Warn.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(PmRadius.Tile))
+            .background(PmColors.WarnBg)
+            .border(1.dp, PmColors.WarnLine, RoundedCornerShape(PmRadius.Tile))
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -547,11 +599,13 @@ private fun ControlCard(state: DesktopState, controller: DesktopController) {
     val controlling = state.connected.filter { it.control == InputAccess.Allowed }
     if (controlling.isEmpty()) return
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(PmColors.Surface).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(PmRadius.Tile)).background(PmColors.IrisBg).border(1.dp, PmColors.IrisLine, RoundedCornerShape(PmRadius.Tile))
+            .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(PmIcons.Mouse, contentDescription = null, tint = PmColors.Accent, modifier = Modifier.size(20.dp))
+        PulseDot(PmColors.Iris, pulsing = true, size = 8.dp)
+        Icon(PmIcons.Mouse, contentDescription = null, tint = PmColors.Iris, modifier = Modifier.size(20.dp))
         Text(
             "Mouse & keyboard: " + controlling.joinToString { it.name },
             color = PmColors.Text,
@@ -561,7 +615,7 @@ private fun ControlCard(state: DesktopState, controller: DesktopController) {
             modifier = Modifier.weight(1f),
         )
         controlling.forEach { d ->
-            OutlineButton(if (controlling.size > 1) "Stop ${d.name}" else "Stop", onClick = { controller.setControl(d.sessionId, false) }, height = 36.dp, radius = 10.dp)
+            OutlineButton(if (controlling.size > 1) "Stop ${d.name}" else "Stop", onClick = { controller.setControl(d.sessionId, false) }, height = 36.dp, contentColor = PmColors.IrisSoft, borderColor = PmColors.IrisLine)
         }
     }
 }
@@ -586,7 +640,7 @@ private fun SwitchChip(name: String, onClick: () -> Unit) {
 private fun OutputCard(state: DesktopState, controller: DesktopController, modifier: Modifier) {
     val vm = state.virtualMic
     PmCard(modifier) {
-        Text("Output", color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text("Output", color = PmColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay)
         Text(
             if (vm.ready) "Pick this as the microphone in Discord, Zoom, OBS or your recorder." else vm.help ?: "",
             color = PmColors.TextMuted,
@@ -594,7 +648,8 @@ private fun OutputCard(state: DesktopState, controller: DesktopController, modif
             lineHeight = 21.sp,
         )
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(PmColors.Surface2).padding(horizontal = 14.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(PmRadius.Control)).background(if (vm.ready) PmColors.AccentBg else PmColors.WarnBg)
+                .border(1.dp, if (vm.ready) PmColors.AccentLine else PmColors.WarnLine, RoundedCornerShape(PmRadius.Control)).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -653,7 +708,7 @@ private fun DriverInstall(state: DesktopState, controller: DesktopController) {
 @Composable
 private fun SoundCard(state: DesktopState, controller: DesktopController, modifier: Modifier) {
     PmCard(modifier) {
-        Text("Sound", color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text("Sound", color = PmColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(Modifier.fillMaxWidth()) {
                 Text("Gain", color = PmColors.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
@@ -667,7 +722,7 @@ private fun SoundCard(state: DesktopState, controller: DesktopController, modifi
                     contentDescription = "Gain"
                     stateDescription = Formats.signedDb(state.gainDb)
                 },
-                colors = SliderDefaults.colors(thumbColor = PmColors.Accent, activeTrackColor = PmColors.Accent, inactiveTrackColor = PmColors.Border),
+                colors = SliderDefaults.colors(thumbColor = PmColors.Accent, activeTrackColor = PmColors.Accent, inactiveTrackColor = PmColors.BorderStrong),
             )
         }
         SwitchRow(

@@ -40,6 +40,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import app.phoneinput.android.stream.LinkState
 import app.phoneinput.android.stream.StreamController
 import app.phoneinput.android.ui.ConnectScreen
+import app.phoneinput.android.ui.ConnectingScreen
 import app.phoneinput.android.ui.ConnectedShell
 import app.phoneinput.android.ui.Dest
 import app.phoneinput.android.ui.GuideScreen
@@ -100,6 +101,7 @@ class MainActivity : ComponentActivity() {
 
 private enum class Screen(val dest: Dest?) {
     Connect(null),
+    Connecting(null),
     Overview(Dest.Overview),
     Mic(Dest.Mic),
     Mouse(Dest.Mouse),
@@ -139,7 +141,7 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
         if (result[Manifest.permission.RECORD_AUDIO] == true && host != null) {
             permissionDenied = false
             startSession(context, settings, host)
-            screen = Screen.Overview
+            screen = Screen.Connecting
         } else {
             permissionDenied = true
         }
@@ -150,7 +152,7 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
         val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (granted) {
             startSession(context, settings, host)
-            screen = Screen.Overview
+            screen = Screen.Connecting
         } else {
             pendingHost = host
             launcher.launch(permissions)
@@ -188,7 +190,7 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
 
     // When a session ends (by the user, the computer, or an error) go back to the device list.
     LaunchedEffect(stream.link) {
-        if (stream.link == LinkState.Idle && screen.dest != null) screen = Screen.Connect
+        if (stream.link == LinkState.Idle && (screen.dest != null || screen == Screen.Connecting)) screen = Screen.Connect
     }
 
     fun finishWelcome() {
@@ -205,7 +207,7 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
             Screen.Guide -> guideReturn
             Screen.Settings -> settingsReturn
             Screen.Keyboard -> keyboardReturn
-            Screen.Overview -> Screen.Connect
+            Screen.Overview, Screen.Connecting -> Screen.Connect
             else -> Screen.Overview
         }
     }
@@ -240,6 +242,7 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
                 onOpenLive = { screen = Screen.Overview },
                 onSettings = ::openSettings,
             )
+            Screen.Connecting -> ConnectingScreen(stream, onOpen = { if (screen == Screen.Connecting) screen = Screen.Overview })
             Screen.Settings -> SettingsScreen(settings = settings, onBack = { screen = settingsReturn }, onGuide = ::openGuide)
             Screen.Welcome -> WelcomeScreen(onDone = ::finishWelcome, onGuide = ::openGuide)
             Screen.Guide -> GuideScreen(onBack = { screen = guideReturn })

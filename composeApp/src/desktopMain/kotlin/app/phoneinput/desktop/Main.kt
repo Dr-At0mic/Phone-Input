@@ -79,6 +79,7 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
             tooltip = when {
                 active == null -> "PhoneInput: waiting for a device"
                 state.muted -> "PhoneInput: ${active.name} (muted)"
+                state.connected.any { it.control == app.phoneinput.protocol.InputAccess.Allowed } -> "PhoneInput: ${active.name} (live, controlling the mouse)"
                 else -> "PhoneInput: ${active.name} (live)"
             },
             onAction = { windowVisible = true },
@@ -88,6 +89,10 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
                     CheckboxItem(d.name, checked = d.active, onCheckedChange = { controller.select(d.sessionId) })
                 }
                 if (state.connected.isNotEmpty()) Separator()
+                // Who controls the mouse and keyboard, with a one-click stop.
+                state.connected.filter { it.control == app.phoneinput.protocol.InputAccess.Allowed }.forEach { d ->
+                    Item("Stop ${d.name} controlling the mouse", onClick = { controller.setControl(d.sessionId, false) })
+                }
                 Item(if (state.muted) "Unmute" else "Mute", onClick = { controller.setMuted(!state.muted) })
                 Item("Show PhoneInput", onClick = { windowVisible = true })
                 if (state.update !is UpdateState.Disabled) {

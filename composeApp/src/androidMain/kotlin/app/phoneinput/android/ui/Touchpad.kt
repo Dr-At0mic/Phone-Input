@@ -1,5 +1,7 @@
 package app.phoneinput.android.ui
 
+import app.phoneinput.ui.components.dotGrid
+import androidx.compose.ui.graphics.Color
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import android.view.InputDevice
@@ -84,9 +86,10 @@ fun TouchpadSurface(
 
     Box(
         modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(PmColors.Surface)
-            .border(1.dp, PmColors.Border, RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(28.dp))
+            .background(Color(0xFF0B0E13))
+            .dotGrid(22.dp, PmColors.Surface3)
+            .border(1.dp, PmColors.BorderStrong, RoundedCornerShape(28.dp))
             .semantics { contentDescription = "Touchpad" }
             .pointerInput(Unit) {
                 val slop = 8f * density
@@ -219,8 +222,9 @@ fun ScrollStrip(settings: AppSettings, modifier: Modifier = Modifier) {
     val cfg = rememberUpdatedState(scrollSpeed to natural)
     Box(
         modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(PmColors.Surface2)
+            .clip(RoundedCornerShape(22.dp))
+            .background(PmColors.Surface)
+            .border(1.dp, PmColors.BorderStrong, RoundedCornerShape(22.dp))
             .semantics { contentDescription = "Scroll strip" }
             .pointerInput(Unit) {
                 awaitPointerEventScope {
@@ -239,6 +243,6 @@ fun ScrollStrip(settings: AppSettings, modifier: Modifier = Modifier) {
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text("⋮", color = PmColors.TextMuted, fontSize = 20.sp)
+        Text("⋮", color = PmColors.TextFaint, fontSize = 20.sp)
     }
 }

@@ -60,6 +60,24 @@ import app.phoneinput.ui.components.BarIconButton
 import app.phoneinput.ui.components.StatusChip
 import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
+import app.phoneinput.ui.theme.PmDisplay
+import app.phoneinput.ui.theme.PmMotion
+import app.phoneinput.ui.theme.PmRadius
+import app.phoneinput.ui.components.IconTile
+import app.phoneinput.ui.components.pressScale
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.material3.ripple
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.verticalScroll
 import kotlinx.coroutines.delay
 
 /** Screens reachable while connected. */
@@ -106,14 +124,53 @@ private fun micDot(stream: StreamUiState): Color? = when {
     else -> PmColors.TextMuted
 }
 
+/** Floating dock: the selected destination grows into a white pill with its label. */
 @Composable
 private fun BottomBar(current: Dest, stream: StreamUiState, onSelect: (Dest) -> Unit) {
+    Box(Modifier.fillMaxWidth().background(PmColors.Bg).padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(68.dp)
+                .shadow(24.dp, RoundedCornerShape(24.dp), ambientColor = Color.Black, spotColor = Color.Black)
+                .clip(RoundedCornerShape(24.dp))
+                .background(PmColors.Dock)
+                .border(1.dp, PmColors.DockLine, RoundedCornerShape(24.dp))
+                .padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Dest.entries.forEach { d ->
+                val selected = d == current
+                val w by animateFloatAsState(if (selected) 1.7f else 1f, PmMotion.slide(), label = "dockW")
+                DockItem(d.label, d.icon, selected, if (d == Dest.Mic) micDot(stream) else null, Modifier.weight(w)) { onSelect(d) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DockItem(label: String, icon: ImageVector, selected: Boolean, dot: Color?, modifier: Modifier, onClick: () -> Unit) {
+    val bg by animateColorAsState(if (selected) PmColors.Text else Color.Transparent, PmMotion.color(), label = "dockBg")
+    val fg by animateColorAsState(if (selected) PmColors.Bg else PmColors.TextMuted, PmMotion.color(), label = "dockFg")
+    val src = remember { MutableInteractionSource() }
     Row(
-        Modifier.fillMaxWidth().background(PmColors.Surface).padding(horizontal = 8.dp, vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceAround,
+        modifier
+            .height(50.dp)
+            .pressScale(src)
+            .clip(RoundedCornerShape(17.dp))
+            .background(bg)
+            .clickable(src, ripple(), role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected; contentDescription = label },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
     ) {
-        Dest.entries.forEach { d ->
-            NavItem(d.label, d.icon, d == current, if (d == Dest.Mic) micDot(stream) else null, Modifier.weight(1f)) { onSelect(d) }
+        Box {
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
+            if (dot != null) Box(Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-2).dp).size(8.dp).clip(CircleShape).background(dot).border(1.5.dp, if (selected) PmColors.Text else PmColors.Surface, CircleShape))
+        }
+        AnimatedVisibility(selected, enter = fadeIn(PmMotion.fade()) + expandHorizontally(PmMotion.slide()), exit = fadeOut(PmMotion.exit()) + shrinkHorizontally(PmMotion.exit())) {
+            Text(label, color = fg, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
         }
     }
 }
@@ -123,49 +180,51 @@ private fun NavRail(current: Dest, stream: StreamUiState, onSelect: (Dest) -> Un
     // Short screens (phone landscape) drop the labels so all five items fit.
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
     Column(
-        Modifier.width(if (compact) 68.dp else 84.dp).fillMaxHeight().background(PmColors.Surface).padding(vertical = if (compact) 4.dp else 12.dp),
+        Modifier.width(if (compact) 68.dp else 88.dp).fillMaxHeight().background(PmColors.Bg).padding(vertical = if (compact) 6.dp else 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 4.dp),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 8.dp),
     ) {
         Dest.entries.forEach { d ->
-            NavItem(d.label, d.icon, d == current, if (d == Dest.Mic) micDot(stream) else null, Modifier.width(64.dp), showLabel = !compact) { onSelect(d) }
+            NavItem(d.label, d.icon, d == current, if (d == Dest.Mic) micDot(stream) else null, Modifier.width(if (compact) 56.dp else 64.dp), showLabel = !compact) { onSelect(d) }
         }
         Spacer(Modifier.weight(1f))
-        NavItem("Settings", PmIcons.Sliders, false, null, Modifier.width(64.dp), showLabel = !compact, onClick = onSettings)
+        NavItem("Settings", PmIcons.Sliders, false, null, Modifier.width(if (compact) 56.dp else 64.dp), showLabel = !compact, onClick = onSettings)
     }
+    Box(Modifier.width(1.dp).fillMaxHeight().background(PmColors.Surface2))
 }
 
 @Composable
 private fun NavItem(label: String, icon: ImageVector, selected: Boolean, dot: Color?, modifier: Modifier, showLabel: Boolean = true, onClick: () -> Unit) {
+    val bg by animateColorAsState(if (selected) PmColors.Text else Color.Transparent, PmMotion.color(), label = "railBg")
+    val fg by animateColorAsState(if (selected) PmColors.Bg else PmColors.TextMuted, PmMotion.color(), label = "railFg")
+    val src = remember { MutableInteractionSource() }
     Column(
         modifier
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(role = Role.Tab, onClick = onClick)
+            .pressScale(src)
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(src, ripple(), role = Role.Tab, onClick = onClick)
             .semantics {
                 this.selected = selected
                 if (!showLabel) contentDescription = label
             }
-            .padding(vertical = if (showLabel) 6.dp else 9.dp),
+            .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Box(
-            Modifier
-                .size(width = 56.dp, height = 30.dp)
-                .clip(RoundedCornerShape(15.dp))
-                .background(if (selected) PmColors.AccentBg else Color.Transparent),
+            Modifier.size(width = 56.dp, height = if (showLabel) 34.dp else 44.dp).clip(RoundedCornerShape(14.dp)).background(bg),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = if (selected) PmColors.Accent else PmColors.TextMuted, modifier = Modifier.size(22.dp))
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(22.dp))
             if (dot != null) {
-                Box(Modifier.align(Alignment.TopEnd).offset(x = (-12).dp, y = 3.dp).size(8.dp).clip(CircleShape).background(dot))
+                Box(Modifier.align(Alignment.TopEnd).offset(x = (-12).dp, y = 4.dp).size(8.dp).clip(CircleShape).background(dot))
             }
         }
         if (showLabel) Text(
             label,
             color = if (selected) PmColors.Text else PmColors.TextMuted,
             fontSize = 12.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
         )
     }
@@ -184,11 +243,13 @@ fun ScreenHeader(
         Text(
             title,
             color = PmColors.Text,
-            fontSize = 22.sp,
+            fontSize = 26.sp,
             fontWeight = FontWeight.Bold,
+            fontFamily = PmDisplay,
+            letterSpacing = (-0.4).sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = if (onBack != null) 4.dp else 0.dp),
+            modifier = Modifier.weight(1f).padding(start = if (onBack != null) 4.dp else 4.dp),
         )
         trailing()
     }
@@ -220,21 +281,24 @@ fun KeyChip(
     height: Dp = 44.dp,
     description: String = label,
 ) {
+    val src = remember { MutableInteractionSource() }
+    val bg by animateColorAsState(if (active) PmColors.Iris else Color(0xFF12171E), PmMotion.color(), label = "keyBg")
     Row(
         modifier
             .heightIn(min = height)
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (active) PmColors.AccentBg else PmColors.Surface2)
-            .border(1.dp, if (active) PmColors.Accent else PmColors.Border, RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .pressScale(src, 0.92f)
+            .clip(RoundedCornerShape(PmRadius.Key))
+            .background(bg)
+            .border(1.dp, if (active) PmColors.Iris else PmColors.DockLine, RoundedCornerShape(PmRadius.Key))
+            .clickable(src, ripple(), role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description }
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
     ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = if (active) PmColors.Accent else PmColors.Text, modifier = Modifier.size(18.dp))
+        if (icon != null) Icon(icon, contentDescription = null, tint = if (active) PmColors.OnIris else PmColors.Text, modifier = Modifier.size(18.dp))
         if (label.isNotEmpty()) {
-            Text(label, color = if (active) PmColors.Accent else PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, textAlign = TextAlign.Center)
+            Text(label, color = if (active) PmColors.OnIris else PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, textAlign = TextAlign.Center)
         }
     }
 }
@@ -312,14 +376,87 @@ fun ControlGate(stream: StreamUiState, modifier: Modifier = Modifier, content: @
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Icon(PmIcons.Mouse, contentDescription = null, tint = PmColors.Accent, modifier = Modifier.size(36.dp))
-                    Text(block.first, color = PmColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                    IconTile(PmIcons.Mouse, size = 56.dp, tint = PmColors.Iris, background = PmColors.IrisBg)
+                    Text(block.first, color = PmColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, textAlign = TextAlign.Center)
                     Text(block.second, color = PmColors.TextMuted, fontSize = 14.sp, textAlign = TextAlign.Center)
                     if (stream.inputAccess == InputAccess.Denied || stream.inputAccess == InputAccess.Unavailable) {
-                        AccentButton("Ask again", onClick = InputChannel::ask, modifier = Modifier.padding(top = 6.dp))
+                        AccentButton("Ask again", onClick = InputChannel::ask, modifier = Modifier.padding(top = 6.dp), container = PmColors.Iris, content = PmColors.OnIris, height = 48.dp)
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * Page with a large title that collapses into the top bar as the content scrolls (first 80 dp),
+ * the Halo scroll motion. [eyebrow] sits above the big title (status line); [actions] stay in the bar.
+ */
+@Composable
+fun CollapsingPage(
+    title: String,
+    modifier: Modifier = Modifier,
+    eyebrow: (@Composable () -> Unit)? = null,
+    onBack: (() -> Unit)? = null,
+    actions: @Composable () -> Unit = {},
+    scroll: androidx.compose.foundation.ScrollState = rememberScrollState(),
+    horizontalPadding: Dp = 20.dp,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val y = with(density) { scroll.value.toDp().value }
+    val collapse = (y / 80f).coerceIn(0f, 1f)
+    val mini = ((y - 44f) / 36f).coerceIn(0f, 1f)
+    Box(modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxSize().verticalScroll(scroll).padding(start = horizontalPadding, end = horizontalPadding, top = 56.dp, bottom = 24.dp),
+        ) {
+            Column(
+                Modifier.graphicsLayer {
+                    alpha = 1f - collapse
+                    translationY = -14.dp.toPx() * collapse
+                    val s = 1f - 0.06f * collapse
+                    scaleX = s; scaleY = s
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
+                },
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                eyebrow?.invoke()
+                Text(title, color = PmColors.Text, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, letterSpacing = (-0.6).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Spacer(Modifier.height(18.dp))
+            content()
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .background(PmColors.Bg.copy(alpha = collapse))
+                .drawBehind { if (collapse > 0f) drawLine(PmColors.Border.copy(alpha = collapse), androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), 1.dp.toPx()) }
+                .padding(start = if (onBack != null) 4.dp else horizontalPadding, end = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (onBack != null) BarIconButton(PmIcons.Back, "Back", onBack)
+            Text(
+                title, color = PmColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = PmDisplay, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(start = 4.dp).graphicsLayer { alpha = mini },
+            )
+            actions()
+        }
+    }
+}
+
+/** "CONNECTED · WI-FI · 8 MS" with a live pulse, above big titles. */
+@Composable
+fun LinkEyebrow(stream: StreamUiState) {
+    val (t, c) = linkStatus(stream)
+    val transport = stream.host?.transport ?: app.phoneinput.android.Transport.WiFi
+    val text = buildString {
+        append(t); append(" · "); append(transport.label)
+        if (stream.link == LinkState.Live) stream.rttMs?.let { append(" · $it ms") }
+    }.uppercase()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        app.phoneinput.ui.components.PulseDot(c, pulsing = c == PmColors.Accent)
+        Text(text, color = c, fontSize = 12.sp, fontFamily = app.phoneinput.ui.theme.PmMono, letterSpacing = 1.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

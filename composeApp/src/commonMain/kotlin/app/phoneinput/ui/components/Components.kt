@@ -25,8 +25,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -50,6 +48,15 @@ import app.phoneinput.audio.AudioLevels
 import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.ui.theme.PmMono
+import app.phoneinput.ui.theme.PmMotion
+import app.phoneinput.ui.theme.PmRadius
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 
 /**
  * Bar meter of recent levels (0..1), newest on the right. Decorative: pair it with a text readout.
@@ -86,7 +93,7 @@ fun LevelMeter(
 }
 
 @Composable
-fun StatusChip(text: String, color: Color, modifier: Modifier = Modifier, background: Color = PmColors.Surface) {
+fun StatusChip(text: String, color: Color, modifier: Modifier = Modifier, background: Color = color.copy(alpha = 0.13f)) {
     Row(
         modifier
             .clip(CircleShape)
@@ -96,8 +103,8 @@ fun StatusChip(text: String, color: Color, modifier: Modifier = Modifier, backgr
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-        Text(text, color = color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        PulseDot(color, pulsing = color == PmColors.Accent, size = 8.dp)
+        Text(text.uppercase(), color = color, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.7.sp)
     }
 }
 
@@ -120,7 +127,7 @@ fun PmCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).background(PmColors.Surface).padding(padding),
+        modifier.clip(RoundedCornerShape(PmRadius.Tile)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(PmRadius.Tile)).padding(padding),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         content = content,
     )
@@ -129,35 +136,37 @@ fun PmCard(
 @Composable
 fun StatTile(label: String, value: String, modifier: Modifier = Modifier, mono: Boolean = true) {
     Column(
-        modifier.clip(RoundedCornerShape(16.dp)).background(PmColors.Surface).padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier.clip(RoundedCornerShape(18.dp)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(label, color = PmColors.TextMuted, fontSize = 13.sp)
+        Text(label, color = PmColors.TextMuted, fontSize = 12.sp)
         Text(
             value,
             color = PmColors.Text,
-            fontSize = if (mono) 20.sp else 16.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = if (mono) 18.sp else 16.sp,
+            fontWeight = if (mono) FontWeight.Medium else FontWeight.SemiBold,
             fontFamily = if (mono) PmMono else null,
             maxLines = 1,
         )
     }
 }
 
+/** Halo switch: the knob springs across with a small overshoot. A null callback makes it display-only (the row toggles). */
 @Composable
-fun PmSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) {
-    Switch(
-        checked = checked,
-        onCheckedChange = onCheckedChange,
-        colors = SwitchDefaults.colors(
-            checkedThumbColor = PmColors.OnAccent,
-            checkedTrackColor = PmColors.Accent,
-            checkedBorderColor = PmColors.Accent,
-            uncheckedThumbColor = PmColors.TextMuted,
-            uncheckedTrackColor = PmColors.Border,
-            uncheckedBorderColor = PmColors.SwitchOffBorder,
-        ),
-    )
+fun PmSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?, accent: Color = PmColors.Accent, onAccent: Color = PmColors.OnAccent) {
+    val x by animateDpAsState(if (checked) 22.dp else 0.dp, PmMotion.knob(), label = "knob")
+    val track by animateColorAsState(if (checked) accent else PmColors.BorderStrong, PmMotion.color(), label = "track")
+    val knob by animateColorAsState(if (checked) onAccent else PmColors.TextMuted, PmMotion.color(), label = "knobColor")
+    Box(
+        Modifier
+            .size(width = 52.dp, height = 30.dp)
+            .clip(CircleShape)
+            .background(track)
+            .then(if (onCheckedChange != null) Modifier.toggleable(checked, role = Role.Switch, onValueChange = onCheckedChange) else Modifier)
+            .padding(3.dp),
+    ) {
+        Box(Modifier.offset(x = x).size(24.dp).clip(CircleShape).background(knob))
+    }
 }
 
 /** A full-row switch: the whole row toggles and is announced as one switch. */
@@ -233,11 +242,13 @@ fun AccentButton(
     enabled: Boolean = true,
     horizontalPadding: Dp = 18.dp,
 ) {
+    val src = remember { MutableInteractionSource() }
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(height),
-        shape = RoundedCornerShape(height / 2),
+        modifier = modifier.height(height).pressScale(src),
+        interactionSource = src,
+        shape = RoundedCornerShape(minOf(height * 0.36f, 18.dp)),
         colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content),
         contentPadding = PaddingValues(horizontal = horizontalPadding),
     ) {
@@ -256,17 +267,21 @@ fun OutlineButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     height: Dp = 44.dp,
-    radius: Dp = height / 2,
+    radius: Dp = minOf(height * 0.36f, 18.dp),
     enabled: Boolean = true,
     horizontalPadding: Dp = 18.dp,
+    contentColor: Color = PmColors.Text,
+    borderColor: Color = PmColors.BorderStrong,
 ) {
+    val src = remember { MutableInteractionSource() }
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.height(height),
+        interactionSource = src,
+        modifier = modifier.height(height).pressScale(src),
         shape = RoundedCornerShape(radius),
-        border = androidx.compose.foundation.BorderStroke(1.dp, PmColors.BorderStrong),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = PmColors.Text),
+        border = androidx.compose.foundation.BorderStroke(1.dp, borderColor),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor),
         contentPadding = PaddingValues(horizontal = horizontalPadding),
     ) {
         if (icon != null) {
@@ -289,12 +304,14 @@ fun RoundIconButton(
     modifier: Modifier = Modifier,
     iconSize: Dp = size * 0.375f,
 ) {
+    val src = remember { MutableInteractionSource() }
     Box(
         modifier
             .size(size)
+            .pressScale(src)
             .clip(CircleShape)
             .background(container)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = src, indication = ripple(), role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
@@ -309,9 +326,9 @@ fun BarIconButton(icon: ImageVector, label: String, onClick: () -> Unit, modifie
 }
 
 @Composable
-fun IconTile(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 40.dp, tint: Color = PmColors.Text) {
+fun IconTile(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 40.dp, tint: Color = PmColors.Text, background: Color = PmColors.Surface2) {
     Box(
-        modifier.size(size).clip(RoundedCornerShape(12.dp)).background(PmColors.Surface2),
+        modifier.size(size).clip(RoundedCornerShape(size * 0.32f)).background(background),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size / 2))
@@ -323,9 +340,9 @@ fun Banner(text: String, color: Color, modifier: Modifier = Modifier) {
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(PmColors.Surface)
-            .border(1.dp, color.copy(alpha = 0.5f), RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(PmRadius.Control))
+            .background(color.copy(alpha = 0.08f))
+            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(PmRadius.Control))
             .padding(horizontal = 14.dp, vertical = 12.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
         horizontalArrangement = Arrangement.spacedBy(10.dp),

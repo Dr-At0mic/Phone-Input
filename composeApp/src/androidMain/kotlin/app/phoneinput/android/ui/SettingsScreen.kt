@@ -1,5 +1,9 @@
 package app.phoneinput.android.ui
 
+import app.phoneinput.ui.components.rise
+import app.phoneinput.ui.theme.PmRadius
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -77,16 +81,10 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
     var nsPickerOpen by remember { mutableStateOf(false) }
     var micPickerOpen by remember { mutableStateOf(false) }
 
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp),
-    ) {
-        Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-            BarIconButton(PmIcons.Back, "Back", onBack)
-            Text("Settings", color = PmColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
-        }
+    CollapsingPage("Settings", onBack = onBack) {
+      Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
 
-        Group("Audio") {
+        Group("Audio", 0, PmColors.Accent) {
             NavRow("Microphone", subtitle = mic.label, onClick = { micPickerOpen = true })
             RowDivider()
             SwitchRow(
@@ -103,7 +101,7 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
             SwitchRow("Automatic gain", agc, settings.autoGain::set, subtitle = "Keeps your voice at a steady level")
         }
 
-        Group("Connection") {
+        Group("Connection", 1) {
             SwitchRow("Reconnect automatically", reconnect, settings.autoReconnect::set, subtitle = "Keep trying if the Wi-Fi drops")
             RowDivider()
             SwitchRow("Restore what was on", restore, settings.restoreState::set, subtitle = "Turn the mic and speaker back on as they were last time")
@@ -111,7 +109,7 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
             NavRow("Saved computers", subtitle = if (savedHosts.isEmpty()) "None yet" else "${savedHosts.size} saved · edit or remove them from the home screen")
         }
 
-        Group("Mouse") {
+        Group("Mouse", 2, PmColors.Iris) {
             SliderRow("Pointer speed", pointer, settings.pointerSpeed.range, settings.pointerSpeed::set, "%.1f×".format(pointer))
             RowDivider()
             SliderRow("Scroll speed", scroll, settings.scrollSpeed.range, settings.scrollSpeed::set, "%.1f×".format(scroll))
@@ -125,7 +123,7 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
             SliderRow("Air mouse sensitivity", air, settings.airSensitivity.range, settings.airSensitivity::set, "%.0f".format(air))
         }
 
-        Group("Keyboard") {
+        Group("Keyboard", 3, PmColors.Iris) {
             SwitchRow(
                 "Live typing",
                 liveTyping,
@@ -136,17 +134,17 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
             SwitchRow("Vibrate on PC keys", keyHaptics, settings.keyHaptics::set)
         }
 
-        Group("While streaming") {
+        Group("While streaming", 4) {
             SwitchRow("Keep screen on", screenOn, settings.keepScreenOn::set, subtitle = "Streaming continues with the screen off")
         }
 
-        Group("Help") {
+        Group("Help", 5) {
             NavRow("User guide", subtitle = "Connecting, mic, speaker, mouse and keyboard", onClick = onGuide)
             RowDivider()
             NavRow("Get the computer app", subtitle = "Send the Windows / Linux download link", onClick = { shareDownloadLink(context) })
         }
 
-        Group("Updates") {
+        Group("Updates", 6) {
             if (AppUpdates.selfUpdate) {
                 SwitchRow("Update automatically", autoUpdate, settings.autoUpdate::set, subtitle = "Check when the app opens and download on Wi-Fi")
                 RowDivider()
@@ -166,6 +164,7 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
             fontSize = 13.sp,
             modifier = Modifier.padding(horizontal = 4.dp),
         )
+      }
     }
 
     if (nsPickerOpen) {
@@ -203,10 +202,18 @@ private fun SliderRow(title: String, value: Float, range: ClosedFloatingPointRan
 }
 
 @Composable
-private fun Group(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionLabel(title, Modifier.padding(start = 4.dp))
-        Column(Modifier.clip(RoundedCornerShape(16.dp)).background(PmColors.Surface), content = content)
+private fun Group(title: String, index: Int, tint: androidx.compose.ui.graphics.Color? = null, content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.rise(index), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (tint != null) {
+                androidx.compose.foundation.layout.Box(Modifier.padding(end = 8.dp).size(6.dp).clip(androidx.compose.foundation.shape.CircleShape).background(tint))
+            }
+            SectionLabel(title)
+        }
+        Column(
+            Modifier.clip(RoundedCornerShape(PmRadius.Tile)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(PmRadius.Tile)),
+            content = content,
+        )
     }
 }
 
@@ -227,8 +234,9 @@ fun <T> ChoiceDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = PmColors.Surface,
-        title = { Text(title, color = PmColors.Text) },
+        containerColor = PmColors.Surface2,
+        shape = RoundedCornerShape(PmRadius.Hero),
+        title = { Text(title, color = PmColors.Text, fontFamily = app.phoneinput.ui.theme.PmDisplay, fontWeight = FontWeight.Bold) },
         text = {
             Column(Modifier.selectableGroup()) {
                 options.forEach { option ->
@@ -236,7 +244,7 @@ fun <T> ChoiceDialog(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 56.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .clip(RoundedCornerShape(12.dp))
                             .selectable(selected = option == current, role = Role.RadioButton, onClick = { onPick(option) })
                             .padding(horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,

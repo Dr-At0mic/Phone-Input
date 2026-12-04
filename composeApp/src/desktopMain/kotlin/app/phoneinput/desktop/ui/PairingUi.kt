@@ -1,5 +1,7 @@
 package app.phoneinput.desktop.ui
 
+import androidx.compose.foundation.border
+import app.phoneinput.ui.components.rise
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -62,7 +64,7 @@ fun QrCode(content: String, size: Dp, modifier: Modifier = Modifier) {
     Box(
         modifier
             .size(size)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(size * 0.08f))
             .background(Color.White)
             .padding(size * 0.07f)
             .semantics { contentDescription = "QR code: scan it with PhoneInput on your phone to connect" },
@@ -81,14 +83,14 @@ fun QrCode(content: String, size: Dp, modifier: Modifier = Modifier) {
 @Composable
 fun QrCard(state: DesktopState, modifier: Modifier = Modifier) {
     PmCard(modifier) {
-        Text("Scan to connect", color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text("Scan to connect", color = PmColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
         val uri = state.pairingUri
         if (uri == null) {
             Text("Connect this computer to Wi-Fi to show a QR code.", color = PmColors.Warn, fontSize = 13.sp)
         } else {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { QrCode(uri, 184.dp) }
             Text(
-                "In PhoneInput on your phone, tap QR and point the camera here.",
+                "In PhoneInput on your phone, tap Scan the QR code and point the camera here.",
                 color = PmColors.TextMuted,
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
@@ -106,30 +108,36 @@ fun QrOverlay(state: DesktopState, onClose: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.65f))
+            .background(PmColors.Bg.copy(alpha = 0.82f))
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
         contentAlignment = Alignment.Center,
     ) {
         Column(
             Modifier
-                .clip(RoundedCornerShape(20.dp))
+                .rise(0)
+                .clip(RoundedCornerShape(app.phoneinput.ui.theme.PmRadius.Hero))
                 .background(PmColors.Surface)
+                .border(1.dp, PmColors.BorderStrong, RoundedCornerShape(app.phoneinput.ui.theme.PmRadius.Hero))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                .padding(28.dp)
+                .padding(32.dp)
                 .widthIn(max = 420.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Scan with PhoneInput", color = PmColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            QrCode(uri, 300.dp)
+            Text("Scan with PhoneInput", color = PmColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
+            Box(Modifier.size(380.dp), contentAlignment = Alignment.Center) {
+                app.phoneinput.ui.components.PulseRings(PmColors.Accent, Modifier.size(300.dp), rings = 2, periodMs = 3000, maxScale = 1.3f)
+                QrCode(uri, 300.dp)
+            }
+            Text(state.hostName, color = PmColors.TextFaint, fontSize = 13.sp, fontFamily = app.phoneinput.ui.theme.PmMono)
             Text(
-                "Open PhoneInput on your phone or tablet, tap QR, and point the camera at this code. It connects to ${state.hostName} right away.",
+                "Open PhoneInput on your phone or tablet, tap Scan the QR code, and point the camera at this code. It connects to ${state.hostName} right away.",
                 color = PmColors.TextMuted,
                 fontSize = 14.sp,
                 lineHeight = 21.sp,
                 textAlign = TextAlign.Center,
             )
-            OutlineButton("Close", onClick = onClose, height = 40.dp, radius = 10.dp)
+            OutlineButton("Close", onClick = onClose, height = 44.dp)
         }
     }
 }
@@ -140,7 +148,7 @@ fun UsbCard(usb: UsbStatus, onInstallAdb: () -> Unit, modifier: Modifier = Modif
     PmCard(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(PmIcons.Usb, contentDescription = null, tint = PmColors.Text, modifier = Modifier.size(18.dp))
-            Text("USB", color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text("USB", color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
         }
         val cable = usb.devices.filter { !it.wireless }
         when {
@@ -192,13 +200,13 @@ fun BluetoothCard(bt: BluetoothStatus, modifier: Modifier = Modifier) {
     PmCard(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(PmIcons.Bluetooth, contentDescription = null, tint = PmColors.Text, modifier = Modifier.size(18.dp))
-            Text("Bluetooth", color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text("Bluetooth", color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
         }
         when {
             !bt.supported -> UsbHint("Bluetooth connections aren't supported on this system.")
             bt.listening -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(PmColors.Accent))
+                    app.phoneinput.ui.components.PulseDot(PmColors.Accent, pulsing = true, size = 8.dp)
                     Text("Ready: choose Bluetooth in the phone app", color = PmColors.Accent, fontSize = 12.sp)
                 }
                 UsbHint("Pair the phone with this computer first (in the computer's or the phone's Bluetooth settings).")

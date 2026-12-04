@@ -75,6 +75,12 @@ import app.phoneinput.ui.components.StatusChip
 import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.ui.theme.PmMono
+import app.phoneinput.ui.theme.PmDisplay
+import app.phoneinput.ui.components.PmTile
+import app.phoneinput.ui.components.PulseDot
+import app.phoneinput.ui.components.SegmentedControl
+import app.phoneinput.ui.components.rise
+import androidx.compose.foundation.border
 
 /** One row of the computer list: a saved host, a discovered one, or both. */
 private data class HostItem(val host: Host, val saved: Boolean, val online: Boolean)
@@ -115,14 +121,16 @@ fun ConnectScreen(
             Transport.Usb -> UsbPanel(m, enabled = idle, onConnect = { onConnect(Host.Usb) })
             Transport.Bluetooth -> BluetoothPanel(m, enabled = idle, onConnect = onConnect)
             Transport.WiFi -> Column(m.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel("Computers", Modifier.weight(1f))
-                    Text(if (found.isEmpty()) "Searching Wi-Fi…" else "${found.size} on Wi-Fi", color = PmColors.TextMuted, fontSize = 13.sp)
+                QrHero(enabled = idle && !qrBusy, busy = qrBusy, onScanQr = onScanQr, modifier = Modifier.rise(1))
+                Row(Modifier.padding(top = 10.dp).rise(2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PulseDot(PmColors.Accent, pulsing = true)
+                    SectionLabel("On this Wi-Fi", Modifier.weight(1f))
+                    Text(if (found.isEmpty()) "Searching…" else "${found.size} found", color = PmColors.TextFaint, fontSize = 12.sp, fontFamily = PmMono)
                 }
                 if (items.isEmpty()) {
                     val context = androidx.compose.ui.platform.LocalContext.current
                     Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(PmColors.Surface).padding(16.dp),
+                        Modifier.fillMaxWidth().rise(3).clip(RoundedCornerShape(20.dp)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(20.dp)).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(
@@ -135,10 +143,10 @@ fun ConnectScreen(
                     }
                 } else {
                     // Only the list scrolls, and only when there are more computers than fit.
-                    LazyColumn(Modifier.weight(1f, fill = false).clip(RoundedCornerShape(16.dp)).background(PmColors.Surface)) {
+                    LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         itemsIndexed(items, key = { _, it -> it.host.key }) { i, item ->
-                            if (i > 0) RowDivider(startIndent = 68.dp)
                             HostRow(
+                                modifier = Modifier.animateItem().rise(3 + i),
                                 item = item,
                                 primary = i == 0,
                                 enabled = idle,
@@ -160,25 +168,14 @@ fun ConnectScreen(
         }
     }
     val actions: @Composable () -> Unit = {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlineButton(
-                "Add",
-                onClick = { adding = true },
-                icon = PmIcons.Plus,
-                enabled = idle,
-                height = 52.dp,
-                radius = 26.dp,
-                modifier = Modifier.weight(1f),
-            )
-            AccentButton(
-                if (qrBusy) "Connecting…" else "Scan QR",
-                onClick = onScanQr,
-                icon = PmIcons.Qr,
-                enabled = idle && !qrBusy,
-                height = 52.dp,
-                modifier = Modifier.weight(1f),
-            )
-        }
+        if (mode == Transport.WiFi) OutlineButton(
+            "Type an address",
+            onClick = { adding = true },
+            icon = PmIcons.Plus,
+            enabled = idle,
+            height = 52.dp,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -193,7 +190,7 @@ fun ConnectScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     TopBar(onSettings)
-                    Hero(stream, 0.dp, showHint = true)
+                    Title(compact = true)
                     status()
                     TransportSelector(mode, onSelect = { mode = it })
                     actions()
@@ -202,17 +199,12 @@ fun ConnectScreen(
             }
         } else {
             val compact = maxHeight < 700.dp
-            val heroSize = when {
-                maxHeight < 600.dp -> 0.dp
-                compact -> 104.dp
-                else -> 148.dp
-            }
             Column(
                 Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 18.dp),
+                verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
             ) {
                 TopBar(onSettings)
-                Hero(stream, heroSize, showHint = !compact)
+                Title(compact)
                 status()
                 TransportSelector(mode, onSelect = { mode = it })
                 panel(Modifier.weight(1f))
@@ -265,73 +257,69 @@ fun ConnectScreen(
 @Composable
 private fun TopBar(onSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(PmColors.Accent), contentAlignment = Alignment.Center) {
-            Icon(PmIcons.Mic, contentDescription = null, tint = PmColors.OnAccent, modifier = Modifier.size(18.dp))
+        Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(PmColors.Accent), contentAlignment = Alignment.Center) {
+            Icon(PmIcons.Phone, contentDescription = null, tint = PmColors.OnAccent, modifier = Modifier.size(17.dp))
         }
-        Text("PhoneInput", color = PmColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 10.dp).weight(1f))
+        Text("PhoneInput", color = PmColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = PmDisplay, modifier = Modifier.padding(start = 10.dp).weight(1f))
         BarIconButton(PmIcons.Sliders, "Settings", onSettings)
     }
 }
 
 @Composable
-private fun Hero(stream: StreamUiState, size: Dp, showHint: Boolean) {
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (size > 0.dp) {
-            Box(Modifier.size(size).dashedCircle(), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(size * 0.76f).clip(CircleShape).background(PmColors.Surface2), contentAlignment = Alignment.Center) {
-                    Icon(PmIcons.Mic, contentDescription = null, tint = PmColors.TextMuted, modifier = Modifier.size(size * 0.31f))
-                }
-            }
-        }
-        if (stream.link == LinkState.Idle) StatusChip("Not connected", PmColors.Warn, background = PmColors.Surface2)
-        else StatusChip("Streaming", PmColors.Accent, background = PmColors.Surface2)
-        if (showHint) {
-            Text(
-                "Pick a computer running PhoneInput, or add one by its address.",
-                color = PmColors.TextMuted,
-                fontSize = 14.sp,
-                lineHeight = 20.sp,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 300.dp),
-            )
-        }
+private fun Title(compact: Boolean) {
+    Column(Modifier.rise(0), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("Connect", color = PmColors.Text, fontSize = if (compact) 28.sp else 34.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, letterSpacing = (-0.6).sp)
+        Text("Pick how this phone reaches your computer.", color = PmColors.TextMuted, fontSize = 15.sp)
     }
 }
 
-private fun Modifier.dashedCircle(): Modifier = drawBehind {
-    drawCircle(
-        color = PmColors.BorderStrong,
-        radius = size.minDimension / 2 - 1.dp.toPx(),
-        style = Stroke(width = 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx()))),
-    )
+/** The fastest way in: scan the QR code the computer app shows. */
+@Composable
+private fun QrHero(enabled: Boolean, busy: Boolean, onScanQr: () -> Unit, modifier: Modifier = Modifier) {
+    PmTile(
+        onClick = if (enabled) onScanQr else null,
+        modifier = modifier.fillMaxWidth(),
+        background = PmColors.AccentBg,
+        border = PmColors.AccentLine,
+        radius = 24.dp,
+        padding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(PmColors.Accent), contentAlignment = Alignment.Center) {
+                Icon(PmIcons.Qr, contentDescription = null, tint = PmColors.OnAccent, modifier = Modifier.size(26.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(if (busy) "Connecting…" else "Scan the QR code", color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("Fastest. It's on the computer app.", color = PmColors.AccentSoft, fontSize = 14.sp)
+            }
+            Icon(PmIcons.Chevron, contentDescription = null, tint = PmColors.Accent, modifier = Modifier.size(20.dp))
+        }
+    }
 }
 
 @Composable
 private fun TransportSelector(mode: Transport, onSelect: (Transport) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(PmColors.Surface).padding(4.dp).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        TransportOption("Wi-Fi", PmIcons.Wifi, selected = mode == Transport.WiFi, enabled = true) { onSelect(Transport.WiFi) }
-        TransportOption("USB", PmIcons.Usb, selected = mode == Transport.Usb, enabled = true) { onSelect(Transport.Usb) }
-        TransportOption("Bluetooth", PmIcons.Bluetooth, selected = mode == Transport.Bluetooth, enabled = true) { onSelect(Transport.Bluetooth) }
-    }
+    val all = listOf(Transport.WiFi, Transport.Usb, Transport.Bluetooth)
+    SegmentedControl(all.map { it.label }, all.indexOf(mode), { onSelect(all[it]) }, Modifier.rise(1))
 }
 
 /** USB mode: a short checklist and one Connect button. */
 @Composable
 private fun UsbPanel(modifier: Modifier, enabled: Boolean, onConnect: () -> Unit) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(PmColors.Surface).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier.fillMaxWidth().rise(2).clip(RoundedCornerShape(24.dp)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(24.dp)).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Connect with a USB cable", color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconTile(PmIcons.Usb, size = 44.dp, tint = PmColors.Iris, background = PmColors.IrisBg)
+                Text("Lowest lag, no Wi-Fi", color = PmColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            }
             UsbStep(1, "Turn on USB debugging: Settings › About phone › tap Build number 7 times, then Developer options › USB debugging.")
             UsbStep(2, "Plug the phone into the computer and tap Allow when asked.")
             UsbStep(3, "Keep PhoneInput open on the computer; it prepares the cable link by itself.")
         }
-        AccentButton("Connect over USB", onClick = onConnect, icon = PmIcons.Usb, enabled = enabled, modifier = Modifier.fillMaxWidth())
+        AccentButton("Connect over USB", onClick = onConnect, icon = PmIcons.Usb, enabled = enabled, modifier = Modifier.fillMaxWidth(), height = 52.dp)
     }
 }
 
@@ -341,7 +329,7 @@ internal fun UsbStep(n: Int, text: String) {
         Box(Modifier.size(22.dp).clip(CircleShape).background(PmColors.AccentBg), contentAlignment = Alignment.Center) {
             Text("$n", color = PmColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
-        Text(text, color = PmColors.TextMuted, fontSize = 13.sp, lineHeight = 19.sp)
+        Text(text, color = PmColors.TextBody, fontSize = 14.sp, lineHeight = 20.sp)
     }
 }
 
@@ -369,21 +357,22 @@ private fun RowScope.TransportOption(label: String, icon: ImageVector, selected:
 }
 
 @Composable
-private fun HostRow(item: HostItem, primary: Boolean, enabled: Boolean, onConnect: () -> Unit, onOptions: (() -> Unit)?) {
+private fun HostRow(item: HostItem, primary: Boolean, enabled: Boolean, onConnect: () -> Unit, onOptions: (() -> Unit)?, modifier: Modifier = Modifier) {
     val host = item.host
     Row(
-        Modifier.fillMaxWidth().padding(start = 14.dp, end = if (onOptions != null) 2.dp else 12.dp, top = 12.dp, bottom = 12.dp),
+        modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(20.dp))
+            .padding(start = 14.dp, end = if (onOptions != null) 2.dp else 12.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box {
-            IconTile(PmIcons.Monitor)
+            IconTile(PmIcons.Monitor, size = 44.dp)
             if (item.online) {
-                Box(Modifier.align(Alignment.TopEnd).size(10.dp).clip(CircleShape).background(PmColors.Surface).padding(2.dp).clip(CircleShape).background(PmColors.Accent))
+                Box(Modifier.align(Alignment.TopEnd).size(12.dp).clip(CircleShape).background(PmColors.Surface).padding(2.dp).clip(CircleShape).background(PmColors.Accent))
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(host.name, color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(host.name, color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // The green dot on the icon already says "on Wi-Fi now".
             val status = when {
                 item.online && host.os != HostOs.Unknown -> host.os.label
@@ -393,7 +382,7 @@ private fun HostRow(item: HostItem, primary: Boolean, enabled: Boolean, onConnec
             Text(status, color = if (item.online) PmColors.Accent else PmColors.TextMuted, fontSize = 12.sp, maxLines = 1)
             Text(
                 if (host.port == PhoneInputProtocol.AUDIO_PORT) host.address else host.key,
-                color = PmColors.TextMuted,
+                color = PmColors.TextFaint,
                 fontSize = 12.sp,
                 fontFamily = PmMono,
                 maxLines = 1,

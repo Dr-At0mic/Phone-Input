@@ -254,5 +254,5 @@ private fun Modifier.resizes(chrome: WindowChrome, edge: Edge): Modifier =
 
 @Composable
 fun TitleText(text: String) {
-    Text(text, color = PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+    Text(text, color = PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
 }

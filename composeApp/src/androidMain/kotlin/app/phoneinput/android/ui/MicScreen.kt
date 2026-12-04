@@ -1,6 +1,15 @@
 package app.phoneinput.android.ui
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,46 +19,54 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import app.phoneinput.ui.components.PmSwitch
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.phoneinput.android.AppSettings
-import app.phoneinput.android.Transport
+import app.phoneinput.android.MicSource
 import app.phoneinput.android.stream.LinkState
 import app.phoneinput.android.stream.StreamController
 import app.phoneinput.android.stream.StreamUiState
 import app.phoneinput.audio.Formats
-import app.phoneinput.ui.components.AccentButton
 import app.phoneinput.ui.components.Banner
-import app.phoneinput.ui.components.BarIconButton
-import app.phoneinput.ui.components.OutlineButton
-import app.phoneinput.ui.components.LevelMeter
-import app.phoneinput.ui.components.PmCard
-import app.phoneinput.ui.components.RoundIconButton
+import app.phoneinput.ui.components.PmSwitch
+import app.phoneinput.ui.components.PulseRings
 import app.phoneinput.ui.components.SectionLabel
 import app.phoneinput.ui.components.StatTile
 import app.phoneinput.ui.components.StatusChip
+import app.phoneinput.ui.components.SwitchRow
+import app.phoneinput.ui.components.pressScale
+import app.phoneinput.ui.components.rise
 import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.ui.theme.PmMono
+import app.phoneinput.ui.theme.PmMotion
 import kotlinx.coroutines.delay
 
 @Composable
@@ -60,12 +77,12 @@ fun MicScreen(
     val keepScreenOn by settings.keepScreenOn.state.collectAsState()
     val micSource by settings.micSource.collectAsState()
     val aec by settings.echoCancellation.state.collectAsState()
+    val agc by settings.autoGain.state.collectAsState()
     val view = LocalView.current
     DisposableEffect(keepScreenOn) {
         view.keepScreenOn = keepScreenOn
         onDispose { view.keepScreenOn = false }
     }
-
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -73,13 +90,12 @@ fun MicScreen(
             now = System.currentTimeMillis()
         }
     }
-    var micPickerOpen by remember { mutableStateOf(false) }
 
     val micOn = stream.micOn
     val muted = stream.muted || !micOn
     val (statusText, statusColor) = when {
-        stream.link == LinkState.Connecting -> "Connecting…" to PmColors.Warn
-        stream.link == LinkState.Reconnecting -> "Reconnecting…" to PmColors.Warn
+        stream.link == LinkState.Connecting -> "Connecting" to PmColors.Warn
+        stream.link == LinkState.Reconnecting -> "Reconnecting" to PmColors.Warn
         !micOn -> "Off" to PmColors.TextMuted
         stream.link == LinkState.Standby -> "Standby" to PmColors.TextMuted
         muted -> "Muted" to PmColors.Warn
@@ -88,128 +104,127 @@ fun MicScreen(
     val live = stream.link == LinkState.Live
 
     val header: @Composable () -> Unit = {
-        ScreenHeader("Microphone") {
+        ScreenHeader("Mic") {
             StatusChip(statusText, statusColor)
             Spacer(Modifier.width(10.dp))
             PmSwitch(checked = micOn, onCheckedChange = { settings.setMic(it) })
         }
     }
-    val details: @Composable (Modifier) -> Unit = { m ->
-        Column(m.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            stream.speakerMessage?.let { Banner(it, PmColors.Warn) }
-            if (!micOn) Banner("The microphone is off. Turn it on to send your voice to the computer.", PmColors.TextMuted)
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(if (micOn) "Streaming to" else "Connected to", color = PmColors.TextMuted, fontSize = 13.sp)
-                Text(stream.host?.name ?: "—", color = PmColors.Text, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                val host = stream.host
-                val transport = host?.transport ?: Transport.WiFi
-                val subtitle = if (host == null || host.usb || host.address == host.name) transport.label else "${transport.label} · ${host.address}"
-                Text(subtitle, color = PmColors.TextMuted, fontSize = 13.sp, fontFamily = PmMono)
-            }
-
-            PmCard(padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 18.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel("Input level", Modifier.weight(1f))
-                    Text(Formats.dbfs(stream.levelDb), color = PmColors.Text, fontSize = 15.sp, fontFamily = PmMono)
-                }
-                LevelMeter(stream.levels, barCount = 36, active = !muted, modifier = Modifier.fillMaxWidth().height(96.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    listOf("−60", "−40", "−20", "0 dB").forEach { Text(it, color = PmColors.TextMuted, fontSize = 12.sp, fontFamily = PmMono) }
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatTile("Round trip", stream.rttMs?.takeIf { live }?.let { "$it ms" } ?: "—", Modifier.weight(1f))
-                    StatTile("Quality", stream.codec?.let { "${it.label} 48k" } ?: "48 kHz", Modifier.weight(1f))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatTile("Microphone", micSource.label, Modifier.weight(1f), mono = false)
-                    StatTile("Session", Formats.duration(now - stream.startedAtMs), Modifier.weight(1f))
-                }
-            }
+    val hero: @Composable (Modifier) -> Unit = { m ->
+        Column(m, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            MuteOrb(stream, settings, Modifier.rise(0))
+            Text(
+                if (muted) "−∞" else Formats.dbfs(stream.levelDb).removeSuffix(" dBFS"),
+                color = PmColors.Text, fontSize = 30.sp, fontFamily = PmMono, modifier = Modifier.rise(1),
+            )
+            Text(
+                when {
+                    !micOn -> "Microphone off · tap to turn it on"
+                    stream.link == LinkState.Standby -> "The computer is using another device"
+                    stream.speaker && !stream.speakerOn -> "Starting computer audio…"
+                    muted -> "Muted: the computer hears silence"
+                    stream.speaker && !aec -> "The mic can pick up the computer's audio: mute it or turn on echo cancellation"
+                    else -> "dBFS · tap to mute"
+                },
+                color = if (muted) PmColors.Warn else PmColors.TextFaint, fontSize = 13.sp, textAlign = TextAlign.Center,
+            )
         }
     }
-    val controls: @Composable () -> Unit = {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-            RoundIconButton(
-                PmIcons.Speaker,
-                if (stream.speaker) "Stop playing computer audio here" else "Play computer audio here",
-                { settings.setSpeaker(!stream.speaker) },
-                64.dp,
-                if (stream.speaker) PmColors.AccentBg else PmColors.Surface2,
-                if (stream.speaker) PmColors.Accent else PmColors.Text,
-            )
-            RoundIconButton(
-                icon = if (muted) PmIcons.MicOff else PmIcons.Mic,
-                label = when {
-                    !micOn -> "Turn the microphone on"
-                    muted -> "Unmute microphone"
-                    else -> "Mute microphone"
-                },
-                onClick = { if (!micOn) settings.setMic(true) else StreamController.setMuted(!stream.muted) },
-                size = 96.dp,
-                container = when {
-                    !micOn -> PmColors.Surface2
-                    muted -> PmColors.Warn
-                    else -> PmColors.Accent
-                },
-                content = when {
-                    !micOn -> PmColors.Text
-                    muted -> PmColors.OnWarn
-                    else -> PmColors.OnAccent
-                },
-            )
-            RoundIconButton(PmIcons.Swap, "Switch microphone", { micPickerOpen = true }, 64.dp, PmColors.Surface2, PmColors.Text)
+    val details: @Composable (Modifier) -> Unit = { m ->
+        Column(m.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            stream.speakerMessage?.let { Banner(it, PmColors.Warn) }
+            Row(Modifier.rise(2), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StatTile("Latency", stream.rttMs?.takeIf { live }?.let { "$it ms" } ?: "—", Modifier.weight(1f))
+                StatTile("Quality", stream.codec?.let { "${it.label} 48k" } ?: "48 kHz", Modifier.weight(1f))
+                StatTile("Session", Formats.duration(now - stream.startedAtMs), Modifier.weight(1f))
+            }
+            SectionLabel("Which mic", Modifier.padding(start = 4.dp, top = 14.dp).rise(3))
+            MicChips(micSource, { settings.setMicSource(it) }, Modifier.rise(3))
+            SectionLabel("Clean-up", Modifier.padding(start = 4.dp, top = 14.dp).rise(4))
+            Column(
+                Modifier.rise(4).clip(RoundedCornerShape(22.dp)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(22.dp)),
+            ) {
+                SwitchRow("Echo cancellation", aec, { settings.echoCancellation.set(it) }, subtitle = "Use it when the speaker is on")
+                app.phoneinput.ui.components.RowDivider()
+                SwitchRow("Auto gain", agc, { settings.autoGain.set(it) }, subtitle = "Keeps your voice level")
+            }
         }
-        Text(
-            when {
-                !micOn -> "Microphone off · tap to turn it on"
-                stream.link == LinkState.Standby -> "Connected · the computer is using another device"
-                stream.speaker && !stream.speakerOn -> "Starting computer audio…"
-                muted -> "Muted: the computer hears silence"
-                stream.speaker && !aec -> "Tap to mute · the mic can pick up the computer's audio; mute it or turn on echo cancellation"
-                else -> "Tap to mute"
-            },
-            color = if (muted) PmColors.Warn else PmColors.TextMuted,
-            fontSize = 14.sp,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (maxWidth > maxHeight && maxHeight < 600.dp) {
-            // Landscape phone: the details scroll on the left, the controls stay reachable on the right.
             Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 12.dp)) {
                 header()
                 Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    details(Modifier.weight(1f).fillMaxHeight())
-                    Column(
-                        Modifier.weight(0.8f).fillMaxHeight().verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
-                    ) { controls() }
+                    hero(Modifier.weight(0.8f).fillMaxHeight().verticalScroll(rememberScrollState()))
+                    details(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()))
                 }
             }
         } else {
-            // Header and controls stay pinned; only the middle scrolls on short screens.
-            Column(
-                Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
+            Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, top = 8.dp)) {
                 header()
-                details(Modifier.weight(1f))
-                controls()
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    hero(Modifier.fillMaxWidth().padding(top = 8.dp))
+                    details(Modifier)
+                }
             }
         }
     }
+}
 
-    if (micPickerOpen) {
-        MicSourceDialog(current = micSource, onPick = {
-            settings.setMicSource(it)
-            micPickerOpen = false
-        }, onDismiss = { micPickerOpen = false })
+/** 128 dp mute button inside glows that swell with the input level, plus pulse rings while live. */
+@Composable
+private fun MuteOrb(stream: StreamUiState, settings: AppSettings, modifier: Modifier = Modifier) {
+    val micOn = stream.micOn
+    val muted = stream.muted || !micOn
+    val level = if (muted) 0f else (stream.levels.lastOrNull() ?: 0f)
+    val l by animateFloatAsState(level, PmMotion.meter(), label = "lvl")
+    val accent = when { !micOn -> PmColors.TextMuted; muted -> PmColors.Warn; else -> PmColors.Accent }
+    val container by animateColorAsState(when { !micOn -> PmColors.Surface3; muted -> PmColors.Warn; else -> PmColors.Accent }, PmMotion.color(), label = "orb")
+    val content = when { !micOn -> PmColors.Text; muted -> PmColors.OnWarn; else -> PmColors.OnAccent }
+    val src = remember { MutableInteractionSource() }
+    Box(modifier.size(260.dp), contentAlignment = Alignment.Center) {
+        if (!muted && stream.link == LinkState.Live) PulseRings(accent, Modifier.size(200.dp), rings = 2, periodMs = 2200, maxScale = 1.3f)
+        Box(Modifier.size(220.dp).graphicsLayer { val s = 0.82f + l * 0.22f; scaleX = s; scaleY = s }.clip(CircleShape).background(accent.copy(alpha = 0.08f)))
+        Box(Modifier.size(172.dp).graphicsLayer { val s = 0.8f + l * 0.32f; scaleX = s; scaleY = s }.clip(CircleShape).background(accent.copy(alpha = 0.15f)))
+        Column(
+            Modifier
+                .size(128.dp)
+                .pressScale(src, 0.94f)
+                .clip(CircleShape)
+                .background(container)
+                .clickable(src, ripple(), role = Role.Button) { if (!micOn) settings.setMic(true) else StreamController.setMuted(!stream.muted) }
+                .semantics { contentDescription = when { !micOn -> "Turn the microphone on"; muted -> "Unmute microphone"; else -> "Mute microphone" } },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+        ) {
+            Icon(if (muted) PmIcons.MicOff else PmIcons.Mic, contentDescription = null, tint = content, modifier = Modifier.size(38.dp))
+            Text(when { !micOn -> "Turn on"; muted -> "Unmute"; else -> "Mute" }, color = content, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MicChips(current: MicSource, onPick: (MicSource) -> Unit, modifier: Modifier = Modifier) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        MicSource.entries.forEach { m ->
+            val on = m == current
+            val bg by animateColorAsState(if (on) PmColors.Text else PmColors.Surface, PmMotion.color(), label = "chip")
+            val src = remember { MutableInteractionSource() }
+            Box(
+                Modifier
+                    .height(42.dp)
+                    .pressScale(src)
+                    .clip(CircleShape)
+                    .background(bg)
+                    .border(1.dp, if (on) PmColors.Text else PmColors.BorderStrong, CircleShape)
+                    .clickable(src, ripple(), role = Role.RadioButton) { onPick(m) }
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(m.label, color = if (on) PmColors.Bg else PmColors.TextBody, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}

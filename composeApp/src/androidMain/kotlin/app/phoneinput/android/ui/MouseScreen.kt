@@ -73,6 +73,11 @@ import app.phoneinput.protocol.MouseButton
 import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.ui.theme.PmMono
+import app.phoneinput.ui.theme.PmDisplay
+import app.phoneinput.ui.components.BarIconButton
+import app.phoneinput.ui.components.SegmentedControl
+import app.phoneinput.ui.components.rise
+import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.delay
 
 enum class MouseMode(val label: String) { Touchpad("Touchpad"), Air("Air mouse"), Presenter("Presenter") }
@@ -92,13 +97,16 @@ fun MouseScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, onK
         val compact = maxHeight < 560.dp
         val landscape = wide && maxWidth > maxHeight
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (!compact) ScreenHeader("Mouse") {
+                if (!wide) BarIconButton(PmIcons.Keyboard, "Keyboard", onKeyboard)
+            }
+            Row(Modifier.rise(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ModeSwitch(modes, mode, { mode = it }, Modifier.weight(1f))
-                if (!wide) {
+                if (!wide && compact) {
                     KeyChip("", onKeyboard, icon = PmIcons.Keyboard, description = "Keyboard")
                 }
             }
-            ControlGate(stream, Modifier.weight(1f).fillMaxWidth()) {
+            ControlGate(stream, Modifier.weight(1f).fillMaxWidth().rise(1)) {
                 when (mode) {
                     MouseMode.Touchpad -> TouchpadMode(settings, compact, landscape)
                     MouseMode.Air -> AirMouseMode(settings, compact)
@@ -111,25 +119,7 @@ fun MouseScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, onK
 
 @Composable
 fun ModeSwitch(modes: List<MouseMode>, current: MouseMode, onPick: (MouseMode) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier.height(44.dp).clip(RoundedCornerShape(22.dp)).background(PmColors.Surface).padding(4.dp).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        modes.forEach { m ->
-            val sel = m == current
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(if (sel) PmColors.Surface2 else Color.Transparent)
-                    .selectable(sel, role = Role.Tab, onClick = { onPick(m) }),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(m.label, color = if (sel) PmColors.Text else PmColors.TextMuted, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            }
-        }
-    }
+    SegmentedControl(modes.map { it.label }, modes.indexOf(current), { onPick(modes[it]) }, modifier, iris = true, height = 40.dp)
 }
 
 /** Holds a mouse button while pressed (so it can be combined with the touchpad for dragging). */
@@ -141,9 +131,10 @@ fun MouseButtonKey(label: String, button: Int, modifier: Modifier = Modifier, he
     Box(
         modifier
             .height(height)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (pressed) PmColors.AccentBg else PmColors.Surface2)
-            .border(1.dp, if (pressed) PmColors.Accent else PmColors.Border, RoundedCornerShape(14.dp))
+            .graphicsLayer { val sc = if (pressed) 0.96f else 1f; scaleX = sc; scaleY = sc }
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (pressed) PmColors.IrisBg else PmColors.Surface)
+            .border(1.dp, if (pressed) PmColors.Iris else PmColors.BorderStrong, RoundedCornerShape(20.dp))
             .semantics { contentDescription = "$label click" }
             .pointerInput(button) {
                 awaitEachGesture {
@@ -158,7 +149,7 @@ fun MouseButtonKey(label: String, button: Int, modifier: Modifier = Modifier, he
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = if (pressed) PmColors.Accent else PmColors.TextMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = if (pressed) PmColors.IrisSoft else PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -285,9 +276,9 @@ private fun HoldToPoint(air: AirPointer, label: String, modifier: Modifier, onDo
     var held by remember { mutableStateOf(false) }
     Box(
         modifier
-            .clip(CircleShape)
-            .background(if (held) PmColors.Accent else PmColors.AccentBg)
-            .border(2.dp, PmColors.Accent, CircleShape)
+            .clip(RoundedCornerShape(32.dp))
+            .background(if (held) PmColors.Iris else PmColors.IrisBg)
+            .border(1.dp, PmColors.IrisLine, RoundedCornerShape(32.dp))
             .semantics { contentDescription = label }
             .pointerInput(Unit) {
                 awaitEachGesture {
@@ -304,8 +295,8 @@ private fun HoldToPoint(air: AirPointer, label: String, modifier: Modifier, onDo
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Icon(PmIcons.Crosshair, contentDescription = null, tint = if (held) PmColors.OnAccent else PmColors.Accent, modifier = Modifier.size(36.dp))
-            Text(if (held) "Moving" else label, color = if (held) PmColors.OnAccent else PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Icon(PmIcons.Crosshair, contentDescription = null, tint = if (held) PmColors.OnIris else PmColors.Iris, modifier = Modifier.size(36.dp))
+            Text(if (held) "Pointing…" else label, color = if (held) PmColors.OnIris else PmColors.IrisSoft, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
     }
 }
@@ -315,7 +306,7 @@ private fun AirMouseMode(settings: AppSettings, compact: Boolean) {
     val air = rememberAirPointer(settings)
     val sens by settings.airSensitivity.state.collectAsState()
     Column(
-        Modifier.fillMaxSize().clip(RoundedCornerShape(20.dp)).background(PmColors.Surface).padding(16.dp),
+        Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(28.dp)).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -345,9 +336,9 @@ private fun AirMouseMode(settings: AppSettings, compact: Boolean) {
 
 @Composable
 fun pmSliderColors() = SliderDefaults.colors(
-    thumbColor = PmColors.Accent,
-    activeTrackColor = PmColors.Accent,
-    inactiveTrackColor = PmColors.Border,
+    thumbColor = PmColors.Iris,
+    activeTrackColor = PmColors.Iris,
+    inactiveTrackColor = PmColors.BorderStrong,
 )
 
 // --- Presenter ---------------------------------------------------------------------------------
@@ -396,9 +387,9 @@ private fun PresenterMode(settings: AppSettings, compact: Boolean) {
             Text(
                 Formats.duration(now - startedAt),
                 color = PmColors.Text,
-                fontSize = 28.sp,
+                fontSize = 40.sp,
                 fontFamily = PmMono,
-                fontWeight = FontWeight.Bold,
+                fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -433,8 +424,9 @@ private fun BigKey(label: String, icon: ImageVector, modifier: Modifier, accent:
     val view = LocalView.current
     Column(
         modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(if (accent) PmColors.Accent else PmColors.Surface2)
+            .clip(RoundedCornerShape(28.dp))
+            .background(if (accent) PmColors.Iris else PmColors.Surface)
+            .border(1.dp, if (accent) PmColors.Iris else PmColors.BorderStrong, RoundedCornerShape(28.dp))
             .pointerInput(Unit) {
                 // Fires on touch down: a clicker shouldn't wait for the finger to lift.
                 awaitEachGesture {
@@ -448,7 +440,7 @@ private fun BigKey(label: String, icon: ImageVector, modifier: Modifier, accent:
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = if (accent) PmColors.OnAccent else PmColors.Text, modifier = Modifier.size(40.dp))
-        Text(label, color = if (accent) PmColors.OnAccent else PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Icon(icon, contentDescription = null, tint = if (accent) PmColors.OnIris else PmColors.Text, modifier = Modifier.size(40.dp))
+        Text(label, color = if (accent) PmColors.OnIris else PmColors.Text, fontSize = if (accent) 20.sp else 16.sp, fontWeight = FontWeight.Bold, fontFamily = if (accent) PmDisplay else null)
     }
 }

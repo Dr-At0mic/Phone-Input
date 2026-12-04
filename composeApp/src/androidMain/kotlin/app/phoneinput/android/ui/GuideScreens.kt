@@ -38,6 +38,10 @@ import app.phoneinput.ui.components.OutlineButton
 import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.ui.theme.PmMono
+import app.phoneinput.ui.theme.PmDisplay
+import app.phoneinput.ui.components.PulseRings
+import app.phoneinput.ui.components.rise
+import androidx.compose.foundation.border
 import app.phoneinput.update.ReleaseFeed
 
 /** Where the computer app is downloaded from (Windows and Linux installers). */
@@ -72,19 +76,34 @@ fun WelcomeScreen(onDone: () -> Unit, onGuide: () -> Unit) {
             Modifier.widthIn(max = 560.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)).background(PmColors.Accent), contentAlignment = Alignment.Center) {
-                    Icon(PmIcons.Mic, contentDescription = null, tint = PmColors.OnAccent, modifier = Modifier.size(36.dp))
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.size(180.dp).rise(0), contentAlignment = Alignment.Center) {
+                    PulseRings(PmColors.Accent, Modifier.size(150.dp), rings = 3, periodMs = 2800, maxScale = 1.55f)
+                    Box(Modifier.size(90.dp).clip(CircleShape).background(PmColors.Surface).border(1.dp, PmColors.BorderStrong, CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(PmIcons.Phone, contentDescription = null, tint = PmColors.Accent, modifier = Modifier.size(40.dp))
+                    }
                 }
-                Text("Welcome to PhoneInput", color = PmColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+                Text("PHONEINPUT", color = PmColors.Accent, fontSize = 12.sp, fontFamily = PmMono, letterSpacing = 1.7.sp, modifier = Modifier.rise(1))
                 Text(
-                    "Use this phone as your computer's microphone, speaker, mouse and keyboard.",
-                    color = PmColors.TextMuted,
-                    fontSize = 15.sp,
-                    textAlign = TextAlign.Center,
+                    "Your phone.\nEvery input.", color = PmColors.Text, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold,
+                    fontFamily = PmDisplay, letterSpacing = (-0.6).sp, textAlign = TextAlign.Center, modifier = Modifier.rise(2).semantics { heading() },
+                )
+                Text(
+                    "Use it as your computer's microphone, speaker, mouse and keyboard — over Wi-Fi, USB or Bluetooth.",
+                    color = PmColors.TextMuted, fontSize = 16.sp, lineHeight = 24.sp, textAlign = TextAlign.Center, modifier = Modifier.rise(3),
                 )
             }
-
+            Column(Modifier.rise(4), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Capability(PmIcons.Mic, "Mic", false, Modifier.weight(1f))
+                    Capability(PmIcons.Speaker, "Speaker", false, Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Capability(PmIcons.Mouse, "Mouse", true, Modifier.weight(1f))
+                    Capability(PmIcons.Keyboard, "Keyboard", true, Modifier.weight(1f))
+                }
+            }
+            Text("Set up in three steps", color = PmColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, fontFamily = PmDisplay, modifier = Modifier.padding(top = 12.dp).rise(5))
             Step(1, PmIcons.Monitor, "Install PhoneInput on your computer", "It's free, for Windows 10/11 and Linux. The phone app needs it to work.") {
                 Text(DESKTOP_DOWNLOAD_SHORT, color = PmColors.Accent, fontSize = 13.sp, fontFamily = PmMono)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
@@ -95,7 +114,7 @@ fun WelcomeScreen(onDone: () -> Unit, onGuide: () -> Unit) {
             Step(2, PmIcons.Wifi, "Connect", "Open PhoneInput on both. Pick the computer from the list (same Wi-Fi), scan its QR code, or use USB or Bluetooth.")
             Step(3, PmIcons.Mouse, "Allow on the computer", "For mouse and keyboard, click Allow on the computer the first time. On Linux, click Enable once and enter your password.")
 
-            AccentButton("I've installed it, continue", onClick = onDone, modifier = Modifier.fillMaxWidth(), height = 52.dp)
+            AccentButton("I've installed it, continue", onClick = onDone, icon = PmIcons.ArrowRight, modifier = Modifier.fillMaxWidth(), height = 56.dp)
             OutlineButton("Read the user guide", onClick = onGuide, modifier = Modifier.fillMaxWidth(), height = 48.dp)
         }
     }
@@ -104,20 +123,31 @@ fun WelcomeScreen(onDone: () -> Unit, onGuide: () -> Unit) {
 @Composable
 private fun Step(n: Int, icon: ImageVector, title: String, body: String, extra: @Composable () -> Unit = {}) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(PmColors.Surface).padding(16.dp),
+        Modifier.fillMaxWidth().rise(5 + n).clip(RoundedCornerShape(20.dp)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(20.dp)).padding(16.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.size(32.dp).clip(CircleShape).background(PmColors.AccentBg), contentAlignment = Alignment.Center) {
-            Text("$n", color = PmColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Box(Modifier.size(28.dp).clip(CircleShape).border(1.dp, PmColors.AccentLine, CircleShape), contentAlignment = Alignment.Center) {
+            Text("$n", color = PmColors.Accent, fontSize = 13.sp, fontFamily = PmMono)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(icon, contentDescription = null, tint = PmColors.Text, modifier = Modifier.size(18.dp))
-                Text(title, color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Icon(icon, contentDescription = null, tint = PmColors.TextMuted, modifier = Modifier.size(18.dp))
+                Text(title, color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
             Text(body, color = PmColors.TextMuted, fontSize = 14.sp)
             extra()
         }
+    }
+}
+
+@Composable
+private fun Capability(icon: ImageVector, label: String, control: Boolean, modifier: Modifier) {
+    Row(
+        modifier.clip(RoundedCornerShape(18.dp)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(18.dp)).padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        app.phoneinput.ui.components.IconTile(icon, size = 34.dp, tint = if (control) PmColors.Iris else PmColors.Accent, background = if (control) PmColors.IrisBg else PmColors.AccentBg)
+        Text(label, color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -136,7 +166,7 @@ private val GUIDE = listOf(
         PmIcons.Wifi, "Connecting",
         listOf(
             "Wi-Fi: phone and computer on the same network; the computer shows up in the list. Tap it.",
-            "Not listed? Tap Scan QR and scan the code shown on the computer, or Add its address.",
+            "Not listed? Tap Scan the QR code and scan the code shown on the computer, or Type an address.",
             "USB: turn on USB debugging on the phone, plug it in, then USB › Connect over USB.",
             "Bluetooth: pair the phone with the computer in system settings first, then pick it under Bluetooth.",
             "Still nothing? Allow UDP ports 5823 and 5824 in the computer's firewall.",
