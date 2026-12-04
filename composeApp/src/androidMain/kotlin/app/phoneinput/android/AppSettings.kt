@@ -111,6 +111,9 @@ class AppSettings private constructor(context: Context) {
     val naturalScroll = BoolPref("naturalScroll", true)
     val tapToClick = BoolPref("tapToClick", true)
     val clickHaptics = BoolPref("clickHaptics", true)
+
+    /** A soft click for each notch of the scroll wheel. */
+    val wheelSound = BoolPref("wheelSound", true)
     val airSensitivity = FloatPref("airSensitivity", 6f, 1f..10f)
 
     /** Keyboard: true sends each key as typed; false sends the line on Enter. */

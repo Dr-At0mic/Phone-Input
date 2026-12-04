@@ -71,6 +71,7 @@ import app.phoneinput.audio.Formats
 import app.phoneinput.protocol.Keys
 import app.phoneinput.protocol.Mods
 import app.phoneinput.protocol.MouseButton
+import app.phoneinput.protocol.InputAccess
 import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.ui.theme.PmMono
@@ -93,23 +94,37 @@ fun MouseScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, onK
     val modes = if (gyro) MouseMode.entries else listOf(MouseMode.Touchpad, MouseMode.Presenter)
     var mode by rememberSaveable { mutableStateOf(MouseMode.Touchpad) }
     if (mode !in modes) mode = MouseMode.Touchpad
+    // Full screen touchpad; only while this phone is allowed to control the computer.
+    var fullscreen by rememberSaveable { mutableStateOf(false) }
+    val canFull = mode == MouseMode.Touchpad && stream.inputAccess == InputAccess.Allowed
+    if (!canFull) fullscreen = false
 
     BoxWithConstraints(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 12.dp)) {
         val compact = maxHeight < 560.dp
         val landscape = wide && maxWidth > maxHeight
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (!compact) ScreenHeader("Mouse") {
+                if (canFull) BarIconButton(PmIcons.Expand, "Full screen touchpad", { fullscreen = true })
                 if (!wide) BarIconButton(PmIcons.Keyboard, "Keyboard", onKeyboard)
             }
             Row(Modifier.rise(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ModeSwitch(modes, mode, { mode = it }, Modifier.weight(1f))
+                if (compact && canFull) KeyChip("", { fullscreen = true }, icon = PmIcons.Expand, description = "Full screen touchpad")
                 if (!wide && compact) {
                     KeyChip("", onKeyboard, icon = PmIcons.Keyboard, description = "Keyboard")
                 }
             }
             ControlGate(stream, Modifier.weight(1f).fillMaxWidth().rise(1)) {
                 when (mode) {
-                    MouseMode.Touchpad -> TouchpadMode(settings, compact, landscape)
+                    MouseMode.Touchpad -> TouchpadMode(
+                        settings, compact, landscape,
+                        fullscreen = fullscreen,
+                        onExitFullscreen = { fullscreen = false },
+                        onKeyboard = {
+                            fullscreen = false
+                            onKeyboard()
+                        },
+                    )
                     MouseMode.Air -> AirMouseMode(settings, compact)
                     MouseMode.Presenter -> PresenterMode(settings, compact)
                 }
@@ -160,7 +175,14 @@ fun MouseButtonKey(label: String, button: Int, modifier: Modifier = Modifier, he
 }
 
 @Composable
-private fun TouchpadMode(settings: AppSettings, compact: Boolean, sideKeys: Boolean) {
+private fun TouchpadMode(
+    settings: AppSettings,
+    compact: Boolean,
+    sideKeys: Boolean,
+    fullscreen: Boolean,
+    onExitFullscreen: () -> Unit,
+    onKeyboard: () -> Unit,
+) {
     var dragLock by remember { mutableStateOf(false) }
     val view = LocalView.current
     val haptics by settings.clickHaptics.state.collectAsState()
@@ -172,16 +194,26 @@ private fun TouchpadMode(settings: AppSettings, compact: Boolean, sideKeys: Bool
             MouseButtonKey("Right", MouseButton.RIGHT, Modifier.weight(1f), settings = settings)
         }
     }
+    fun toggleDragLock() {
+        dragLock = !dragLock
+        InputChannel.button(MouseButton.LEFT, dragLock)
+        view.feel(if (dragLock) Feel.Double else Feel.Light, haptics)
+    }
+    if (fullscreen) FullscreenPad(settings, dragLock, ::toggleDragLock, onExitFullscreen, onKeyboard)
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            // The pad takes the full width; the metal wheel sits in its bottom-right corner.
+            Box(Modifier.weight(1f).fillMaxWidth()) {
                 TouchpadSurface(
                     settings,
-                    Modifier.weight(1f).fillMaxHeight(),
+                    Modifier.fillMaxSize(),
                     hint = if (compact) null else "Move · tap to click · two fingers to scroll\nDouble-tap and move to drag",
                     dragLock = dragLock,
                 )
-                ScrollStrip(settings, Modifier.width(40.dp).fillMaxHeight())
+                ScrollStrip(
+                    settings,
+                    Modifier.align(Alignment.BottomEnd).padding(10.dp).size(if (compact) 60.dp else 72.dp, if (compact) 88.dp else 108.dp),
+                )
             }
             // Narrow phones (under ~400 dp for this row) get an icon-only Drag lock so the three
             // mouse buttons keep room for their labels on one line.
@@ -191,11 +223,7 @@ private fun TouchpadMode(settings: AppSettings, compact: Boolean, sideKeys: Bool
                 buttons(Modifier.weight(1f))
                 KeyChip(
                     if (compact || narrow) "" else "Drag lock",
-                    onClick = {
-                        dragLock = !dragLock
-                        InputChannel.button(MouseButton.LEFT, dragLock)
-                        view.feel(if (dragLock) Feel.Double else Feel.Light, haptics)
-                    },
+                    onClick = ::toggleDragLock,
                     modifier = if (compact || narrow) Modifier.widthIn(min = 56.dp) else Modifier,
                     active = dragLock,
                     icon = PmIcons.Move,
@@ -457,5 +485,80 @@ private fun BigKey(label: String, icon: ImageVector, modifier: Modifier, accent:
     ) {
         Icon(icon, contentDescription = null, tint = if (accent) PmColors.OnIris else PmColors.Text, modifier = Modifier.size(40.dp))
         Text(label, color = if (accent) PmColors.OnIris else PmColors.Text, fontSize = if (accent) 20.sp else 16.sp, fontWeight = FontWeight.Bold, fontFamily = if (accent) PmDisplay else null)
+    }
+}
+
+
+/**
+ * Full screen touchpad: the pad fills the whole screen (system bars and the bottom bar hidden).
+ * Top left, "Buttons" shows or hides a floating row of Left / Middle / Right / Drag lock; top
+ * right opens the keyboard; the metal wheel sits bottom right. Back leaves full screen.
+ */
+@Composable
+private fun FullscreenPad(
+    settings: AppSettings,
+    dragLock: Boolean,
+    onDragLock: () -> Unit,
+    onExit: () -> Unit,
+    onKeyboard: () -> Unit,
+) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onExit,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        val view = LocalView.current
+        DisposableEffect(view) {
+            val window = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+            if (window != null) {
+                window.setLayout(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.MATCH_PARENT)
+                window.setDimAmount(0f)
+                if (android.os.Build.VERSION.SDK_INT >= 28) {
+                    window.attributes = window.attributes.also {
+                        it.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                    }
+                }
+                androidx.core.view.WindowCompat.getInsetsController(window, view).apply {
+                    systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                }
+            }
+            onDispose {}
+        }
+        var showButtons by rememberSaveable { mutableStateOf(false) }
+        UnbufferedTouches()
+        Box(Modifier.fillMaxSize().background(PmColors.Bg).padding(8.dp)) {
+            TouchpadSurface(
+                settings,
+                Modifier.fillMaxSize(),
+                hint = "Move · tap to click · two fingers to scroll\nBack to leave full screen",
+                dragLock = dragLock,
+            )
+            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    KeyChip(
+                        "Buttons", { showButtons = !showButtons }, active = showButtons, icon = PmIcons.Mouse,
+                        description = if (showButtons) "Hide mouse buttons" else "Show mouse buttons",
+                    )
+                    Spacer(Modifier.weight(1f))
+                    KeyChip("Keyboard", onKeyboard, icon = PmIcons.Keyboard)
+                }
+                androidx.compose.animation.AnimatedVisibility(
+                    showButtons,
+                    enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.expandVertically(),
+                    exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.shrinkVertically(),
+                ) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        MouseButtonKey("Left", MouseButton.LEFT, Modifier.weight(1f), height = 52.dp, settings = settings)
+                        MouseButtonKey("Middle", MouseButton.MIDDLE, Modifier.weight(0.85f), height = 52.dp, settings = settings)
+                        MouseButtonKey("Right", MouseButton.RIGHT, Modifier.weight(1f), height = 52.dp, settings = settings)
+                        KeyChip(
+                            "", onDragLock, Modifier.widthIn(min = 56.dp), active = dragLock, icon = PmIcons.Move, height = 52.dp,
+                            description = if (dragLock) "Drag lock on: left button held" else "Drag lock",
+                        )
+                    }
+                }
+            }
+            ScrollStrip(settings, Modifier.align(Alignment.BottomEnd).padding(14.dp).size(84.dp, 124.dp))
+        }
     }
 }

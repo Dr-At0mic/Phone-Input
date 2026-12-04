@@ -75,6 +75,7 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
     val liveTyping by settings.liveTyping.state.collectAsState()
     val keyHaptics by settings.keyHaptics.state.collectAsState()
     val uiHaptics by settings.uiHaptics.state.collectAsState()
+    val wheelSound by settings.wheelSound.state.collectAsState()
     val savedHosts by settings.savedHosts.collectAsState()
     val autoUpdate by settings.autoUpdate.state.collectAsState()
     val update by AppUpdates.state.collectAsState()
@@ -120,6 +121,8 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
             SwitchRow("Tap to click", tapClick, settings.tapToClick::set, subtitle = "Tap: left click · two-finger tap: right click")
             RowDivider()
             SwitchRow("Vibrate on click and scroll", clickHaptics, settings.clickHaptics::set, subtitle = "Clicks, scroll steps and drags")
+            RowDivider()
+            SwitchRow("Scroll wheel sound", wheelSound, settings.wheelSound::set, subtitle = "A soft click per notch. Your mic may pick it up")
             RowDivider()
             SliderRow("Air mouse sensitivity", air, settings.airSensitivity.range, settings.airSensitivity::set, "%.0f".format(air))
         }

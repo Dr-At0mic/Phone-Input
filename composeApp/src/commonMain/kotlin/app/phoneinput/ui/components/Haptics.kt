@@ -1,21 +1,18 @@
 package app.phoneinput.ui.components
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 
 /**
- * Whether shared controls (switches, segmented controls) vibrate. Off unless the app provides it:
- * the phone app ties it to Settings → "Vibrate on actions"; the computer app has no vibration.
+ * Where shared controls (switches, segmented controls) send their vibration, or null for none.
+ * The phone app provides one when Settings → "Vibrate on actions" is on; the computer app doesn't.
  */
-val LocalPmHaptics = staticCompositionLocalOf { false }
+val LocalPmHaptics = staticCompositionLocalOf<((HapticFeedbackType) -> Unit)?> { null }
 
-/** Returns a function that plays [HapticFeedbackType] feedback when [LocalPmHaptics] is on. */
+/** Returns a function that plays [HapticFeedbackType] feedback through [LocalPmHaptics], if any. */
 @Composable
 fun rememberPmHaptic(): (HapticFeedbackType) -> Unit {
-    val feedback = LocalHapticFeedback.current
-    val on = LocalPmHaptics.current
-    return remember(feedback, on) { { type -> if (on) feedback.performHapticFeedback(type) } }
+    val sink = LocalPmHaptics.current
+    return { type -> sink?.invoke(type) }
 }

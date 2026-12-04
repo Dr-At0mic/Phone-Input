@@ -51,6 +51,8 @@ import app.phoneinput.android.ui.MouseScreen
 import app.phoneinput.android.ui.OverviewScreen
 import app.phoneinput.android.ui.SettingsScreen
 import app.phoneinput.android.ui.StreamFeel
+import app.phoneinput.android.ui.Buzzer
+import app.phoneinput.android.ui.pmHapticSink
 import app.phoneinput.ui.components.LocalPmHaptics
 import androidx.compose.runtime.CompositionLocalProvider
 import app.phoneinput.android.update.AppUpdates
@@ -93,11 +95,12 @@ class MainActivity : ComponentActivity() {
         hideNavigationBar()
         val settings = AppSettings.get(this)
         AppUpdates.init(this)
+        Buzzer.init(applicationContext)
         pendingLink.value = intent?.dataString
         setContent {
             PhoneInputTheme {
                 val uiHaptics by settings.uiHaptics.state.collectAsState()
-                CompositionLocalProvider(LocalPmHaptics provides uiHaptics) {
+                CompositionLocalProvider(LocalPmHaptics provides if (uiHaptics) pmHapticSink else null) {
                     AndroidRoot(settings, pendingLink)
                 }
             }
@@ -123,7 +126,7 @@ private fun Dest.screen(): Screen = Screen.entries.first { it.dest == this }
 private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<String?>) {
     val context = LocalContext.current
     val stream by StreamController.state.collectAsState()
-    StreamFeel(stream, LocalPmHaptics.current)
+    StreamFeel(stream, LocalPmHaptics.current != null)
     var screen by rememberSaveable { mutableStateOf(
             when {
                 StreamController.isStreaming -> Screen.Overview

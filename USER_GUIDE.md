@@ -62,7 +62,9 @@ The first time you open **Mouse** or **Keyboard**, the computer asks whether thi
 | Three-finger swipe sideways | Switch app |
 | Three-finger swipe up / down | Show all windows / show the desktop |
 
-There are also **Left / Middle / Right** buttons below the pad, and a scroll strip on the right. Change **Pointer speed**, **Scroll speed**, **Natural scrolling** and **Tap to click** in **Settings › Mouse**.
+There are also **Left / Middle / Right** buttons below the pad, and a metal scroll wheel in the pad's bottom-right corner. It turns in notches like a real mouse wheel: each notch scrolls one step with a click, and when you let go it settles into the nearest notch. Tap the wheel without turning it for a middle click, like pressing down on a mouse wheel. Drag the wheel to scroll, flick it to keep it spinning, or hold your finger near its top or bottom to keep scrolling without lifting (the closer to the end, the faster). A flick with two fingers on the pad glides on too; touch again to stop it.
+
+**Full screen:** tap the full screen icon next to the keyboard icon at the top of the Mouse tab. The touchpad then fills the whole screen. **Buttons** (top left) shows or hides Left / Middle / Right and Drag lock, **Keyboard** (top right) opens the keyboard, and the wheel sits in the bottom-right corner. Use your phone's Back gesture to leave full screen. Change **Pointer speed**, **Scroll speed**, **Natural scrolling** and **Tap to click** in **Settings › Mouse**.
 
 ### Air mouse
 
@@ -96,7 +98,9 @@ The phone gives short vibrations so you can feel what happened without looking:
 | A confirm buzz / a different "lost" buzz | The phone connects / the connection drops |
 | A small bump | A slider reaches its end |
 
-Turn them off in **Settings**: **Vibrate on click and scroll** (Mouse), **Vibrate on PC keys** (Keyboard) and **Vibrate on actions** (While streaming). If your phone's own touch vibration is off, PhoneInput stays quiet too.
+Turn them off in **Settings**: **Vibrate on click and scroll** (Mouse), **Vibrate on PC keys** (Keyboard) and **Vibrate on actions** (While streaming).
+
+The **scroll wheel** (the ridged strip beside the touchpad) also clicks softly for each notch. Turn that off with **Scroll wheel sound** in **Settings › Mouse**, for example during a call, since your mic may pick it up.
 
 ## 7. Troubleshooting
 

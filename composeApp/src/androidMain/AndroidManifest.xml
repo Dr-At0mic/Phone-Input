@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Touch feedback through the Vibrator, since some phones (e.g. ColorOS) ignore light View haptics. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Bluetooth transport: connect to computers already paired with the phone (no scanning). -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />

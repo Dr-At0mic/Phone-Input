@@ -1,7 +1,14 @@
 package app.phoneinput.android.ui
 
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
 import android.os.Build
-import android.view.HapticFeedbackConstants
+import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -9,18 +16,27 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import app.phoneinput.android.stream.LinkState
 import app.phoneinput.android.stream.StreamUiState
 import app.phoneinput.ui.components.LocalPmHaptics
+import kotlin.math.PI
+import kotlin.math.exp
+import kotlin.math.sin
+import kotlin.math.abs
+import kotlin.math.pow
+import kotlin.random.Random
 
-/**
- * The vibrations PhoneInput uses. All go through [View.performHapticFeedback], so they follow the
- * phone's own "touch feedback" setting too, and fall back to older effects on older Android.
- */
+/** The vibrations PhoneInput uses. */
 enum class Feel {
     /** One scroll step, like a mouse-wheel notch. Very light. */
     Scroll,
+
+    /** One notch of the scroll wheel: short and crisp. */
+    Notch,
+
+    /** A click or a key. */
+    Tick,
 
     /** Mute: firm. */
     Firm,
@@ -39,37 +55,202 @@ enum class Feel {
 
     /** A slider reached its end. */
     Edge,
+
+    /** Switch on / a new choice. */
+    ToggleOn,
+
+    /** Switch off. */
+    ToggleOff,
 }
 
-fun View.feel(feel: Feel, enabled: Boolean = true) {
-    if (!enabled) return
-    val api = Build.VERSION.SDK_INT
-    when (feel) {
-        Feel.Scroll -> performHapticFeedback(
-            if (api >= 34) HapticFeedbackConstants.SEGMENT_FREQUENT_TICK else HapticFeedbackConstants.CLOCK_TICK,
-        )
-        Feel.Firm -> performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        Feel.Light -> performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-        Feel.Double -> {
-            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            postDelayed({ performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK) }, 90)
+/**
+ * Plays [Feel]s on the vibration motor directly. View haptics (performHapticFeedback) are skipped
+ * by some phones for light effects, or when the system "touch feedback" is off, so scroll ticks
+ * were not felt; a short one-shot works everywhere. Amplitudes apply where the motor supports them.
+ */
+object Buzzer {
+    private var vibrator: Vibrator? = null
+    private var amplitude = false
+
+    fun init(context: Context) {
+        if (vibrator != null) return
+        val v = if (Build.VERSION.SDK_INT >= 31) {
+            context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         }
-        Feel.Confirm -> performHapticFeedback(if (api >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.LONG_PRESS)
-        Feel.Reject -> performHapticFeedback(if (api >= 30) HapticFeedbackConstants.REJECT else HapticFeedbackConstants.LONG_PRESS)
-        Feel.Edge -> performHapticFeedback(
-            if (api >= 34) HapticFeedbackConstants.GESTURE_THRESHOLD_ACTIVATE else HapticFeedbackConstants.CONTEXT_CLICK,
-        )
+        if (v?.hasVibrator() == true) {
+            vibrator = v
+            amplitude = v.hasAmplitudeControl()
+        }
+    }
+
+    private fun once(ms: Long, amp: Int) {
+        val v = vibrator ?: return
+        v.vibrate(VibrationEffect.createOneShot(ms, if (amplitude) amp else VibrationEffect.DEFAULT_AMPLITUDE))
+    }
+
+    private fun wave(timings: LongArray, amps: IntArray) {
+        val v = vibrator ?: return
+        val a = if (amplitude) amps else IntArray(amps.size) { if (amps[it] == 0) 0 else VibrationEffect.DEFAULT_AMPLITUDE }
+        v.vibrate(VibrationEffect.createWaveform(timings, a, -1))
+    }
+
+    private var lastNotchMs = 0L
+    private var clickPrimitive: Boolean? = null
+
+    /**
+     * A notch: the motor's own sharp "click" primitive where it has one (Android 11+, most
+     * recent phones), else a 9 ms pulse. Notches closer than 18 ms apart (a fast spin) are
+     * skipped, as the motor can't stop in time and they would blur into a buzz.
+     */
+    private fun notch() {
+        val v = vibrator ?: return
+        val now = SystemClock.uptimeMillis()
+        if (now - lastNotchMs < 18) return
+        lastNotchMs = now
+        if (Build.VERSION.SDK_INT >= 30) {
+            val ok = clickPrimitive ?: v.areAllPrimitivesSupported(VibrationEffect.Composition.PRIMITIVE_CLICK).also { clickPrimitive = it }
+            if (ok) {
+                v.vibrate(VibrationEffect.startComposition().addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, 0.85f).compose())
+                return
+            }
+        }
+        once(9, 170)
+    }
+
+    fun play(feel: Feel) {
+        when (feel) {
+            Feel.Notch -> notch()
+            Feel.Scroll -> once(10, 70)
+            Feel.Tick -> once(14, 130)
+            Feel.Light -> once(12, 90)
+            Feel.Firm -> once(32, 230)
+            Feel.Double -> wave(longArrayOf(0, 14, 70, 14), intArrayOf(0, 150, 0, 150))
+            Feel.Confirm -> wave(longArrayOf(0, 18, 70, 30), intArrayOf(0, 110, 0, 210))
+            Feel.Reject -> wave(longArrayOf(0, 40, 70, 40, 70, 40), intArrayOf(0, 200, 0, 200, 0, 200))
+            Feel.Edge -> once(18, 180)
+            Feel.ToggleOn -> once(16, 150)
+            Feel.ToggleOff -> once(12, 100)
+        }
     }
 }
 
+/** [view] is kept so call sites read naturally; vibration goes through [Buzzer]. */
+@Suppress("UnusedReceiverParameter")
+fun View.feel(feel: Feel, enabled: Boolean = true) {
+    if (enabled) Buzzer.play(feel)
+}
+
+/** Shared Compose controls (switches, segmented tabs) ask for [HapticFeedbackType]s; map them to [Feel]s. */
+val pmHapticSink: (HapticFeedbackType) -> Unit = { type ->
+    Buzzer.play(
+        when (type) {
+            HapticFeedbackType.ToggleOn -> Feel.ToggleOn
+            HapticFeedbackType.ToggleOff -> Feel.ToggleOff
+            else -> Feel.Tick
+        },
+    )
+}
+
+/**
+ * The scroll wheel's sounds, synthesised once and played from static AudioTracks so they start at
+ * once. A notch is a crisp CNC ratchet tick: a sine that sweeps down from ~1.5–1.85 kHz to 280 Hz
+ * in 16 ms, decaying to silence in 18 ms, high-passed so it stays light. Three variants of
+ * different strength are picked at random, so a spin doesn't sound looped. Pressing the wheel
+ * (middle click) is a duller thump: a triangle sweeping 220 → 75 Hz over 32 ms.
+ */
+object WheelSound {
+    private const val RATE = 48_000
+    private val intensities = floatArrayOf(0.35f, 0.6f, 0.85f)
+    private val ticks = arrayOfNulls<AudioTrack>(intensities.size)
+    private var thump: AudioTrack? = null
+    private var lastMs = 0L
+    private var lastPick = -1
+
+    /** Exponential sweep from [f0] to [f1] over [sweepS], with an exponential fade to -60 dB over [fadeS]. */
+    private fun synth(ms: Int, f0: Float, f1: Float, sweepS: Float, fadeS: Float, vol: Float, triangle: Boolean, highPass: Float): ShortArray {
+        val n = RATE * ms / 1000
+        val out = ShortArray(n)
+        var phase = 0.0
+        var prevIn = 0f
+        var prevOut = 0f
+        val rc = 1f / (2f * PI.toFloat() * highPass)
+        val dt = 1f / RATE
+        val k = rc / (rc + dt)
+        for (i in 0 until n) {
+            val t = i * dt
+            val f = if (t < sweepS) f0 * (f1 / f0).toDouble().pow((t / sweepS).toDouble()).toFloat() else f1
+            phase += 2.0 * PI * f / RATE
+            val p = (phase / (2.0 * PI)) % 1.0
+            val s = if (triangle) (4.0 * abs(p - 0.5) - 1.0).toFloat() else sin(phase).toFloat()
+            val g = vol * 0.001f.toDouble().pow((t / fadeS).toDouble().coerceAtMost(1.0)).toFloat()
+            val x = s * g
+            // One-pole high-pass, as in the Web Audio original.
+            val y = if (highPass > 0f) k * (prevOut + x - prevIn) else x
+            prevIn = x
+            prevOut = y
+            out[i] = (y * Short.MAX_VALUE).toInt().coerceIn(-32767, 32767).toShort()
+        }
+        return out
+    }
+
+    private fun track(pcm: ShortArray): AudioTrack? = runCatching {
+        AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            )
+            .setAudioFormat(
+                AudioFormat.Builder().setSampleRate(RATE).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build(),
+            )
+            .setTransferMode(AudioTrack.MODE_STATIC)
+            .setBufferSizeInBytes(pcm.size * 2)
+            .build()
+            .also { it.write(pcm, 0, pcm.size) }
+    }.getOrNull()
+
+    private fun buildTick(i: Int): AudioTrack? {
+        val x = intensities[i]
+        val vol = (0.04f + x * 0.08f) * 3.2f
+        return track(synth(20, 1400f + x * 500f, 280f, 0.016f, 0.018f, vol, triangle = false, highPass = 600f))
+    }
+
+    private fun play(t: AudioTrack) = runCatching {
+        if (t.playState == AudioTrack.PLAYSTATE_PLAYING) t.stop()
+        t.reloadStaticData()
+        t.play()
+    }
+
+    /** One notch. */
+    fun click() {
+        val now = SystemClock.uptimeMillis()
+        if (now - lastMs < 22) return
+        lastMs = now
+        var pick = Random.nextInt(intensities.size)
+        if (pick == lastPick) pick = (pick + 1) % intensities.size
+        lastPick = pick
+        val t = ticks[pick] ?: buildTick(pick)?.also { ticks[pick] = it } ?: return
+        play(t)
+    }
+
+    /** The wheel pressed in (middle click). */
+    fun press() {
+        val t = thump ?: track(synth(45, 220f, 75f, 0.032f, 0.040f, 0.18f * 2.4f, triangle = true, highPass = 0f))?.also { thump = it } ?: return
+        play(t)
+    }
+}
 /** Wraps a slider's onValueChange so it bumps once when the thumb reaches either end. */
 @Composable
 fun withEdgeFeel(value: Float, range: ClosedFloatingPointRange<Float>, onChange: (Float) -> Unit): (Float) -> Unit {
-    val view = LocalView.current
-    val on = LocalPmHaptics.current
+    val on = LocalPmHaptics.current != null
     fun atEnd(v: Float) = v <= range.start || v >= range.endInclusive
     return { v ->
-        if (atEnd(v) && !atEnd(value)) view.feel(Feel.Edge, on)
+        if (on && atEnd(v) && !atEnd(value)) Buzzer.play(Feel.Edge)
         onChange(v)
     }
 }
@@ -83,23 +264,22 @@ const val SCROLL_TICK_DP = 18f
  */
 @Composable
 fun StreamFeel(stream: StreamUiState, enabled: Boolean) {
-    val view = LocalView.current
     var lastMuted by remember { mutableStateOf<Boolean?>(null) }
     var lastLink by remember { mutableStateOf<LinkState?>(null) }
     LaunchedEffect(stream.muted) {
         val before = lastMuted
         lastMuted = stream.muted
-        if (before != null && before != stream.muted && stream.link == LinkState.Live) {
-            view.feel(if (stream.muted) Feel.Firm else Feel.Light, enabled)
+        if (enabled && before != null && before != stream.muted && stream.link == LinkState.Live) {
+            Buzzer.play(if (stream.muted) Feel.Firm else Feel.Light)
         }
     }
     LaunchedEffect(stream.link) {
         val before = lastLink
         lastLink = stream.link
-        if (before == null || before == stream.link) return@LaunchedEffect
+        if (!enabled || before == null || before == stream.link) return@LaunchedEffect
         when {
-            stream.link == LinkState.Live && before != LinkState.Standby -> view.feel(Feel.Confirm, enabled)
-            before == LinkState.Live && stream.link == LinkState.Reconnecting -> view.feel(Feel.Reject, enabled)
+            stream.link == LinkState.Live && before != LinkState.Standby -> Buzzer.play(Feel.Confirm)
+            before == LinkState.Live && stream.link == LinkState.Reconnecting -> Buzzer.play(Feel.Reject)
         }
     }
 }
