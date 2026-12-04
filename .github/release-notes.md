@@ -2,11 +2,12 @@ Use your Android phone as a microphone, speaker, mouse and keyboard for your Win
 
 ## What's new
 
-**Wi-Fi connections that stay connected.**
+**Typed text stays private.**
 
-- **No more drop and reconnect on Wi-Fi.** Some Wi-Fi cards briefly lose every packet between the phone and the computer, for example when the phone tries a direct Wi-Fi link that the computer's driver can't set up. The computer used to treat 3 seconds of silence as a disconnect, so the phone dropped off and joined again, and had to ask for mouse control again. It now waits up to 15 seconds: after a short outage the phone carries on as the same device, still active and still allowed to control the mouse.
+- **Typed text never goes into the log.** If the computer couldn't type something sent from the phone's Keyboard screen, it wrote the error to its local troubleshooting log together with the text itself, which could be a password. It now records only how many characters there were. Clicks, pointer movement and single key presses are logged as before.
+- **Privacy policy updated** to cover mouse and keyboard: what the phone sends, what each side remembers, and that typed text and key presses are never saved.
 
-The fix is in the computer app. The phone app only gets the new version number, and v1.3.3 works with v1.3.0 and later on the other side.
+The fix is in the computer app. The phone app only gets the new version number, and v1.3.4 works with v1.3.0 and later on the other side.
 
 ## Downloads
 
