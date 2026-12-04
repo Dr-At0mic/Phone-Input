@@ -1,8 +1,8 @@
 # PhoneInput privacy policy
 
-_Last updated: 14 November 2026_
+_Last updated: 4 December 2026_
 
-PhoneInput is a free, open-source app (GPL-3.0) that lets you use your Android phone as a microphone for your own computer. It has no accounts, no ads, no analytics and no trackers. The developer does not collect, receive or store any of your data.
+PhoneInput is a free, open-source app (GPL-3.0) that lets you use your Android phone as a microphone, speaker, mouse and keyboard for your own computer. It has no accounts, no ads, no analytics and no trackers. The developer does not collect, receive or store any of your data.
 
 ## Microphone audio
 
@@ -11,14 +11,22 @@ PhoneInput is a free, open-source app (GPL-3.0) that lets you use your Android p
 - The audio is not recorded or saved on the phone or the computer. The computer app passes it to a virtual microphone as it arrives.
 - If you turn on "Play computer audio here", your computer's sound is streamed back to the phone the same way, directly over your own connection, and is not saved.
 
+## Mouse and keyboard
+
+- A phone can control the computer's mouse and keyboard only after you click **Allow** on that computer. The computer remembers phones you allow. You can stop a phone any time from the computer's window or tray menu; the computer then forgets it, and the phone has to ask again.
+- While you use the Mouse or Keyboard screens, the phone sends your touches, pointer movements, button and key presses, and the text you type **directly to the computer you connected to**, over the same connection as the audio. Nothing is sent to the developer or to any server.
+- The computer applies them as they arrive (Windows: SendInput; Linux: uinput). Typed text and key presses are not recorded or saved on the phone or the computer, and they are not written to the log file.
+- The air mouse reads the phone's gyroscope only while the air mouse is in use, to move the pointer. The readings are turned into pointer movement on the phone and are not saved.
+- The Copy, Paste and similar shortcuts send key presses (such as Ctrl+C) to the computer. PhoneInput does not read or transfer the contents of either device's clipboard.
+
 ## Camera (QR code)
 
 The "Scan QR" button uses the Google Play services code scanner. Google Play services shows the camera view and returns only the text of the QR code to PhoneInput. PhoneInput never receives camera images. The QR code holds your computer's name, local network address and port.
 
 ## Data kept on your devices
 
-- **Phone:** your settings and the list of computers you have connected to (the name and local network address of each). This stays on the phone. If Android's own backup is turned on for your Google account, Android may include these settings in your device backup. You can remove saved computers in the app, or clear everything by uninstalling it.
-- **Computer:** the app's settings and a local log file used for troubleshooting. These never leave your computer unless you choose to share them, for example when reporting a bug.
+- **Phone:** your settings and the list of computers you have connected to (the name and local network address of each). PhoneInput also creates a random install ID, not linked to your device or to you, so a computer can recognise a phone you allowed to use its mouse and keyboard. This stays on the phone, apart from the install ID and the phone's name, which are sent to computers you connect to. If Android's own backup is turned on for your Google account, Android may include these settings in your device backup. You can remove saved computers in the app, or clear everything by uninstalling it.
+- **Computer:** the app's settings, the phones you allowed to use the mouse and keyboard (their install ID and name, until you stop or refuse them), and a local log file used for troubleshooting. These never leave your computer unless you choose to share them, for example when reporting a bug.
 
 ## Network connections
 

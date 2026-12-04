@@ -45,7 +45,9 @@ class InputRouter(private val injector: InputInjector) : AutoCloseable {
                     is InputEvent.Action -> injector.action(e.action)
                 }
             } catch (ex: RuntimeException) {
-                Log.w("Input event $e failed: ${ex.message}")
+                // Never write typed text to the log: it can be a password.
+                val what = if (e is InputEvent.Text) "Text(${e.text.length} chars)" else e.toString()
+                Log.w("Input event $what failed: ${ex.message}")
             }
         }
     }
