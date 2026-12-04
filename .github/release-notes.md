@@ -2,12 +2,13 @@ Use your Android phone as a microphone, speaker, mouse and keyboard for your Win
 
 ## What's new
 
-**Typed text stays private.**
+**Never talk into a muted mic again.**
 
-- **Typed text never goes into the log.** If the computer couldn't type something sent from the phone's Keyboard screen, it wrote the error to its local troubleshooting log together with the text itself, which could be a password. It now records only how many characters there were. Clicks, pointer movement and single key presses are logged as before.
-- **Privacy policy updated** to cover mouse and keyboard: what the phone sends, what each side remembers, and that typed text and key presses are never saved.
+- **"You're muted" reminder.** Turn on *Settings → When muted → Tell me if I talk while muted*. If the phone hears you talking while it's muted, it shows a reminder with an **Unmute** button and vibrates. When the app is in the background, the reminder comes as a notification with an Unmute button. Short sounds like typing, taps or a door don't set it off. While you're muted, the computer still hears only silence.
+- **Measure my room.** Stay quiet for 5 seconds, then talk for 5 seconds. PhoneInput sets the talking level between your room's noise and your voice, so you don't have to guess. A slider lets you fine-tune it.
+- **Unmute automatically.** Optionally turn the mic back on 15 seconds to 10 minutes after you mute it. The Mic screen counts down.
 
-The fix is in the computer app. The phone app only gets the new version number, and v1.3.4 works with v1.3.0 and later on the other side.
+Both are off until you turn them on. The changes are in the phone app; v1.3.5 works with v1.3.0 and later on the computer.
 
 ## Downloads
 
