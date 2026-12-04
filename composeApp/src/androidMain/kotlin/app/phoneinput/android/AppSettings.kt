@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.media.MediaRecorder
 import app.phoneinput.audio.NoiseSuppression
+import app.phoneinput.audio.SpeechThreshold
 import app.phoneinput.protocol.HostOs
 import app.phoneinput.protocol.PhoneInputProtocol
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -122,6 +123,16 @@ class AppSettings private constructor(context: Context) {
 
     /** Vibrate for mute, switches, mode changes, slider ends and connect / disconnect. */
     val uiHaptics = BoolPref("uiHaptics", true)
+
+    /** While muted, remind the user when the mic hears them talking. Off until they turn it on. */
+    val mutedTalkAlert = BoolPref("mutedTalkAlert", false)
+
+    /** Level (dBFS, after noise suppression) that counts as talking; set by measuring the room. */
+    val speechThresholdDb = FloatPref("speechThresholdDb", SpeechThreshold.DEFAULT_DB, SpeechThreshold.MIN_DB..SpeechThreshold.MAX_DB)
+
+    /** Unmute on its own [autoUnmuteSeconds] after the user mutes. Off until they turn it on. */
+    val autoUnmute = BoolPref("autoUnmute", false)
+    val autoUnmuteSeconds = FloatPref("autoUnmuteSeconds", 30f, 5f..3600f)
 
     /** Identifies this install to computers that remember "allowed to control" (not tied to the device). */
     val clientId: String = prefs.getString("clientId", null) ?: java.util.UUID.randomUUID().toString().also {

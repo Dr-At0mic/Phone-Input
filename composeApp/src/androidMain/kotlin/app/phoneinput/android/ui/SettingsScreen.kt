@@ -103,6 +103,10 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
             SwitchRow("Automatic gain", agc, settings.autoGain::set, subtitle = "Keeps your voice at a steady level")
         }
 
+        Group("When muted", 1, PmColors.Warn) {
+            MuteSettingsRows(settings)
+        }
+
         Group("Connection", 1) {
             SwitchRow("Reconnect automatically", reconnect, settings.autoReconnect::set, subtitle = "Keep trying if the Wi-Fi drops")
             RowDivider()

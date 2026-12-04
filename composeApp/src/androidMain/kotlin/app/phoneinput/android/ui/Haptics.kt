@@ -61,6 +61,9 @@ enum class Feel {
 
     /** Switch off. */
     ToggleOff,
+
+    /** "You're muted" reminder: two firm pulses, easy to tell from a tap. */
+    Nudge,
 }
 
 /**
@@ -133,6 +136,7 @@ object Buzzer {
             Feel.Edge -> once(18, 180)
             Feel.ToggleOn -> once(16, 150)
             Feel.ToggleOff -> once(12, 100)
+            Feel.Nudge -> wave(longArrayOf(0, 60, 110, 60), intArrayOf(0, 230, 0, 230))
         }
     }
 }

@@ -81,6 +81,16 @@ class MainActivity : ComponentActivity() {
         if (hasFocus) hideNavigationBar()
     }
 
+    override fun onStart() {
+        super.onStart()
+        StreamController.uiVisible = true
+    }
+
+    override fun onStop() {
+        StreamController.uiVisible = false
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         AppUpdates.checkIfDue(this, AppSettings.get(this).autoUpdate.value)

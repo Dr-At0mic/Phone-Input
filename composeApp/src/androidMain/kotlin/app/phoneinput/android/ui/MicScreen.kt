@@ -78,6 +78,8 @@ fun MicScreen(
     val micSource by settings.micSource.collectAsState()
     val aec by settings.echoCancellation.state.collectAsState()
     val agc by settings.autoGain.state.collectAsState()
+    val autoUnmute by settings.autoUnmute.state.collectAsState()
+    val unmuteAfter by settings.autoUnmuteSeconds.state.collectAsState()
     val view = LocalView.current
     DisposableEffect(keepScreenOn) {
         view.keepScreenOn = keepScreenOn
@@ -90,6 +92,11 @@ fun MicScreen(
             now = System.currentTimeMillis()
         }
     }
+    // Seconds until "Unmute automatically" turns the mic back on, or null.
+    val unmuteIn = if (now > 0L && autoUnmute && stream.muted && stream.micOn && stream.mutedAtMs > 0L) { // reads now: ticks every second
+        val left = stream.mutedAtMs + (unmuteAfter * 1000).toLong() - android.os.SystemClock.elapsedRealtime()
+        ((left + 999) / 1000).coerceAtLeast(0)
+    } else null
 
     val micOn = stream.micOn
     val muted = stream.muted || !micOn
@@ -122,6 +129,7 @@ fun MicScreen(
                     !micOn -> "Microphone off · tap to turn it on"
                     stream.link == LinkState.Standby -> "The computer is using another device"
                     stream.speaker && !stream.speakerOn -> "Starting computer audio…"
+                    muted && unmuteIn != null -> "Muted: unmutes in ${Formats.duration(unmuteIn * 1000)}"
                     muted -> "Muted: the computer hears silence"
                     stream.speaker && !aec -> "The mic can pick up the computer's audio: mute it or turn on echo cancellation"
                     else -> "dBFS · tap to mute"

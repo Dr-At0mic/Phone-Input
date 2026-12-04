@@ -3,6 +3,7 @@ package app.phoneinput.android.stream
 import app.phoneinput.protocol.InputAccess
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import app.phoneinput.android.Host
 import app.phoneinput.audio.AudioLevels
@@ -40,7 +41,22 @@ data class StreamUiState(
     val inputMessage: String = "",
     /** When control was first asked for in this session (elapsedRealtime), 0 if never. */
     val inputAskedAtMs: Long = 0L,
+    /** When the user last muted (elapsedRealtime), for "Unmute automatically"; 0 while unmuted. */
+    val mutedAtMs: Long = 0L,
+    /** The mic heard talking while muted (elapsedRealtime of the latest moment), 0 if not. */
+    val mutedTalkAtMs: Long = 0L,
+    /** When the current stretch of talking while muted began. */
+    val mutedTalkSinceMs: Long = 0L,
+    /** The reminder was closed; it comes back only for a new stretch of talking after this. */
+    val mutedTalkDismissedAtMs: Long = 0L,
 )
+
+/** How long the "you're muted" reminder stays up after the talking stops. */
+const val MUTED_TALK_SHOW_MS = 5_000L
+
+/** True while the "you're muted" reminder should be on screen at [nowMs] (elapsedRealtime). */
+fun StreamUiState.showMutedTalk(nowMs: Long): Boolean =
+    muted && micOn && mutedTalkAtMs > 0L && mutedTalkSinceMs > mutedTalkDismissedAtMs && nowMs - mutedTalkAtMs < MUTED_TALK_SHOW_MS
 
 /** Process-wide stream state shared by the UI and [StreamService]. */
 object StreamController {
@@ -58,7 +74,23 @@ object StreamController {
         context.startService(StreamService.stopIntent(context))
     }
 
-    fun setMuted(muted: Boolean) = _state.update { it.copy(muted = muted) }
+    fun setMuted(muted: Boolean) = _state.update {
+        if (it.muted == muted) it
+        else it.copy(muted = muted, mutedAtMs = if (muted) SystemClock.elapsedRealtime() else 0L, mutedTalkAtMs = 0L, mutedTalkSinceMs = 0L, mutedTalkDismissedAtMs = 0L)
+    }
+
+    /** Closes the "you're muted" reminder without unmuting. */
+    fun dismissMutedTalk() = _state.update { it.copy(mutedTalkDismissedAtMs = SystemClock.elapsedRealtime()) }
+
+    /** The activity is on screen; while it isn't, reminders also go out as a notification. */
+    @Volatile var uiVisible = false
+
+    /** Set by the stream engine while it holds the microphone. */
+    @Volatile var micCapturing = false
+        internal set
+
+    /** Called on the capture thread with every frame's level (dBFS, muted or not) while [micCapturing]. */
+    @Volatile var levelTap: ((Float) -> Unit)? = null
 
     fun setMicOn(on: Boolean) = _state.update { it.copy(micOn = on, muted = if (on) it.muted else false) }
 

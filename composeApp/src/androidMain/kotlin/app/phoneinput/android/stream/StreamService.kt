@@ -21,6 +21,8 @@ import app.phoneinput.android.AppSettings
 import app.phoneinput.android.Host
 import app.phoneinput.android.MainActivity
 import app.phoneinput.android.Transport
+import app.phoneinput.android.ui.Buzzer
+import app.phoneinput.android.ui.Feel
 import app.phoneinput.protocol.HostOs
 
 /**
@@ -49,11 +51,17 @@ class StreamService : Service() {
                 engine?.stop()
                 val settings = AppSettings.get(this)
                 settings.rememberHost(host)
-                engine = StreamEngine(this, host, settings, deviceName()) { error ->
-                    main.post { shutdown(error) }
-                }.also { it.start() }
+                engine = StreamEngine(
+                    this, host, settings, deviceName(),
+                    onFinished = { error -> main.post { shutdown(error) } },
+                    onMutedTalk = { main.post { remindMuted(settings) } },
+                ).also { it.start() }
             }
             ACTION_STOP -> shutdown(error = null)
+            ACTION_UNMUTE -> {
+                StreamController.setMuted(false)
+                getSystemService(NotificationManager::class.java).cancel(REMINDER_ID)
+            }
         }
         return START_NOT_STICKY
     }
@@ -71,7 +79,49 @@ class StreamService : Service() {
         wifiLock = null
     }
 
+    /**
+     * The user is talking while muted: vibrate, and when the app isn't on screen (they're looking
+     * at the computer) also show a notification that can unmute. In the app the reminder card shows.
+     */
+    private fun remindMuted(settings: AppSettings) {
+        if (!StreamController.state.value.muted) return
+        if (settings.uiHaptics.value) {
+            Buzzer.init(applicationContext)
+            Buzzer.play(Feel.Nudge)
+        }
+        if (StreamController.uiVisible) return
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(REMINDER_CHANNEL_ID, "Muted reminders", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Shown when you talk while the mic is muted"
+                enableVibration(false) // the app vibrates itself, only if "Vibrate on actions" is on
+                setSound(null, null)
+            },
+        )
+        val unmute = PendingIntent.getService(this, 2, Intent(this, StreamService::class.java).setAction(ACTION_UNMUTE), PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(
+            this, 3,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        manager.notify(
+            REMINDER_ID,
+            NotificationCompat.Builder(this, REMINDER_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_mic)
+                .setContentTitle("You're muted")
+                .setContentText("Are you talking? The computer can't hear you.")
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .setTimeoutAfter(20_000)
+                .addAction(0, "Unmute", unmute)
+                .build(),
+        )
+    }
+
     private fun shutdown(error: String?) {
+        getSystemService(NotificationManager::class.java).cancel(REMINDER_ID)
         engine?.stop()
         engine = null
         releaseWifiLock()
@@ -124,6 +174,9 @@ class StreamService : Service() {
     companion object {
         private const val ACTION_START = "app.phoneinput.START"
         private const val ACTION_STOP = "app.phoneinput.STOP"
+        private const val ACTION_UNMUTE = "app.phoneinput.UNMUTE"
+        private const val REMINDER_CHANNEL_ID = "mutedReminder"
+        private const val REMINDER_ID = 2
         private const val CHANNEL_ID = "streaming"
         private const val NOTIFICATION_ID = 1
 

@@ -18,6 +18,7 @@ import app.phoneinput.android.MicSource
 import app.phoneinput.android.Transport
 import app.phoneinput.audio.AudioLevels
 import app.phoneinput.audio.LevelHistory
+import app.phoneinput.audio.SpeechDetector
 import app.phoneinput.audio.SpectralNoiseSuppressor
 import app.phoneinput.protocol.Codec
 import app.phoneinput.protocol.Packet
@@ -43,6 +44,8 @@ class StreamEngine(
     private val settings: AppSettings,
     private val deviceName: String,
     private val onFinished: (error: String?) -> Unit,
+    /** The mic heard the user talking while muted (a new stretch of talking). Capture thread. */
+    private val onMutedTalk: () -> Unit = {},
 ) {
     /** Settings that need the AudioRecord reopened. Noise suppression is ours and applies live. */
     private data class AudioConfig(val source: MicSource, val aec: Boolean, val agc: Boolean)
@@ -114,6 +117,7 @@ class StreamEngine(
             var lostSince = 0L
 
             var lastInputAsk = 0L
+            val speech = SpeechDetector()
             while (running) {
                 val micOn = StreamController.state.value.micOn
                 val wanted = AudioConfig(
@@ -145,13 +149,39 @@ class StreamEngine(
                 val n = if (record != null) record.read(frame, 0, frame.size, AudioRecord.READ_BLOCKING) else frame.size
                 if (n < 0) throw IOException("Microphone read failed ($n)")
                 if (n == 0) continue
+                val now = SystemClock.elapsedRealtime()
+                if (record != null) FakeMic.overwrite(context, frame, n, now)
                 if (record != null && n == frame.size) suppressor.process(frame, settings.noiseSuppression.value)
 
-                val now = SystemClock.elapsedRealtime()
-                val muted = StreamController.state.value.muted || !micOn
-                val db = if (muted) AudioLevels.FLOOR_DB else AudioLevels.rmsDbfs(frame, n)
+                // The level is measured even while muted (the computer still gets silence) for the reminder.
+                val heardDb = if (record != null) AudioLevels.rmsDbfs(frame, n) else AudioLevels.FLOOR_DB
+                StreamController.micCapturing = record != null
+                if (record != null) StreamController.levelTap?.invoke(heardDb)
+                val st = StreamController.state.value
+                val muted = st.muted || !micOn
+                val db = if (muted) AudioLevels.FLOOR_DB else heardDb
                 history.push(AudioLevels.toMeter(db))
                 if (muted) frame.fill(0, 0, n)
+                if (st.muted && record != null && settings.mutedTalkAlert.value) {
+                    if (speech.push(heardDb, settings.speechThresholdDb.value) && now - st.mutedTalkAtMs >= 250) {
+                        val fresh = st.mutedTalkAtMs == 0L || now - st.mutedTalkAtMs > MUTED_TALK_SHOW_MS
+                        StreamController.update {
+                            if (!it.muted) it else it.copy(mutedTalkAtMs = now, mutedTalkSinceMs = if (fresh) now else it.mutedTalkSinceMs)
+                        }
+                        if (fresh) {
+                            Log.i(TAG, "Talking while muted (above ${settings.speechThresholdDb.value.toInt()} dBFS)")
+                            onMutedTalk()
+                        }
+                    }
+                } else {
+                    speech.reset()
+                }
+                if (st.muted && st.mutedAtMs > 0L && settings.autoUnmute.value &&
+                    now - st.mutedAtMs >= (settings.autoUnmuteSeconds.value * 1000).toLong()
+                ) {
+                    Log.i(TAG, "Unmuted automatically after ${settings.autoUnmuteSeconds.value.toInt()} s")
+                    StreamController.setMuted(false)
+                }
 
                 // (Re)open the link: once for UDP; for USB/Bluetooth whenever the stream drops.
                 if (link is FramedLink && link.broken) {
@@ -279,6 +309,7 @@ class StreamEngine(
             error = e.message ?: "Streaming stopped unexpectedly."
             endedByUser = false
         } finally {
+            StreamController.micCapturing = false
             InputChannel.detach()
             speakerPlayer?.release()
             speakerPlayer = null

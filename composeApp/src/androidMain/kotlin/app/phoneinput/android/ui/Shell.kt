@@ -113,6 +113,7 @@ fun ConnectedShell(
                 if (showBottomBar) BottomBar(current, stream, onSelect)
             }
         }
+        MutedTalkReminder(stream, Modifier.align(Alignment.TopCenter))
     }
 }
 
