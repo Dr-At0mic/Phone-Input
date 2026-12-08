@@ -131,4 +131,4 @@ a custom Windows driver, global mute hotkey, iOS app, light theme, bundled Inter
 
 ## License
 
-[GPL-3.0](LICENSE)
+[GPL-3.0](LICENSE), with additional terms under section 7 for the PhoneInput name and logo: modified versions must use a different name and icon. See [TRADEMARKS.md](TRADEMARKS.md).

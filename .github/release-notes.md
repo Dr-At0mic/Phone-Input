@@ -2,13 +2,14 @@ Use your Android phone as a microphone, speaker, mouse and keyboard for your Win
 
 ## What's new
 
-**Never talk into a muted mic again.**
+**Mute automatically when the room is quiet.**
 
-- **"You're muted" reminder.** Turn on *Settings → When muted → Tell me if I talk while muted*. If the phone hears you talking while it's muted, it shows a reminder with an **Unmute** button and vibrates. When the app is in the background, the reminder comes as a notification with an Unmute button. Short sounds like typing, taps or a door don't set it off. While you're muted, the computer still hears only silence.
-- **Measure my room.** Stay quiet for 5 seconds, then talk for 5 seconds. PhoneInput sets the talking level between your room's noise and your voice, so you don't have to guess. A slider lets you fine-tune it.
-- **Unmute automatically.** Optionally turn the mic back on 15 seconds to 10 minutes after you mute it. The Mic screen counts down.
+- **Mute automatically.** Turn on *Settings → Muting → Mute automatically* and pick how long the room has to be quiet (15 seconds to 10 minutes; 30 seconds by default). Any talking, even a short "yes", restarts the count; typing and taps don't. The Mic screen counts down the last 10 seconds and then says the mic was muted because the room was quiet. It has its own switch, separate from *Unmute automatically*.
+- **Muting saves battery.** While muted, PhoneInput now turns the phone's microphone off completely, and Android's mic indicator goes away. The only exception is *Tell me if I talk while muted*, which has to keep listening. The computer still hears silence while you're muted.
+- **Measure my room** and the **Talking level** slider now also set what counts as talking for auto-mute.
+- **Name and logo.** PhoneInput is still GPL-3.0. Modified versions must now use a different name and icon; see [TRADEMARKS.md](https://github.com/Dr-At0mic/Phone-Input/blob/main/TRADEMARKS.md).
 
-Both are off until you turn them on. The changes are in the phone app; v1.3.5 works with v1.3.0 and later on the computer.
+Auto-mute is off until you turn it on. The changes are in the phone app; v1.3.6 works with v1.3.0 and later on the computer.
 
 ## Downloads
 
