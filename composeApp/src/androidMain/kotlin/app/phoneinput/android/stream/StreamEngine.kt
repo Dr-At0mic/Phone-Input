@@ -18,6 +18,7 @@ import app.phoneinput.android.MicSource
 import app.phoneinput.android.Transport
 import app.phoneinput.audio.AudioLevels
 import app.phoneinput.audio.LevelHistory
+import app.phoneinput.audio.SilenceTimer
 import app.phoneinput.audio.SpeechDetector
 import app.phoneinput.audio.SpectralNoiseSuppressor
 import app.phoneinput.protocol.Codec
@@ -118,24 +119,32 @@ class StreamEngine(
 
             var lastInputAsk = 0L
             val speech = SpeechDetector()
+            val silence = SilenceTimer()
+            var paceAt = 0L
             while (running) {
-                val micOn = StreamController.state.value.micOn
+                val top = StreamController.state.value
+                val micOn = top.micOn
+                // Muted, the mic is only kept open to hear talking for the reminder; otherwise it's released to save battery.
+                val listen = micOn && (!top.muted || settings.mutedTalkAlert.value)
                 val wanted = AudioConfig(
                     settings.micSource.value,
                     settings.echoCancellation.value,
                     settings.autoGain.value,
                 )
-                if (!micOn) {
-                    // Connected without the microphone (speaker / mouse / keyboard): release it, keep the 10 ms pace.
+                if (!listen) {
+                    // No microphone (speaker / mouse / keyboard only, or muted): release it, keep the 10 ms pace.
                     if (record != null) {
-                        Log.i(TAG, "Microphone off")
+                        Log.i(TAG, if (micOn) "Microphone released while muted" else "Microphone off")
                         effects.forEach { runCatching { it.release() } }
                         effects = emptyList()
                         record.let { runCatching { it.stop() }; it.release() }
                         record = null
                         config = null
                     }
-                    Thread.sleep(PhoneInputProtocol.FRAME_MS.toLong())
+                    val t = SystemClock.elapsedRealtime()
+                    if (paceAt < t - 100) paceAt = t // first frame, or fell behind: start the clock again
+                    paceAt += PhoneInputProtocol.FRAME_MS
+                    if (paceAt > t) Thread.sleep(paceAt - t)
                 } else if (record == null || wanted != config) {
                     effects.forEach { runCatching { it.release() } }
                     record?.let { runCatching { it.stop() }; it.release() }
@@ -181,6 +190,18 @@ class StreamEngine(
                 ) {
                     Log.i(TAG, "Unmuted automatically after ${settings.autoUnmuteSeconds.value.toInt()} s")
                     StreamController.setMuted(false)
+                }
+                var quietSince = 0L
+                if (!st.muted && record != null && settings.autoMute.value) {
+                    quietSince = silence.push(heardDb, settings.speechThresholdDb.value, now)
+                    if (now - quietSince >= (settings.autoMuteSeconds.value * 1000).toLong()) {
+                        Log.i(TAG, "Muted automatically after ${settings.autoMuteSeconds.value.toInt()} s of quiet (below ${settings.speechThresholdDb.value.toInt()} dBFS)")
+                        StreamController.setMuted(true, auto = true)
+                        silence.reset()
+                        quietSince = 0L
+                    }
+                } else {
+                    silence.reset()
                 }
 
                 // (Re)open the link: once for UDP; for USB/Bluetooth whenever the stream drops.
@@ -297,7 +318,12 @@ class StreamEngine(
                 if (now - lastPublish >= 50) {
                     lastPublish = now
                     val levels = history.snapshot()
-                    StreamController.update { it.copy(link = link, levelDb = db, levels = levels, rttMs = rttMs, codec = codec.takeIf { acked }) }
+                    StreamController.update {
+                        it.copy(
+                            link = link, levelDb = db, levels = levels, rttMs = rttMs, codec = codec.takeIf { acked },
+                            quietSinceMs = if (it.muted) 0L else quietSince,
+                        )
+                    }
                 }
             }
         } catch (e: SecurityException) {

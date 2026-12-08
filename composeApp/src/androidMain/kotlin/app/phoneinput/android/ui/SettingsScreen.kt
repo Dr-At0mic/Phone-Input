@@ -103,7 +103,7 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
             SwitchRow("Automatic gain", agc, settings.autoGain::set, subtitle = "Keeps your voice at a steady level")
         }
 
-        Group("When muted", 1, PmColors.Warn) {
+        Group("Muting", 1, PmColors.Warn) {
             MuteSettingsRows(settings)
         }
 

@@ -134,6 +134,10 @@ class AppSettings private constructor(context: Context) {
     val autoUnmute = BoolPref("autoUnmute", false)
     val autoUnmuteSeconds = FloatPref("autoUnmuteSeconds", 30f, 5f..3600f)
 
+    /** Mute on its own once the room has been quiet (below [speechThresholdDb]) for [autoMuteSeconds]. Off until turned on. */
+    val autoMute = BoolPref("autoMute", false)
+    val autoMuteSeconds = FloatPref("autoMuteSeconds", 30f, 5f..3600f)
+
     /** Identifies this install to computers that remember "allowed to control" (not tied to the device). */
     val clientId: String = prefs.getString("clientId", null) ?: java.util.UUID.randomUUID().toString().also {
         prefs.edit().putString("clientId", it).apply()

@@ -49,6 +49,10 @@ data class StreamUiState(
     val mutedTalkSinceMs: Long = 0L,
     /** The reminder was closed; it comes back only for a new stretch of talking after this. */
     val mutedTalkDismissedAtMs: Long = 0L,
+    /** The current mute came from "Mute automatically", not the user. */
+    val autoMuted: Boolean = false,
+    /** While unmuted with "Mute automatically" on: when the room went quiet (elapsedRealtime), 0 otherwise. */
+    val quietSinceMs: Long = 0L,
 )
 
 /** How long the "you're muted" reminder stays up after the talking stops. */
@@ -74,9 +78,14 @@ object StreamController {
         context.startService(StreamService.stopIntent(context))
     }
 
-    fun setMuted(muted: Boolean) = _state.update {
+    /** [auto]: muted by "Mute automatically" rather than by the user. */
+    fun setMuted(muted: Boolean, auto: Boolean = false) = _state.update {
         if (it.muted == muted) it
-        else it.copy(muted = muted, mutedAtMs = if (muted) SystemClock.elapsedRealtime() else 0L, mutedTalkAtMs = 0L, mutedTalkSinceMs = 0L, mutedTalkDismissedAtMs = 0L)
+        else it.copy(
+            muted = muted, mutedAtMs = if (muted) SystemClock.elapsedRealtime() else 0L,
+            mutedTalkAtMs = 0L, mutedTalkSinceMs = 0L, mutedTalkDismissedAtMs = 0L,
+            autoMuted = muted && auto, quietSinceMs = 0L,
+        )
     }
 
     /** Closes the "you're muted" reminder without unmuting. */

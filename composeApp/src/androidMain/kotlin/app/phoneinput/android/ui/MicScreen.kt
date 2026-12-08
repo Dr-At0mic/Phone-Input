@@ -69,6 +69,9 @@ import app.phoneinput.ui.theme.PmMono
 import app.phoneinput.ui.theme.PmMotion
 import kotlinx.coroutines.delay
 
+/** "Quiet: mutes in …" shows for this many seconds before "Mute automatically" mutes. */
+private const val MUTE_WARNING_S = 10L
+
 @Composable
 fun MicScreen(
     stream: StreamUiState,
@@ -96,6 +99,13 @@ fun MicScreen(
     val unmuteIn = if (now > 0L && autoUnmute && stream.muted && stream.micOn && stream.mutedAtMs > 0L) { // reads now: ticks every second
         val left = stream.mutedAtMs + (unmuteAfter * 1000).toLong() - android.os.SystemClock.elapsedRealtime()
         ((left + 999) / 1000).coerceAtLeast(0)
+    } else null
+    // Seconds until "Mute automatically" mutes a quiet room; shown only for the last few seconds.
+    val autoMute by settings.autoMute.state.collectAsState()
+    val muteAfter by settings.autoMuteSeconds.state.collectAsState()
+    val muteIn = if (now > 0L && autoMute && !stream.muted && stream.micOn && stream.quietSinceMs > 0L) {
+        val left = stream.quietSinceMs + (muteAfter * 1000).toLong() - android.os.SystemClock.elapsedRealtime()
+        ((left + 999) / 1000).coerceAtLeast(0).takeIf { it <= MUTE_WARNING_S }
     } else null
 
     val micOn = stream.micOn
@@ -129,8 +139,10 @@ fun MicScreen(
                     !micOn -> "Microphone off · tap to turn it on"
                     stream.link == LinkState.Standby -> "The computer is using another device"
                     stream.speaker && !stream.speakerOn -> "Starting computer audio…"
-                    muted && unmuteIn != null -> "Muted: unmutes in ${Formats.duration(unmuteIn * 1000)}"
+                    muted && unmuteIn != null -> "Muted${if (stream.autoMuted) " (quiet room)" else ""}: unmutes in ${Formats.duration(unmuteIn * 1000)}"
+                    muted && stream.autoMuted -> "Muted because the room was quiet · tap to unmute"
                     muted -> "Muted: the computer hears silence"
+                    muteIn != null -> "Quiet: mutes in ${Formats.duration(muteIn * 1000)}"
                     stream.speaker && !aec -> "The mic can pick up the computer's audio: mute it or turn on echo cancellation"
                     else -> "dBFS · tap to mute"
                 },

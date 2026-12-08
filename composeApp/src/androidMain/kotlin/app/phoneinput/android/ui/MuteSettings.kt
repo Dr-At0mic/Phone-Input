@@ -52,8 +52,8 @@ import java.util.Collections
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
-/** Choices for "Unmute after", in seconds. */
-private val AutoUnmuteChoices = listOf(15, 30, 60, 120, 300, 600)
+/** Choices for "Mute after" and "Unmute after", in seconds. */
+private val AutoDelayChoices = listOf(15, 30, 60, 120, 300, 600)
 
 fun unmuteDelayLabel(seconds: Int): String = when {
     seconds < 60 -> "$seconds seconds"
@@ -64,25 +64,51 @@ fun unmuteDelayLabel(seconds: Int): String = when {
 
 private fun dbLabel(db: Float) = "−${(-db).roundToInt()} dBFS"
 
-/** Rows of the "When muted" settings group: the talking reminder, its level, and auto-unmute. */
+private enum class Picker { Mute, Unmute }
+
+/** Rows of the "Muting" settings group: auto-mute, auto-unmute, the talking reminder, and the talking level they share. */
 @Composable
 fun MuteSettingsRows(settings: AppSettings) {
     val alert by settings.mutedTalkAlert.state.collectAsState()
     val threshold by settings.speechThresholdDb.state.collectAsState()
+    val autoMute by settings.autoMute.state.collectAsState()
+    val muteAfter by settings.autoMuteSeconds.state.collectAsState()
     val autoUnmute by settings.autoUnmute.state.collectAsState()
     val unmuteAfter by settings.autoUnmuteSeconds.state.collectAsState()
     var measuring by remember { mutableStateOf(false) }
-    var delayPicker by remember { mutableStateOf(false) }
+    var picker by remember { mutableStateOf<Picker?>(null) }
     val context = LocalContext.current
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) measuring = true }
 
     SwitchRow(
+        "Mute automatically",
+        autoMute,
+        settings.autoMute::set,
+        subtitle = "Mutes when the room has been quiet for a while, and turns the mic off to save battery",
+    )
+    if (autoMute) {
+        RowDivider()
+        NavRow("Mute after", subtitle = "${unmuteDelayLabel(muteAfter.roundToInt())} of quiet", onClick = { picker = Picker.Mute })
+    }
+    RowDivider()
+    SwitchRow(
+        "Unmute automatically",
+        autoUnmute,
+        settings.autoUnmute::set,
+        subtitle = "Turns the mic back on a while after it's muted",
+    )
+    if (autoUnmute) {
+        RowDivider()
+        NavRow("Unmute after", subtitle = unmuteDelayLabel(unmuteAfter.roundToInt()), onClick = { picker = Picker.Unmute })
+    }
+    RowDivider()
+    SwitchRow(
         "Tell me if I talk while muted",
         alert,
         settings.mutedTalkAlert::set,
-        subtitle = "The phone shows a reminder and vibrates. Nothing is sent to the computer",
+        subtitle = "The phone shows a reminder and vibrates. Keeps the mic listening while muted; nothing is sent to the computer",
     )
-    if (alert) {
+    if (alert || autoMute) {
         RowDivider()
         NavRow(
             "Measure my room",
@@ -95,31 +121,21 @@ fun MuteSettingsRows(settings: AppSettings) {
         RowDivider()
         ThresholdSlider(threshold, settings)
     }
-    RowDivider()
-    SwitchRow(
-        "Unmute automatically",
-        autoUnmute,
-        settings.autoUnmute::set,
-        subtitle = "Turns the mic back on a while after you mute it",
-    )
-    if (autoUnmute) {
-        RowDivider()
-        NavRow("Unmute after", subtitle = unmuteDelayLabel(unmuteAfter.roundToInt()), onClick = { delayPicker = true })
-    }
 
     if (measuring) RoomMeasureDialog(settings, onDone = { measuring = false })
-    if (delayPicker) {
+    picker?.let { which ->
+        val mute = which == Picker.Mute
         ChoiceDialog(
-            title = "Unmute after",
-            options = AutoUnmuteChoices,
-            current = unmuteAfter.roundToInt(),
+            title = if (mute) "Mute after" else "Unmute after",
+            options = AutoDelayChoices,
+            current = (if (mute) muteAfter else unmuteAfter).roundToInt(),
             label = { unmuteDelayLabel(it) },
-            description = { "After you mute, the mic comes back on by itself" },
+            description = { if (mute) "When nobody has talked for this long, the mic mutes by itself" else "After it's muted, the mic comes back on by itself" },
             onPick = {
-                settings.autoUnmuteSeconds.set(it.toFloat())
-                delayPicker = false
+                (if (mute) settings.autoMuteSeconds else settings.autoUnmuteSeconds).set(it.toFloat())
+                picker = null
             },
-            onDismiss = { delayPicker = false },
+            onDismiss = { picker = null },
         )
     }
 }
@@ -221,7 +237,7 @@ private fun RoomMeasureDialog(settings: AppSettings, onDone: () -> Unit) {
                             append("Room: ${dbLabel(r.noiseDb)}")
                             r.speechDb?.let { append(" · your voice: ${dbLabel(it)}") }
                             append("\nTalking level: ${dbLabel(r.thresholdDb)}")
-                            if (r.weak) append("\n\nYour voice is barely louder than the room, so the reminder may miss you or go off by itself. Try moving the phone closer, or turn up noise suppression.")
+                            if (r.weak) append("\n\nYour voice is barely louder than the room, so talking may be missed or the room may count as talking. Try moving the phone closer, or turn up noise suppression.")
                         }
                         Step.Failed -> "Couldn't hear the microphone. Check that PhoneInput may use it and that no other app is recording."
                     },
