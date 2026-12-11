@@ -47,7 +47,45 @@ class StreamEngine(
     private val onFinished: (error: String?) -> Unit,
     /** The mic heard the user talking while muted (a new stretch of talking). Capture thread. */
     private val onMutedTalk: () -> Unit = {},
+    /** The computer asked to show this phone's screen and the user must answer. Receive thread. */
+    private val onScreenAsk: () -> Unit = {},
 ) {
+    /** The computer asks (repeatedly, until answered) to show this phone's screen. */
+    private fun onScreenAskPacket(p: Packet.ScreenAsk) {
+        val st = StreamController.state.value
+        if (st.screenAsk?.requestId == p.requestId || lastScreenRequest == p.requestId) return
+        lastScreenRequest = p.requestId
+        if (settings.screenTrusted(host.name)) {
+            Log.i(TAG, "Screen sharing: allowed without asking (${host.name} is trusted)")
+            ScreenChannel.autoAllow(p.requestId, p.control)
+            return
+        }
+        Log.i(TAG, "Screen sharing: ${host.name} asks to show this phone's screen")
+        StreamController.update { it.copy(screenAsk = ScreenAsk(p.requestId, p.control), screenMessage = null) }
+        onScreenAsk()
+    }
+
+    @Volatile private var lastScreenRequest = 0
+
+    /** The computer says whether this phone's screen is shown (about once a second while it is). */
+    private fun onScreenStatePacket(p: Packet.ScreenState) {
+        val st = StreamController.state.value
+        val message = p.message.ifEmpty { null }
+        // A state sent before the computer saw our own Pause / Control change would undo it for a moment.
+        val recentLocal = SystemClock.elapsedRealtime() - ScreenChannel.lastCommandMs < 1_500
+        if (p.on && recentLocal && (p.paused != st.screenPaused || p.control != st.screenControl)) return
+        if (st.screenShared == p.on && st.screenControl == p.control && st.screenPaused == p.paused && (message == null || st.screenMessage == message)) return
+        Log.i(TAG, "Screen sharing: on=${p.on} control=${p.control} paused=${p.paused}${if (message != null) " ($message)" else ""}")
+        StreamController.update {
+            it.copy(
+                screenShared = p.on,
+                screenControl = p.control,
+                screenPaused = p.on && p.paused,
+                screenMessage = message ?: if (p.on) null else it.screenMessage,
+            )
+        }
+    }
+
     /** Settings that need the AudioRecord reopened. Noise suppression is ours and applies live. */
     private data class AudioConfig(val source: MicSource, val aec: Boolean, val agc: Boolean)
 
@@ -228,6 +266,7 @@ class StreamEngine(
                     lastHello = now
                 }
                 if (l != null && acked) InputChannel.attach(l, sessionId) else InputChannel.detach()
+                if (l != null && acked) ScreenChannel.attach(l, sessionId) else ScreenChannel.detach()
                 // Mouse and keyboard: ask while a control screen is open and the computer hasn't answered for good.
                 if (l != null && acked) {
                     val st = StreamController.state.value
@@ -337,6 +376,8 @@ class StreamEngine(
         } finally {
             StreamController.micCapturing = false
             InputChannel.detach()
+            ScreenChannel.detach()
+            StreamController.update { it.copy(screenAsk = null, screenShared = false, screenPaused = false) }
             speakerPlayer?.release()
             speakerPlayer = null
             opened?.let { runCatching { it.close() } }
@@ -430,6 +471,8 @@ class StreamEngine(
                         StreamController.update { it.copy(inputAccess = p.access, inputMessage = p.message) }
                     }
                 }
+                is Packet.ScreenAsk -> if (p.sessionId == sessionId) onScreenAskPacket(p)
+                is Packet.ScreenState -> if (p.sessionId == sessionId) onScreenStatePacket(p)
                 is Packet.Bye -> if (p.sessionId == sessionId) {
                     Log.i(TAG, "Computer ended the session")
                     hostEnded = true

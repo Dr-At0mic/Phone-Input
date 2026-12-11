@@ -10,6 +10,9 @@ zxing = "3.5.4"
 jna = "5.13.0"
 concentus = "1.0.2"
 serialization = "1.11.0"
+# FFmpeg (LGPL build) for decoding the phone's screen on the desktop; JavaCPP loads its native libraries.
+ffmpeg = "8.1.2-1.5.14"
+javacpp = "1.5.14"
 android-compileSdk = "36"
 android-targetSdk = "36"
 android-minSdk = "26"
@@ -25,6 +28,8 @@ zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 jna = { module = "net.java.dev.jna:jna", version.ref = "jna" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 concentus = { module = "io.github.jaredmdobson:concentus", version.ref = "concentus" }
+ffmpeg = { module = "org.bytedeco:ffmpeg", version.ref = "ffmpeg" }
+javacpp = { module = "org.bytedeco:javacpp", version.ref = "javacpp" }
 
 [plugins]
 kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }

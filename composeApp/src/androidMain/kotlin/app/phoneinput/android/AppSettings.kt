@@ -130,6 +130,15 @@ class AppSettings private constructor(context: Context) {
     /** Level (dBFS, after noise suppression) that counts as talking; set by measuring the room. */
     val speechThresholdDb = FloatPref("speechThresholdDb", SpeechThreshold.DEFAULT_DB, SpeechThreshold.MIN_DB..SpeechThreshold.MAX_DB)
 
+    /** Computers (by name) allowed to show this phone's screen without asking each time. */
+    fun screenTrusted(computer: String): Boolean = computer in (prefs.getStringSet(KEY_SCREEN_TRUSTED, null) ?: emptySet())
+
+    fun setScreenTrusted(computer: String, trusted: Boolean) {
+        val set = (prefs.getStringSet(KEY_SCREEN_TRUSTED, null) ?: emptySet()).toMutableSet()
+        if (trusted) set += computer else set -= computer
+        prefs.edit().putStringSet(KEY_SCREEN_TRUSTED, set).apply()
+    }
+
     /** Unmute on its own [autoUnmuteSeconds] after the user mutes. Off until they turn it on. */
     val autoUnmute = BoolPref("autoUnmute", false)
     val autoUnmuteSeconds = FloatPref("autoUnmuteSeconds", 30f, 5f..3600f)
@@ -228,6 +237,7 @@ class AppSettings private constructor(context: Context) {
     }
 
     companion object {
+        private const val KEY_SCREEN_TRUSTED = "screenTrusted"
         private const val KEY_MIC = "micSource"
         private const val KEY_NS = "noiseSuppressionLevel"
         private const val KEY_HOSTS = "savedHosts"

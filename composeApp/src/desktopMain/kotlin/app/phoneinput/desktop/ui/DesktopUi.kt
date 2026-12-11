@@ -340,6 +340,7 @@ private fun MainPane(state: DesktopState, controller: DesktopController, modifie
             EmptyState(state, controller)
         } else {
             key(state.active?.sessionId) { Box(Modifier.rise(0)) { ActiveCard(state, controller) } }
+            Box(Modifier.rise(1)) { ScreenCard(state, controller) }
             BoxWithConstraints(Modifier.fillMaxWidth().rise(2)) {
                 val twoColumns = maxWidth >= 640.dp
                 if (twoColumns) {
@@ -537,6 +538,36 @@ private fun HeroStat(label: String, value: String, modifier: Modifier) {
 }
 
 /** A phone asks to control the mouse and keyboard. */
+/** Shows the active phone's screen in its own window, where this computer's mouse and keyboard control it. */
+@Composable
+private fun ScreenCard(state: DesktopState, controller: DesktopController) {
+    val active = state.active ?: return
+    val open = state.screen
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(PmRadius.Tile)).background(PmColors.Surface)
+            .border(1.dp, PmColors.Border, RoundedCornerShape(PmRadius.Tile))
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        IconTile(PmIcons.Screen, size = 40.dp, tint = PmColors.Iris, background = PmColors.IrisBg)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Phone screen", color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                if (open != null) "${open.phoneName}'s screen is open in its own window."
+                else "See ${active.name}'s screen here and use it with this mouse and keyboard. Needs USB or Wireless debugging.",
+                color = PmColors.TextMuted,
+                fontSize = 12.sp,
+            )
+        }
+        if (open != null) {
+            OutlineButton("Stop", onClick = controller::closeScreen, height = 40.dp, contentColor = PmColors.Danger, borderColor = PmColors.DangerLine)
+        } else {
+            AccentButton("Open phone screen", onClick = { controller.openScreen(active.sessionId) }, icon = PmIcons.Screen, height = 40.dp, container = PmColors.Iris, content = PmColors.OnIris)
+        }
+    }
+}
+
 @Composable
 private fun ControlRequest(device: StreamServer.Device, controller: DesktopController) {
     Row(

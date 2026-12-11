@@ -19,6 +19,9 @@ import app.phoneinput.desktop.net.BluetoothBridge
 import app.phoneinput.desktop.net.BluetoothStatus
 import app.phoneinput.desktop.net.SpeakerStreamer
 import app.phoneinput.desktop.net.UsbStatus
+import app.phoneinput.desktop.screen.ScreenController
+import app.phoneinput.desktop.screen.ScreenUi
+import app.phoneinput.protocol.ControlMsg
 import app.phoneinput.desktop.win.Autostart
 import app.phoneinput.desktop.win.StorePackage
 import app.phoneinput.protocol.PairingInfo
@@ -78,6 +81,11 @@ data class DesktopState(
     val dismissedUpdate: AppVersion? = null,
     /** Linux: running the command that gives PhoneInput access to /dev/uinput. */
     val enablingInput: Boolean = false,
+    /** The phone window (a phone's screen on this computer); null while closed. */
+    val screen: ScreenUi? = null,
+    /** Wireless-debugging pairing in progress, or its last error. */
+    val pairing: Boolean = false,
+    val pairingError: String? = null,
 ) {
     /** Phones waiting for the user to allow mouse and keyboard control. */
     val controlRequests: List<StreamServer.Device> get() = devices.filter { it.connected && it.control == InputAccess.Pending }
@@ -146,6 +154,8 @@ class DesktopController : AutoCloseable {
             }
         }
     }
+    /** Phone screens on this computer (over adb). */
+    val screen = ScreenController(server, scope, usb = { _state.value.usb }, adbPath = { adb.adbPath })
     private val bluetooth = BluetoothBridge(server, HostInfo.os, "PhoneInput on $hostName") { status -> _state.update { it.copy(bluetooth = status) } }
 
     /**
@@ -182,6 +192,7 @@ class DesktopController : AutoCloseable {
         scope.launch {
             server.snapshot.collect { snap -> _state.update { it.copy(devices = snap.devices) } }
         }
+        scope.launch { screen.ui.collect { ui -> _state.update { it.copy(screen = ui) } } }
 
         scope.launch {
             while (isActive) {
@@ -343,6 +354,32 @@ class DesktopController : AutoCloseable {
         }
     }
 
+    /** Opens the phone window for a connected phone; the phone asks its user first. */
+    fun openScreen(sessionId: Int) {
+        val d = _state.value.connected.firstOrNull { it.sessionId == sessionId } ?: return
+        screen.open(sessionId, d.name)
+    }
+
+    fun closeScreen() = screen.close()
+
+    fun retryScreen() = screen.retry()
+
+    fun setScreenControl(on: Boolean) = screen.setControl(on)
+
+    fun setScreenSize(maxSize: Int) = screen.setMaxSize(maxSize)
+
+    fun screenInput(msg: ControlMsg) = screen.input(msg)
+
+    /** Pairs a phone over Wireless debugging (see [AdbBridge.pairWireless]). */
+    fun pairWireless(pairAddress: String, code: String, connectAddress: String) {
+        if (_state.value.pairing) return
+        _state.update { it.copy(pairing = true, pairingError = null) }
+        scope.launch(Dispatchers.IO) {
+            val error = adb.pairWireless(pairAddress, code, connectAddress)
+            _state.update { it.copy(pairing = false, pairingError = error) }
+        }
+    }
+
     fun forgetRecent(sessionId: Int) = server.forgetRecent(sessionId)
 
     fun clearRecent() = server.clearRecent()
@@ -362,6 +399,7 @@ class DesktopController : AutoCloseable {
 
     override fun close() {
         Log.i("PhoneInput closing")
+        screen.close()
         pump?.close()
         adb.close()
         bluetooth.close()

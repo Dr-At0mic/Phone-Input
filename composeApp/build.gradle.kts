@@ -11,6 +11,17 @@ plugins {
 /** App version for the APK and desktop installers; CI passes the tag (v1.2.3 → 1.2.3) with -PappVersion. */
 val appVersion = (findProperty("appVersion") as String?)?.removePrefix("v") ?: "1.3.6"
 
+/** JavaCPP platform of the machine building the desktop app (installers are built on each OS). */
+val nativePlatform: String = run {
+    val os = System.getProperty("os.name").lowercase()
+    val arm = System.getProperty("os.arch") == "aarch64"
+    when {
+        "win" in os -> "windows-x86_64"
+        "mac" in os -> if (arm) "macosx-arm64" else "macosx-x86_64"
+        else -> if (arm) "linux-arm64" else "linux-x86_64"
+    }
+}
+
 kotlin {
     // jvmSharedMain: code for both JVM platforms (Android and desktop), e.g. HTTP downloads for updates.
     applyDefaultHierarchyTemplate {
@@ -65,6 +76,11 @@ kotlin {
             implementation(libs.zxing.core)
             implementation(libs.jna)
             implementation(libs.concentus)
+            // Phone screen: H.264 decoding. Only this OS's native libraries are bundled.
+            implementation(libs.ffmpeg)
+            implementation("org.bytedeco:ffmpeg:${libs.versions.ffmpeg.get()}:$nativePlatform")
+            implementation(libs.javacpp)
+            implementation("org.bytedeco:javacpp:${libs.versions.javacpp.get()}:$nativePlatform")
         }
         desktopTest.dependencies {
             implementation(kotlin("test"))

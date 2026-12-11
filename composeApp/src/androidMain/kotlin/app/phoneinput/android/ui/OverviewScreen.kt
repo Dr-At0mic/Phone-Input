@@ -214,6 +214,7 @@ private fun SpeakerRow(stream: StreamUiState, settings: AppSettings, modifier: M
             PmSwitch(stream.speaker, { settings.setSpeaker(it) })
         }
         stream.speakerMessage?.let { Text(it, color = PmColors.Warn, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
+        ScreenStoppedNote(stream)
     }
 }
 

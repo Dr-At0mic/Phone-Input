@@ -96,6 +96,50 @@ class AdbBridge(
         return UsbDevice(parts[0], model, state)
     }
 
+    /** The adb PhoneInput uses, once found. */
+    val adbPath: String? get() = status.adbPath
+
+    /**
+     * Wireless debugging: pairs with the code the phone shows under "Pair device with pairing code",
+     * then connects. [pairAddress] is the address in that dialog; the phone's main Wireless
+     * debugging screen shows a different port for connecting, found here through mDNS when
+     * [connectAddress] is blank. Returns null on success, else what went wrong.
+     */
+    fun pairWireless(pairAddress: String, code: String, connectAddress: String): String? {
+        val adb = adbPath ?: return "adb isn't installed yet."
+        val pairOut = runCapture(adb, "pair", pairAddress.trim(), code.trim())
+        if (pairOut == null || !pairOut.contains("Successfully paired", ignoreCase = true)) {
+            return pairOut?.lines()?.lastOrNull { it.isNotBlank() }?.trim() ?: "The phone didn't answer at $pairAddress."
+        }
+        Log.i("Paired over Wireless debugging with $pairAddress")
+        val host = pairAddress.substringBeforeLast(':').trim()
+        val target = connectAddress.trim().ifEmpty {
+            // `adb mdns services` lists "<name> _adb-tls-connect._tcp <ip:port>" for paired phones.
+            runCapture(adb, "mdns", "services")?.lines()
+                ?.firstOrNull { "_adb-tls-connect" in it && host in it }
+                ?.trim()?.split(Regex("\\s+"))?.lastOrNull { ':' in it }
+                .orEmpty()
+        }
+        // Without an address adb usually connects to a paired phone by itself within seconds.
+        if (target.isEmpty()) return null
+        val out = runCapture(adb, "connect", target)
+        poll()
+        return if (out != null && "connected" in out && "failed" !in out && "cannot" !in out) null else out?.trim() ?: "Couldn't connect to $target."
+    }
+
+    /** Runs adb and returns its output whatever the exit code (null if it couldn't run or hung). */
+    private fun runCapture(vararg cmd: String): String? = try {
+        val p = ProcessBuilder(*cmd).redirectErrorStream(true).start()
+        if (!p.waitFor(20, TimeUnit.SECONDS)) {
+            p.destroy()
+            null
+        } else {
+            p.inputStream.bufferedReader().readText()
+        }
+    } catch (_: IOException) {
+        null
+    }
+
     /** Downloads Google's Android platform-tools (adb) into PhoneInput's folder. */
     fun installPlatformTools() {
         if (status.installing) return

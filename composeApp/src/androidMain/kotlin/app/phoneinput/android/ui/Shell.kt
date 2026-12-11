@@ -114,6 +114,7 @@ fun ConnectedShell(
             }
         }
         MutedTalkReminder(stream, Modifier.align(Alignment.TopCenter))
+        ScreenShareOverlay(stream)
     }
 }
 

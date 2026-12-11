@@ -53,7 +53,18 @@ data class StreamUiState(
     val autoMuted: Boolean = false,
     /** While unmuted with "Mute automatically" on: when the room went quiet (elapsedRealtime), 0 otherwise. */
     val quietSinceMs: Long = 0L,
+    /** The computer asks to show this phone's screen; null when nothing is waiting for an answer. */
+    val screenAsk: ScreenAsk? = null,
+    /** This phone's screen is shown on the computer. */
+    val screenShared: Boolean = false,
+    /** The computer's mouse and keyboard work on this phone (off: it only shows the screen). */
+    val screenControl: Boolean = true,
+    val screenPaused: Boolean = false,
+    /** Why sharing stopped, if the computer said. */
+    val screenMessage: String? = null,
 )
+
+data class ScreenAsk(val requestId: Int, val control: Boolean)
 
 /** How long the "you're muted" reminder stays up after the talking stops. */
 const val MUTED_TALK_SHOW_MS = 5_000L
@@ -104,6 +115,8 @@ object StreamController {
     fun setMicOn(on: Boolean) = _state.update { it.copy(micOn = on, muted = if (on) it.muted else false) }
 
     fun setSpeaker(on: Boolean) = _state.update { it.copy(speaker = on, speakerOn = on && it.speakerOn, speakerMessage = null) }
+
+    fun clearScreenMessage() = _state.update { it.copy(screenMessage = null) }
 
     fun clearError() = _state.update { it.copy(lastError = null) }
 

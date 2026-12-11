@@ -117,6 +117,14 @@ class StreamServer(
     @Volatile
     var onTrustChanged: (clientId: String, name: String, trusted: Boolean) -> Unit = { _, _, _ -> }
 
+    /** A phone answered a request to show its screen ([Packet.ScreenAsk]). */
+    @Volatile
+    var onScreenAnswer: (Packet.ScreenAnswer) -> Unit = {}
+
+    /** A phone changed screen sharing (Stop, Pause, Control) on its side. */
+    @Volatile
+    var onScreenCommand: (Packet.ScreenCommand) -> Unit = {}
+
     /** The device the user picked last; it becomes active again whenever it reconnects. */
     @Volatile
     private var preferredKey: String? = null
@@ -269,6 +277,16 @@ class StreamServer(
                     sendControlState(s, from)
                 }
             }
+            is Packet.ScreenAnswer -> {
+                val s = sessions[packet.sessionId] ?: return
+                s.lastSeenMs = now
+                onScreenAnswer(packet)
+            }
+            is Packet.ScreenCommand -> {
+                val s = sessions[packet.sessionId] ?: return
+                s.lastSeenMs = now
+                onScreenCommand(packet)
+            }
             is Packet.Bye -> synchronized(lock) {
                 sessions[packet.sessionId]?.let { remove(it, "said goodbye") }
             }
@@ -395,6 +413,13 @@ class StreamServer(
         }
         send(Packet.HelloAck(hello.sessionId, accepted, codec), from)
         if (accepted) send(Packet.State(hello.sessionId, hello.sessionId == activeId), from)
+    }
+
+    /** Sends [packet] to a connected phone; false if it isn't connected. */
+    fun sendTo(sessionId: Int, packet: Packet): Boolean {
+        val s = sessions[sessionId] ?: return false
+        send(packet, s.peer)
+        return true
     }
 
     /** Sends one encoded frame of the computer's audio to every phone that asked for it. */

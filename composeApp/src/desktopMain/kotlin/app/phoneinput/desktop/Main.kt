@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
@@ -25,6 +26,7 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import app.phoneinput.desktop.ui.DesktopRoot
+import app.phoneinput.desktop.ui.PhoneWindow
 import app.phoneinput.desktop.ui.TitleStatus
 import app.phoneinput.desktop.ui.TitleText
 import app.phoneinput.desktop.ui.WindowChrome
@@ -111,6 +113,8 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
         )
     }
 
+    state.screen?.let { PhoneWindow(it, state, controller) }
+
     Window(
         onCloseRequest = quit,
         visible = windowVisible,
@@ -121,7 +125,11 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
         onKeyEvent = { e ->
             if (e.type != KeyEventType.KeyDown || !e.isCtrlPressed) return@Window false
             when (val i = digitKeys.indexOf(e.key)) {
-                -1 -> if (e.key == Key.M) {
+                -1 -> if (e.key == Key.P && e.isShiftPressed) {
+                    val st = controller.state.value
+                    if (st.screen != null) controller.closeScreen() else st.active?.let { controller.openScreen(it.sessionId) }
+                    true
+                } else if (e.key == Key.M) {
                     controller.setMuted(!controller.state.value.muted)
                     true
                 } else {

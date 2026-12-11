@@ -146,6 +146,21 @@ sealed class Packet {
 
     /** Desktop → phone: answer to [InputRequest] (and to [Input] while not allowed). */
     data class InputState(val sessionId: Int, val access: InputAccess, val message: String) : Packet()
+
+    /**
+     * Desktop → phone: asks to show this phone's screen on the computer (and, with [control], to
+     * use it with the computer's mouse and keyboard). Repeated every second until answered.
+     */
+    data class ScreenAsk(val sessionId: Int, val requestId: Int, val control: Boolean) : Packet()
+
+    /** Phone → desktop: the user's answer. [model] (Build.MODEL) picks the phone among adb devices. */
+    data class ScreenAnswer(val sessionId: Int, val requestId: Int, val allow: Boolean, val control: Boolean, val model: String) : Packet()
+
+    /** Desktop → phone: whether the screen is being shown, sent on change and every second while on. */
+    data class ScreenState(val sessionId: Int, val on: Boolean, val control: Boolean, val paused: Boolean, val message: String) : Packet()
+
+    /** Phone → desktop: the user changed sharing on the phone (Stop, Pause, Control switch). */
+    data class ScreenCommand(val sessionId: Int, val stop: Boolean, val control: Boolean, val paused: Boolean) : Packet()
 }
 
 object PacketCodec {
@@ -168,6 +183,10 @@ object PacketCodec {
     private const val TYPE_INPUT = 14
     private const val TYPE_INPUT_REQUEST = 15
     private const val TYPE_INPUT_STATE = 16
+    private const val TYPE_SCREEN_ASK = 17
+    private const val TYPE_SCREEN_ANSWER = 18
+    private const val TYPE_SCREEN_STATE = 19
+    private const val TYPE_SCREEN_COMMAND = 20
 
     private const val EV_BUTTON = 1
     private const val EV_KEY = 2
@@ -278,6 +297,30 @@ object PacketCodec {
                 w.u8(packet.access.code)
                 w.longStr(packet.message)
             }
+            is Packet.ScreenAsk -> {
+                w.u8(TYPE_SCREEN_ASK)
+                w.i32(packet.sessionId)
+                w.i32(packet.requestId)
+                w.u8(if (packet.control) 1 else 0)
+            }
+            is Packet.ScreenAnswer -> {
+                w.u8(TYPE_SCREEN_ANSWER)
+                w.i32(packet.sessionId)
+                w.i32(packet.requestId)
+                w.u8((if (packet.allow) 1 else 0) or (if (packet.control) 2 else 0))
+                w.str(packet.model)
+            }
+            is Packet.ScreenState -> {
+                w.u8(TYPE_SCREEN_STATE)
+                w.i32(packet.sessionId)
+                w.u8((if (packet.on) 1 else 0) or (if (packet.control) 2 else 0) or (if (packet.paused) 4 else 0))
+                w.longStr(packet.message)
+            }
+            is Packet.ScreenCommand -> {
+                w.u8(TYPE_SCREEN_COMMAND)
+                w.i32(packet.sessionId)
+                w.u8((if (packet.stop) 1 else 0) or (if (packet.control) 2 else 0) or (if (packet.paused) 4 else 0))
+            }
         }
         return w.toByteArray()
     }
@@ -313,6 +356,23 @@ object PacketCodec {
                 }
                 TYPE_INPUT_REQUEST -> Packet.InputRequest(r.i32(), r.str())
                 TYPE_INPUT_STATE -> Packet.InputState(r.i32(), InputAccess.of(r.u8()), r.longStr())
+                TYPE_SCREEN_ASK -> Packet.ScreenAsk(r.i32(), r.i32(), r.u8() == 1)
+                TYPE_SCREEN_ANSWER -> {
+                    val id = r.i32()
+                    val req = r.i32()
+                    val f = r.u8()
+                    Packet.ScreenAnswer(id, req, f and 1 != 0, f and 2 != 0, r.str())
+                }
+                TYPE_SCREEN_STATE -> {
+                    val id = r.i32()
+                    val f = r.u8()
+                    Packet.ScreenState(id, f and 1 != 0, f and 2 != 0, f and 4 != 0, r.longStr())
+                }
+                TYPE_SCREEN_COMMAND -> {
+                    val id = r.i32()
+                    val f = r.u8()
+                    Packet.ScreenCommand(id, f and 1 != 0, f and 2 != 0, f and 4 != 0)
+                }
                 else -> null
             }
         }

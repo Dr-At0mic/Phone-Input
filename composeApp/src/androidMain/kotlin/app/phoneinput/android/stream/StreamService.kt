@@ -16,6 +16,12 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import app.phoneinput.R
 import app.phoneinput.android.AppSettings
 import app.phoneinput.android.Host
@@ -35,6 +41,7 @@ class StreamService : Service() {
 
     /** Keeps Wi-Fi out of power save while connected; power save adds tens of ms to every packet. */
     private var wifiLock: WifiManager.WifiLock? = null
+    private var screenWatch: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -55,9 +62,16 @@ class StreamService : Service() {
                     this, host, settings, deviceName(),
                     onFinished = { error -> main.post { shutdown(error) } },
                     onMutedTalk = { main.post { remindMuted(settings) } },
+                    onScreenAsk = { main.post { notifyScreenAsk(host) } },
                 ).also { it.start() }
+                screenWatch?.cancel()
+                screenWatch = MainScope().launch {
+                    StreamController.state.map { it.screenShared to it.screenControl }.distinctUntilChanged()
+                        .collect { (shared, _) -> showScreenShared(host, shared) }
+                }
             }
             ACTION_STOP -> shutdown(error = null)
+            ACTION_SCREEN_STOP -> ScreenChannel.stop()
             ACTION_UNMUTE -> {
                 StreamController.setMuted(false)
                 getSystemService(NotificationManager::class.java).cancel(REMINDER_ID)
@@ -120,8 +134,72 @@ class StreamService : Service() {
         )
     }
 
+    /** The computer asks to show the screen while the app isn't open: a notification leads to the question. */
+    private fun notifyScreenAsk(host: Host) {
+        if (StreamController.uiVisible) return
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(SCREEN_CHANNEL_ID, "Screen sharing", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "When a computer asks to show this phone's screen"
+            },
+        )
+        val open = PendingIntent.getActivity(
+            this, 4,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        manager.notify(
+            SCREEN_ASK_ID,
+            NotificationCompat.Builder(this, SCREEN_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_mic)
+                .setContentTitle("${host.name} wants to show this phone's screen")
+                .setContentText("Open PhoneInput to allow or decline.")
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .setTimeoutAfter(30_000)
+                .build(),
+        )
+    }
+
+    /** While the screen is shown on the computer, an ongoing notification says so and can stop it. */
+    private fun showScreenShared(host: Host, shared: Boolean) {
+        val manager = getSystemService(NotificationManager::class.java)
+        if (!shared) {
+            manager.cancel(SCREEN_SHARED_ID)
+            return
+        }
+        manager.cancel(SCREEN_ASK_ID)
+        manager.createNotificationChannel(
+            NotificationChannel(SCREEN_SHARED_CHANNEL_ID, "Screen shared", NotificationManager.IMPORTANCE_LOW).apply {
+                description = "Shown while this phone's screen is on a computer"
+            },
+        )
+        val stop = PendingIntent.getService(this, 5, Intent(this, StreamService::class.java).setAction(ACTION_SCREEN_STOP), PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(
+            this, 6,
+            Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        manager.notify(
+            SCREEN_SHARED_ID,
+            NotificationCompat.Builder(this, SCREEN_SHARED_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_mic)
+                .setContentTitle("Screen shown on ${host.name}")
+                .setContentText(if (StreamController.state.value.screenControl) "It can also use this phone." else "View only.")
+                .setOngoing(true)
+                .setContentIntent(open)
+                .addAction(0, "Stop", stop)
+                .build(),
+        )
+    }
+
     private fun shutdown(error: String?) {
         getSystemService(NotificationManager::class.java).cancel(REMINDER_ID)
+        getSystemService(NotificationManager::class.java).cancel(SCREEN_SHARED_ID)
+        getSystemService(NotificationManager::class.java).cancel(SCREEN_ASK_ID)
+        screenWatch?.cancel()
         engine?.stop()
         engine = null
         releaseWifiLock()
@@ -133,6 +211,7 @@ class StreamService : Service() {
     override fun onDestroy() {
         engine?.stop()
         engine = null
+        screenWatch?.cancel()
         releaseWifiLock()
         if (StreamController.isStreaming) StreamController.finished(null)
         super.onDestroy()
@@ -175,6 +254,11 @@ class StreamService : Service() {
         private const val ACTION_START = "app.phoneinput.START"
         private const val ACTION_STOP = "app.phoneinput.STOP"
         private const val ACTION_UNMUTE = "app.phoneinput.UNMUTE"
+        private const val ACTION_SCREEN_STOP = "app.phoneinput.SCREEN_STOP"
+        private const val SCREEN_CHANNEL_ID = "screenAsk"
+        private const val SCREEN_SHARED_CHANNEL_ID = "screenShared"
+        private const val SCREEN_ASK_ID = 3
+        private const val SCREEN_SHARED_ID = 4
         private const val REMINDER_CHANNEL_ID = "mutedReminder"
         private const val REMINDER_ID = 2
         private const val CHANNEL_ID = "streaming"
