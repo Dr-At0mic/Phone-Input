@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="control_service_description">Lets your computer tap, swipe and type on this phone while you show its screen there with PhoneInput, without USB debugging. It only acts during a screen-sharing session you allowed, and reads no screen content on its own.</string>
+</resources>

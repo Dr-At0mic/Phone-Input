@@ -1,5 +1,7 @@
 package app.phoneinput.desktop.net
 
+import app.phoneinput.protocol.ScreenWire
+
 import app.phoneinput.desktop.Log
 import app.phoneinput.protocol.HostOs
 import java.io.File
@@ -76,6 +78,8 @@ class AdbBridge(
             if (d.state != UsbDevice.State.Ready || d.serial in reversed) continue
             if (run(adb, "-s", d.serial, "reverse", "tcp:$port", "tcp:$port") != null) {
                 reversed += d.serial
+                // Screen sharing (PC screen on the phone, Basic mode) over the cable too.
+                run(adb, "-s", d.serial, "reverse", "tcp:${ScreenWire.SCREEN_PORT}", "tcp:${ScreenWire.SCREEN_PORT}")
                 Log.i("USB ready for ${d.model} (${d.serial})")
             } else {
                 Log.w("adb reverse failed for ${d.serial}")

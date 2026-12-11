@@ -86,6 +86,7 @@ enum class Dest(val label: String, val icon: ImageVector) {
     Mic("Mic", PmIcons.Mic),
     Mouse("Mouse", PmIcons.Mouse),
     Keyboard("Keyboard", PmIcons.Keyboard),
+    Screen("Screen", PmIcons.Screen),
 }
 
 /** Phones in portrait get a bottom bar; landscape and tablets get a rail on the left. */

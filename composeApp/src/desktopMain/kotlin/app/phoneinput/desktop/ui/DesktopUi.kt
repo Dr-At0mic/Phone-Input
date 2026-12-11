@@ -332,6 +332,7 @@ private fun MainPane(state: DesktopState, controller: DesktopController, modifie
             )
         }
         state.serverError?.let { Banner(it, PmColors.Danger) }
+        ShareCards(state, controller)
         state.controlRequests.forEach { key(it.sessionId) { Box(Modifier.rise(0)) { ControlRequest(it, controller) } } }
         if (state.inputUnavailable) InputSetup(state, controller)
         ControlCard(state, controller)

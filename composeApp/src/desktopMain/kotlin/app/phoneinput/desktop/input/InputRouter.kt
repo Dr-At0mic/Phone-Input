@@ -10,7 +10,7 @@ import app.phoneinput.protocol.Packet
  * event once (the phone repeats them), and remembers what each phone holds down so it can be
  * released when the phone goes away.
  */
-class InputRouter(private val injector: InputInjector) : AutoCloseable {
+class InputRouter(val injector: InputInjector) : AutoCloseable {
     private class State {
         var lastId: Int? = null
         val buttons = HashSet<Int>()

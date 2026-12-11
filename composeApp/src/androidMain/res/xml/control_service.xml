@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PhoneInput control (Basic mode): taps, swipes, Back/Home/Recents and typing from the computer
+     while this phone's screen is shown there. It reads nothing on its own; it acts only on what
+     the computer sends during a screen-sharing session the user allowed. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagDefault"
+    android:canPerformGestures="true"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/control_service_description"
+    android:notificationTimeout="100" />

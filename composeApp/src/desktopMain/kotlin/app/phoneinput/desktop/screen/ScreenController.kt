@@ -46,6 +46,10 @@ data class ScreenUi(
     val model: String = "",
     val fps: Int = 0,
     val maxSize: Int = ScreenWire.DEFAULT_MAX_SIZE,
+    /** Basic mode: the phone sends its screen itself (no USB / Wireless debugging); taps go through its Accessibility service. */
+    val basic: Boolean = false,
+    /** Basic mode: the encrypted connection's code; the phone's strip shows it too. */
+    val code: String = "",
 )
 
 /**
@@ -90,10 +94,7 @@ class ScreenController(
 
     private fun ask() {
         val ui = _ui.value ?: return
-        if (adbPath() == null || readyDevices().isEmpty()) {
-            _ui.value = ui.copy(phase = ScreenPhase.NeedsSetup)
-            return
-        }
+        // Asked even without adb: the phone may answer in Basic mode.
         val id = Random.nextInt(1, Int.MAX_VALUE)
         requestId = id
         job?.cancel()
@@ -122,6 +123,22 @@ class ScreenController(
             _ui.value = ui.copy(phase = ScreenPhase.Denied)
             return
         }
+        if (a.basic) {
+            Log.i("${ui.phoneName} shares its screen in Basic mode; waiting for it to connect")
+            _ui.value = ui.copy(phase = ScreenPhase.Starting, control = a.control, basic = true, model = a.model)
+            job?.cancel()
+            job = scope.launch {
+                delay(BASIC_CONNECT_MS)
+                if (_ui.value?.phase == ScreenPhase.Starting && session == null) {
+                    fail("${ui.phoneName} didn't start sharing. On the phone, allow PhoneInput to record the screen when Android asks.")
+                }
+            }
+            return
+        }
+        if (adbPath() == null || readyDevices().isEmpty()) {
+            _ui.value = ui.copy(phase = ScreenPhase.NeedsSetup)
+            return
+        }
         val device = pickDevice(a.model)
         if (device == null) {
             fail("Couldn't tell which adb device is ${ui.phoneName} (${a.model}). Unplug other phones, or connect just this one.")
@@ -144,10 +161,35 @@ class ScreenController(
         }
     }
 
+    /**
+     * A phone connected in Basic mode. Either it answered our ask that way, or it started sharing
+     * from its own Screen page; then the window opens for it.
+     */
+    fun openBasic(conn: app.phoneinput.desktop.share.PcShareServer.SourceConnection) {
+        val ui = _ui.value
+        if (ui != null && ui.basic && ui.phase == ScreenPhase.Starting && session == null) {
+            _ui.value = ui.copy(code = conn.channel.code)
+            runSession(PhoneScreenSession(conn))
+            return
+        }
+        if (ui != null) {
+            Log.w("Phone screen: ${conn.hello.name} connected in Basic mode, but another phone screen is open")
+            conn.close()
+            return
+        }
+        val sessionId = server.snapshot.value.devices.firstOrNull { it.name == conn.hello.name }?.sessionId ?: 0
+        stopSession(tellPhone = false)
+        _ui.value = ScreenUi(sessionId, conn.hello.name, ScreenPhase.Starting, basic = true, model = conn.hello.model, code = conn.channel.code)
+        runSession(PhoneScreenSession(conn))
+    }
+
     private fun startSession(serial: String) {
         val adb = adbPath() ?: return fail("adb isn't installed.")
         val ui = _ui.value ?: return
-        val s = PhoneScreenSession(adb, serial, maxSize = ui.maxSize)
+        runSession(PhoneScreenSession(adb, serial, maxSize = ui.maxSize))
+    }
+
+    private fun runSession(s: PhoneScreenSession) {
         session = s
         s.start()
         job?.cancel()
@@ -172,7 +214,7 @@ class ScreenController(
                     }
                 }
                 val now = System.currentTimeMillis()
-                if (now - lastTell >= 1_000) {
+                if (now - lastTell >= 1_000 && cur.sessionId != 0) {
                     lastTell = now
                     if (!tellPhone(on = true)) {
                         Log.i("${cur.phoneName} disconnected; stopping its screen")
@@ -212,7 +254,7 @@ class ScreenController(
     /** Restarts the picture at another size (the longest side, in pixels). */
     fun setMaxSize(maxSize: Int) {
         val ui = _ui.value ?: return
-        if (ui.maxSize == maxSize) return
+        if (ui.maxSize == maxSize || ui.basic) return
         val serial = session?.serial
         _ui.value = ui.copy(maxSize = maxSize)
         if (serial != null) {
@@ -250,5 +292,6 @@ class ScreenController(
 
     private companion object {
         const val ASK_TIMEOUT_MS = 30_000L
+        const val BASIC_CONNECT_MS = 60_000L
     }
 }

@@ -121,6 +121,14 @@ class StreamServer(
     @Volatile
     var onScreenAnswer: (Packet.ScreenAnswer) -> Unit = {}
 
+    /** A phone asks to have its screen opened here (tapped on the phone). */
+    @Volatile
+    var onScreenOffer: (sessionId: Int) -> Unit = {}
+
+    /** A phone sends its own sound to play here. */
+    @Volatile
+    var onPhoneAudio: (sessionId: Int, seq: Int, data: ByteArray) -> Unit = { _, _, _ -> }
+
     /** A phone changed screen sharing (Stop, Pause, Control) on its side. */
     @Volatile
     var onScreenCommand: (Packet.ScreenCommand) -> Unit = {}
@@ -281,6 +289,16 @@ class StreamServer(
                 val s = sessions[packet.sessionId] ?: return
                 s.lastSeenMs = now
                 onScreenAnswer(packet)
+            }
+            is Packet.ScreenOffer -> {
+                val s = sessions[packet.sessionId] ?: return
+                s.lastSeenMs = now
+                onScreenOffer(packet.sessionId)
+            }
+            is Packet.PhoneAudio -> {
+                val s = sessions[packet.sessionId] ?: return
+                s.lastSeenMs = now
+                onPhoneAudio(packet.sessionId, packet.seq, packet.data)
             }
             is Packet.ScreenCommand -> {
                 val s = sessions[packet.sessionId] ?: return

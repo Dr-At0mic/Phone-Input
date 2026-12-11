@@ -8,5 +8,7 @@
     <application>
         <receiver android:name="app.phoneinput.android.update.UpdateInstallReceiver" tools:node="remove" />
         <receiver android:name="app.phoneinput.android.update.UpdatedReceiver" tools:node="remove" />
+        <!-- Basic-mode control uses Accessibility, which Play restricts: GitHub build only. -->
+        <service android:name="app.phoneinput.android.screen.ControlService" tools:node="remove" />
     </application>
 </manifest>

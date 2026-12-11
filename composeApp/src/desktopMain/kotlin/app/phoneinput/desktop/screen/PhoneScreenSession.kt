@@ -1,6 +1,7 @@
 package app.phoneinput.desktop.screen
 
 import app.phoneinput.desktop.Log
+import app.phoneinput.desktop.share.PcShareServer
 import app.phoneinput.protocol.ControlMsg
 import app.phoneinput.protocol.ScreenFrameReader
 import app.phoneinput.protocol.ScreenWire
@@ -42,7 +43,14 @@ class PhoneScreenSession(
     val serial: String,
     private val maxSize: Int = ScreenWire.DEFAULT_MAX_SIZE,
     private val bitrate: Int = ScreenWire.DEFAULT_BITRATE,
+    /** Basic mode: the phone connected to us and sends its screen itself (no adb). */
+    private val source: PcShareServer.SourceConnection? = null,
 ) : AutoCloseable {
+    /** Basic mode: the phone's own app captured the screen; no adb. */
+    constructor(source: PcShareServer.SourceConnection) : this("", "basic", source = source)
+
+    val basic: Boolean get() = source != null
+
     private val _state = MutableStateFlow(ScreenSessionState())
     val state: StateFlow<ScreenSessionState> = _state.asStateFlow()
     val frames = FrameSink()
@@ -76,6 +84,13 @@ class PhoneScreenSession(
     }
 
     private fun run() {
+        if (source != null) {
+            out = source.channel.output
+            _state.update { it.copy(model = source.hello.model) }
+            Log.i("Phone screen (Basic mode) from ${source.hello.name}")
+            receive(source.channel.input)
+            return
+        }
         val apk = adbOut("shell", "pm", "path", ScreenWire.PACKAGE)
             ?.lines()?.firstOrNull { it.startsWith("package:") }?.removePrefix("package:")?.trim()
             ?: throw IOException("PhoneInput isn't installed on this phone (or adb can't see it).")
@@ -111,11 +126,10 @@ class PhoneScreenSession(
         out = s.getOutputStream()
         if (closed) return
         Log.i("Phone screen connected ($serial via tcp:$port)")
-        receive(s)
+        receive(s.getInputStream())
     }
 
-    private fun receive(s: Socket) {
-        val input = s.getInputStream()
+    private fun receive(input: java.io.InputStream) {
         val reader = ScreenFrameReader()
         val buf = ByteArray(256 * 1024)
         var decoder: H264Decoder? = null
@@ -154,6 +168,7 @@ class PhoneScreenSession(
                             }
                         }
                         is ServerMsg.Error -> throw IOException(msg.message)
+                        is ServerMsg.Displays, is ServerMsg.State -> Unit
                         null -> Unit
                     }
                 }
@@ -189,6 +204,11 @@ class PhoneScreenSession(
     }
 
     private fun cleanup() {
+        if (source != null) {
+            source.close()
+            out = null
+            return
+        }
         runCatching { socket?.close() }
         server?.let { p ->
             p.destroy()

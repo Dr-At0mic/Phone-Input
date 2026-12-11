@@ -144,7 +144,8 @@ fun ApplicationScope.PhoneWindow(ui: ScreenUi, state: DesktopState, controller: 
 @Composable
 private fun PhaseChip(ui: ScreenUi) {
     val (text, color) = when (ui.phase) {
-        ScreenPhase.Live -> (if (ui.paused) "Paused on the phone" else if (ui.control) "Live · ${ui.fps} fps" else "View only · ${ui.fps} fps") to
+        ScreenPhase.Live -> ((if (ui.paused) "Paused on the phone" else if (ui.control) "Live · ${ui.fps} fps" else "View only · ${ui.fps} fps") +
+            (if (ui.basic) " · Basic" else "") + (if (ui.code.isNotEmpty()) " · code ${ui.code.chunked(3).joinToString(" ")}" else "")) to
             (if (ui.paused) PmColors.Warn else PmColors.Iris)
         ScreenPhase.Starting -> "Starting…" to PmColors.IrisSoft
         ScreenPhase.Asking -> "Waiting for the phone" to PmColors.Warn
@@ -475,7 +476,8 @@ private fun SetupView(ui: ScreenUi, state: DesktopState, controller: DesktopCont
         Text("Set up phone control", color = PmColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
         Text(
             "To show and control ${ui.phoneName}, turn on USB debugging or Wireless debugging on it once. " +
-                "Nothing new is installed: PhoneInput's own app does the work.",
+                "Nothing new is installed: PhoneInput's own app does the work. Without debugging, the phone " +
+                "can share in Basic mode instead: on the phone, open Screen › Show on computer.",
             color = PmColors.TextMuted,
             fontSize = 13.sp,
         )

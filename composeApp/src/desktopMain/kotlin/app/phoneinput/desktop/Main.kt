@@ -27,6 +27,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import app.phoneinput.desktop.ui.DesktopRoot
 import app.phoneinput.desktop.ui.PhoneWindow
+import app.phoneinput.desktop.ui.SharingBar
 import app.phoneinput.desktop.ui.TitleStatus
 import app.phoneinput.desktop.ui.TitleText
 import app.phoneinput.desktop.ui.WindowChrome
@@ -95,6 +96,9 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
                 state.connected.filter { it.control == app.phoneinput.protocol.InputAccess.Allowed }.forEach { d ->
                     Item("Stop ${d.name} controlling the mouse", onClick = { controller.setControl(d.sessionId, false) })
                 }
+                state.shareSessions.forEach { sh ->
+                    Item("Stop sharing this screen with ${sh.phoneName}", onClick = { controller.stopShare(sh.id) })
+                }
                 Item(if (state.muted) "Unmute" else "Mute", onClick = { controller.setMuted(!state.muted) })
                 Item("Show PhoneInput", onClick = { windowVisible = true })
                 if (state.update !is UpdateState.Disabled) {
@@ -114,6 +118,7 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
     }
 
     state.screen?.let { PhoneWindow(it, state, controller) }
+    SharingBar(state, controller)
 
     Window(
         onCloseRequest = quit,

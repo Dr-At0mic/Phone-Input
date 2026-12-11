@@ -85,6 +85,8 @@ private fun AskSheet(stream: StreamUiState) {
     val computer = computerName(stream, "this computer")
     var control by remember { mutableStateOf(true) }
     var remember by remember { mutableStateOf(false) }
+    val basic = remember { app.phoneinput.android.screen.ScreenModes.useBasic(context) }
+    val controlReady = remember { !basic || app.phoneinput.android.screen.ControlService.enabled(context) }
     Column(
         Modifier.fillMaxWidth().widthIn(max = 520.dp)
             .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
@@ -107,6 +109,17 @@ private fun AskSheet(stream: StreamUiState) {
             checked = control,
             onCheckedChange = { control = it },
         )
+        if (basic) {
+            Text(
+                if (control && !controlReady) {
+                    "Android will ask to record the screen. To let the computer tap and type without USB debugging, turn on PhoneInput control (Screen page)."
+                } else {
+                    "Android will ask to record the screen next."
+                },
+                color = PmColors.TextMuted,
+                fontSize = 12.sp,
+            )
+        }
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(PmRadius.Control))
                 .toggleable(value = remember, role = Role.Checkbox, onValueChange = { remember = it })
@@ -126,7 +139,7 @@ private fun AskSheet(stream: StreamUiState) {
                 "Allow",
                 onClick = {
                     if (remember) stream.host?.let { AppSettings.get(context).setScreenTrusted(it.name, true) }
-                    ScreenChannel.answer(allow = true, control = control)
+                    ScreenChannel.answer(allow = true, control = control, basic = basic)
                 },
                 modifier = Modifier.weight(1f),
                 height = 48.dp,
@@ -161,7 +174,8 @@ private fun SharedStrip(stream: StreamUiState) {
                 maxLines = 1,
             )
             Text(
-                if (stream.screenControl) "It can use this phone" else "View only",
+                (if (stream.screenControl) "It can use this phone" else "View only") +
+                    (stream.screenCode?.let { " · code ${it.chunked(3).joinToString(" ")}" } ?: ""),
                 color = PmColors.TextMuted,
                 fontSize = 12.sp,
                 maxLines = 1,

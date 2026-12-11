@@ -130,6 +130,9 @@ class AppSettings private constructor(context: Context) {
     /** Level (dBFS, after noise suppression) that counts as talking; set by measuring the room. */
     val speechThresholdDb = FloatPref("speechThresholdDb", SpeechThreshold.DEFAULT_DB, SpeechThreshold.MIN_DB..SpeechThreshold.MAX_DB)
 
+    /** Screen sharing: use Basic mode even when USB / Wireless debugging is on. */
+    val preferBasicScreen = BoolPref("preferBasicScreen", false)
+
     /** Computers (by name) allowed to show this phone's screen without asking each time. */
     fun screenTrusted(computer: String): Boolean = computer in (prefs.getStringSet(KEY_SCREEN_TRUSTED, null) ?: emptySet())
 

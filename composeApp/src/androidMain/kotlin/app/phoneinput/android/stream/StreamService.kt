@@ -42,6 +42,12 @@ class StreamService : Service() {
     /** Keeps Wi-Fi out of power save while connected; power save adds tens of ms to every packet. */
     private var wifiLock: WifiManager.WifiLock? = null
     private var screenWatch: Job? = null
+    private var currentHost: Host? = null
+
+    /** Screen recording consent (Basic screen sharing, phone sound); null when neither runs. */
+    private var projection: android.media.projection.MediaProjection? = null
+    private var basicSource: app.phoneinput.android.screen.BasicSource? = null
+    private var phoneSound: AutoCloseable? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -53,6 +59,7 @@ class StreamService : Service() {
                     stopSelf()
                     return START_NOT_STICKY
                 }
+                currentHost = host
                 startInForeground(host)
                 acquireWifiLock()
                 engine?.stop()
@@ -66,12 +73,28 @@ class StreamService : Service() {
                 ).also { it.start() }
                 screenWatch?.cancel()
                 screenWatch = MainScope().launch {
-                    StreamController.state.map { it.screenShared to it.screenControl }.distinctUntilChanged()
-                        .collect { (shared, _) -> showScreenShared(host, shared) }
+                    launch {
+                        StreamController.state.map { it.screenShared to it.screenControl }.distinctUntilChanged()
+                            .collect { (shared, _) -> showScreenShared(host, shared) }
+                    }
+                    // Stop what the projection feeds when the user (or the computer) ends it.
+                    launch {
+                        var wasShared = false
+                        StreamController.state.map { it.screenShared }.distinctUntilChanged().collect { shared ->
+                            if (wasShared && !shared) stopBasic()
+                            wasShared = shared
+                        }
+                    }
+                    launch {
+                        StreamController.state.map { it.phoneSound }.distinctUntilChanged().collect { on ->
+                            if (on) startSound() else stopSound()
+                        }
+                    }
                 }
             }
             ACTION_STOP -> shutdown(error = null)
             ACTION_SCREEN_STOP -> ScreenChannel.stop()
+            ACTION_PROJECTION -> onProjection(intent)
             ACTION_UNMUTE -> {
                 StreamController.setMuted(false)
                 getSystemService(NotificationManager::class.java).cancel(REMINDER_ID)
@@ -195,7 +218,101 @@ class StreamService : Service() {
         )
     }
 
+    /** Android's screen recording consent came back (see [projectionIntent]). */
+    private fun onProjection(intent: Intent) {
+        val host = currentHost ?: return
+        val code = intent.getIntExtra("code", 0)
+        @Suppress("DEPRECATION")
+        val data: Intent = intent.getParcelableExtra("data") ?: return
+        val purpose = ProjectionPurpose.entries.firstOrNull { it.name == intent.getStringExtra("purpose") } ?: return
+        // Android 14+: the foreground service must have the media projection type before the projection is made.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ServiceCompat.startForeground(
+                this, NOTIFICATION_ID, buildNotification(host),
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION,
+            )
+        }
+        val mgr = getSystemService(android.media.projection.MediaProjectionManager::class.java)
+        val p = runCatching { mgr.getMediaProjection(code, data) }.getOrNull()
+        if (p == null) {
+            android.util.Log.w("PhoneInput", "Screen recording consent didn't give a projection")
+            return
+        }
+        projection?.stop()
+        projection = p
+        p.registerCallback(object : android.media.projection.MediaProjection.Callback() {
+            override fun onStop() {
+                main.post {
+                    if (projection === p) {
+                        projection = null
+                        stopBasic()
+                        stopSound()
+                        if (StreamController.state.value.phoneSound) StreamController.update { it.copy(phoneSound = false) }
+                    }
+                }
+            }
+        }, main)
+        when (purpose) {
+            ProjectionPurpose.Screen -> startBasic(host, p)
+            ProjectionPurpose.Sound -> startSound()
+        }
+        // One consent covers both: start the sound too if it's wanted.
+        if (purpose == ProjectionPurpose.Screen && StreamController.state.value.phoneSound) startSound()
+    }
+
+    private fun startBasic(host: Host, p: android.media.projection.MediaProjection) {
+        basicSource?.close()
+        StreamController.update { it.copy(basicSharing = true) }
+        basicSource = app.phoneinput.android.screen.BasicSource(this, host, p, deviceName()) { error ->
+            main.post {
+                basicSource = null
+                StreamController.update { it.copy(basicSharing = false, screenCode = null, screenMessage = error ?: it.screenMessage) }
+                releaseProjectionIfIdle()
+            }
+        }.also { it.start() }
+    }
+
+    private fun stopBasic() {
+        basicSource?.close()
+        basicSource = null
+        StreamController.update { it.copy(basicSharing = false, screenCode = null) }
+        releaseProjectionIfIdle()
+    }
+
+    private fun startSound() {
+        if (phoneSound != null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        val p = projection ?: run {
+            // No consent yet: the app asks for it, then comes back here.
+            StreamController.update { it.copy(projectionAsk = ProjectionPurpose.Sound) }
+            return
+        }
+        phoneSound = runCatching { PhoneSound(p).also { it.start() } }
+            .onFailure { android.util.Log.w("PhoneInput", "Phone sound failed", it) }
+            .getOrNull()
+    }
+
+    private fun stopSound() {
+        phoneSound?.close()
+        phoneSound = null
+        releaseProjectionIfIdle()
+    }
+
+    /** Ends the recording (and its status bar indicator) once nothing uses it. */
+    private fun releaseProjectionIfIdle() {
+        if (basicSource != null || phoneSound != null) return
+        val p = projection ?: return
+        projection = null
+        p.stop()
+        currentHost?.let { startInForeground(it) }
+    }
+
     private fun shutdown(error: String?) {
+        basicSource?.close()
+        basicSource = null
+        phoneSound?.close()
+        phoneSound = null
+        projection?.stop()
+        projection = null
         getSystemService(NotificationManager::class.java).cancel(REMINDER_ID)
         getSystemService(NotificationManager::class.java).cancel(SCREEN_SHARED_ID)
         getSystemService(NotificationManager::class.java).cancel(SCREEN_ASK_ID)
@@ -255,6 +372,7 @@ class StreamService : Service() {
         private const val ACTION_STOP = "app.phoneinput.STOP"
         private const val ACTION_UNMUTE = "app.phoneinput.UNMUTE"
         private const val ACTION_SCREEN_STOP = "app.phoneinput.SCREEN_STOP"
+        private const val ACTION_PROJECTION = "app.phoneinput.PROJECTION"
         private const val SCREEN_CHANNEL_ID = "screenAsk"
         private const val SCREEN_SHARED_CHANNEL_ID = "screenShared"
         private const val SCREEN_ASK_ID = 3
@@ -272,6 +390,14 @@ class StreamService : Service() {
                 .putExtra("port", host.port)
                 .putExtra("os", host.os.code)
                 .putExtra("transport", host.transport.name)
+
+        /** Hands Android's screen recording consent to the running service. */
+        fun projectionIntent(context: Context, resultCode: Int, data: Intent, purpose: ProjectionPurpose): Intent =
+            Intent(context, StreamService::class.java)
+                .setAction(ACTION_PROJECTION)
+                .putExtra("code", resultCode)
+                .putExtra("data", data)
+                .putExtra("purpose", purpose.name)
 
         fun stopIntent(context: Context): Intent =
             Intent(context, StreamService::class.java).setAction(ACTION_STOP)

@@ -20,6 +20,10 @@ import app.phoneinput.desktop.net.BluetoothStatus
 import app.phoneinput.desktop.net.SpeakerStreamer
 import app.phoneinput.desktop.net.UsbStatus
 import app.phoneinput.desktop.screen.ScreenController
+import app.phoneinput.desktop.share.DisplayChoice
+import app.phoneinput.desktop.share.PcShareServer
+import app.phoneinput.desktop.share.ShareRequest
+import app.phoneinput.desktop.share.ShareSession
 import app.phoneinput.desktop.screen.ScreenUi
 import app.phoneinput.protocol.ControlMsg
 import app.phoneinput.desktop.win.Autostart
@@ -86,6 +90,10 @@ data class DesktopState(
     /** Wireless-debugging pairing in progress, or its last error. */
     val pairing: Boolean = false,
     val pairingError: String? = null,
+    /** Phones asking to see this computer's screen, and phones that see it. */
+    val shareRequests: List<ShareRequest> = emptyList(),
+    val shareSessions: List<ShareSession> = emptyList(),
+    val displays: List<DisplayChoice> = emptyList(),
 ) {
     /** Phones waiting for the user to allow mouse and keyboard control. */
     val controlRequests: List<StreamServer.Device> get() = devices.filter { it.connected && it.control == InputAccess.Pending }
@@ -156,6 +164,16 @@ class DesktopController : AutoCloseable {
     }
     /** Phone screens on this computer (over adb). */
     val screen = ScreenController(server, scope, usb = { _state.value.usb }, adbPath = { adb.adbPath })
+
+    /** The phone's own sound on this computer's speakers. */
+    private val phoneSound = app.phoneinput.desktop.audio.PhoneSoundPlayer()
+
+    /** This computer's screen on phones (and Basic-mode phones sending theirs). */
+    private val share = PcShareServer(
+        typeText = { text -> inputRouter?.injector?.text(text) },
+        tapKey = { code, mods -> inputRouter?.injector?.tap(code, mods) },
+        onSource = { conn -> screen.openBasic(conn) },
+    )
     private val bluetooth = BluetoothBridge(server, HostInfo.os, "PhoneInput on $hostName") { status -> _state.update { it.copy(bluetooth = status) } }
 
     /**
@@ -165,6 +183,12 @@ class DesktopController : AutoCloseable {
     fun bindPorts(): Boolean = try {
         server.bind()
         discovery.bind()
+        try {
+            share.bind()
+        } catch (e: BindException) {
+            // Screen sharing only; everything else still works.
+            Log.e("Screen sharing port ${app.phoneinput.protocol.ScreenWire.SCREEN_PORT} is in use", e)
+        }
         true
     } catch (e: BindException) {
         Log.e("Ports ${PhoneInputProtocol.AUDIO_PORT}/${PhoneInputProtocol.DISCOVERY_PORT}/${PhoneInputProtocol.USB_PORT} are in use", e)
@@ -178,6 +202,7 @@ class DesktopController : AutoCloseable {
         server.start()
         discovery.start()
         adb.start()
+        share.start()
         bluetooth.start()
 
         scope.launch { updater.state.collect { u -> _state.update { it.copy(update = u) } } }
@@ -193,6 +218,12 @@ class DesktopController : AutoCloseable {
             server.snapshot.collect { snap -> _state.update { it.copy(devices = snap.devices) } }
         }
         scope.launch { screen.ui.collect { ui -> _state.update { it.copy(screen = ui) } } }
+        server.onScreenOffer = { id -> scope.launch { openScreen(id) } }
+        server.onPhoneAudio = { _, seq, data -> phoneSound.onPacket(seq, data) }
+        scope.launch {
+            share.requests.collect { r -> _state.update { it.copy(shareRequests = r, displays = if (r.isNotEmpty()) share.displays else it.displays) } }
+        }
+        scope.launch { share.sessions.collect { s -> _state.update { it.copy(shareSessions = s) } } }
 
         scope.launch {
             while (isActive) {
@@ -362,6 +393,14 @@ class DesktopController : AutoCloseable {
 
     fun closeScreen() = screen.close()
 
+    fun answerShare(id: Int, allow: Boolean, control: Boolean, display: Int) = share.answer(id, allow, control, display)
+
+    fun stopShare(id: Int) = share.stop(id)
+
+    fun setShareControl(id: Int, on: Boolean) = share.setControl(id, on)
+
+    fun setSharePaused(id: Int, paused: Boolean) = share.setPaused(id, paused)
+
     fun retryScreen() = screen.retry()
 
     fun setScreenControl(on: Boolean) = screen.setControl(on)
@@ -400,6 +439,8 @@ class DesktopController : AutoCloseable {
     override fun close() {
         Log.i("PhoneInput closing")
         screen.close()
+        share.close()
+        phoneSound.close()
         pump?.close()
         adb.close()
         bluetooth.close()

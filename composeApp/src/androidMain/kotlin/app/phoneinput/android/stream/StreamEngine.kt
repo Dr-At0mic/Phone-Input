@@ -55,9 +55,11 @@ class StreamEngine(
         val st = StreamController.state.value
         if (st.screenAsk?.requestId == p.requestId || lastScreenRequest == p.requestId) return
         lastScreenRequest = p.requestId
-        if (settings.screenTrusted(host.name)) {
-            Log.i(TAG, "Screen sharing: allowed without asking (${host.name} is trusted)")
-            ScreenChannel.autoAllow(p.requestId, p.control)
+        val offered = SystemClock.elapsedRealtime() - ScreenChannel.offeredAtMs < 30_000
+        if (offered || settings.screenTrusted(host.name)) {
+            val basic = app.phoneinput.android.screen.ScreenModes.useBasic(context)
+            Log.i(TAG, "Screen sharing: allowed without asking (${if (offered) "offered here" else "${host.name} is trusted"}${if (basic) ", Basic mode" else ""})")
+            ScreenChannel.autoAllow(p.requestId, p.control, basic)
             return
         }
         Log.i(TAG, "Screen sharing: ${host.name} asks to show this phone's screen")

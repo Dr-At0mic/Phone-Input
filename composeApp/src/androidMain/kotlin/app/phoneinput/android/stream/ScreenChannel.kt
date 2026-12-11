@@ -33,22 +33,50 @@ object ScreenChannel {
         sender.execute { runCatching { l.send(packet(id)) } }
     }
 
-    /** The user's answer to [StreamUiState.screenAsk]. */
-    fun answer(allow: Boolean, control: Boolean) {
+    /**
+     * The user's answer to [StreamUiState.screenAsk]. [basic]: send the screen from this app
+     * (no USB debugging); the app then asks Android for screen recording consent.
+     */
+    fun answer(allow: Boolean, control: Boolean, basic: Boolean = false) {
         val ask = StreamController.state.value.screenAsk ?: return
-        StreamController.update { it.copy(screenAsk = null) }
+        StreamController.update {
+            it.copy(screenAsk = null, screenControl = control, projectionAsk = if (allow && basic) ProjectionPurpose.Screen else it.projectionAsk)
+        }
         // Twice over Wi-Fi in case one is lost; the computer takes the first.
         repeat(if (link is UdpLink) 2 else 1) {
-            send { Packet.ScreenAnswer(it, ask.requestId, allow, control, android.os.Build.MODEL) }
+            send { Packet.ScreenAnswer(it, ask.requestId, allow, control, android.os.Build.MODEL, basic = allow && basic) }
         }
     }
 
-    /** Answers a request without asking ("Don't ask again" was chosen for this computer). */
-    internal fun autoAllow(requestId: Int, control: Boolean) {
-        send { Packet.ScreenAnswer(it, requestId, true, control, android.os.Build.MODEL) }
+    /** Answers a request without asking ("Don't ask again", or the user just offered the screen here). */
+    internal fun autoAllow(requestId: Int, control: Boolean, basic: Boolean) {
+        if (basic) StreamController.update { it.copy(projectionAsk = ProjectionPurpose.Screen, screenControl = control) }
+        send { Packet.ScreenAnswer(it, requestId, true, control, android.os.Build.MODEL, basic = basic) }
+    }
+
+    /** When the user last tapped "Show on the computer" here (elapsedRealtime); its ask is answered without asking. */
+    @Volatile var offeredAtMs = 0L
+        private set
+
+    /** Asks the computer to open this phone's screen (from the Screen page). */
+    fun offer() {
+        offeredAtMs = android.os.SystemClock.elapsedRealtime()
+        send { Packet.ScreenOffer(it) }
+    }
+
+    /** Sends on the calling thread (audio); dropped without a link. */
+    internal fun sendNow(packet: (Int) -> Packet) {
+        val l = link ?: return
+        runCatching { l.send(packet(sessionId)) }
     }
 
     fun stop() = command(stop = true)
+
+    /** The user declined Android's screen recording prompt after allowing Basic sharing: tell the computer. */
+    fun cancelBasic() {
+        StreamController.update { it.copy(screenShared = false, basicSharing = false) }
+        send { Packet.ScreenCommand(it, stop = true, control = false, paused = false) }
+    }
 
     fun setPaused(paused: Boolean) = command(paused = paused)
 

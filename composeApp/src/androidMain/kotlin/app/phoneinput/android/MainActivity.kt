@@ -50,6 +50,8 @@ import app.phoneinput.android.ui.MicScreen
 import app.phoneinput.android.ui.MouseScreen
 import app.phoneinput.android.ui.OverviewScreen
 import app.phoneinput.android.ui.SettingsScreen
+import app.phoneinput.android.ui.ScreenHub
+import app.phoneinput.android.ui.PcViewerScreen
 import app.phoneinput.android.ui.StreamFeel
 import app.phoneinput.android.ui.Buzzer
 import app.phoneinput.android.ui.pmHapticSink
@@ -125,6 +127,8 @@ private enum class Screen(val dest: Dest?) {
     Mic(Dest.Mic),
     Mouse(Dest.Mouse),
     Keyboard(Dest.Keyboard),
+    ScreenHub(Dest.Screen),
+    PcScreen(null),
     Settings(null),
     Welcome(null),
     Guide(null),
@@ -137,6 +141,7 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
     val context = LocalContext.current
     val stream by StreamController.state.collectAsState()
     StreamFeel(stream, LocalPmHaptics.current != null)
+    ProjectionConsent(stream)
     var screen by rememberSaveable { mutableStateOf(
             when {
                 StreamController.isStreaming -> Screen.Overview
@@ -266,6 +271,20 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
             Screen.Settings -> SettingsScreen(settings = settings, onBack = { screen = settingsReturn }, onGuide = ::openGuide)
             Screen.Welcome -> WelcomeScreen(onDone = ::finishWelcome, onGuide = ::openGuide)
             Screen.Guide -> GuideScreen(onBack = { screen = guideReturn })
+            Screen.PcScreen -> {
+                val host = stream.host
+                if (host == null) {
+                    screen = Screen.Connect
+                } else {
+                    PcViewerScreen(
+                        host = host,
+                        deviceName = android.provider.Settings.Global.getString(context.contentResolver, android.provider.Settings.Global.DEVICE_NAME) ?: android.os.Build.MODEL,
+                        stream = stream,
+                        onSpeaker = StreamController::setSpeaker,
+                        onClose = { screen = Screen.ScreenHub },
+                    )
+                }
+            }
             else -> {
                 val dest = screen.dest ?: Dest.Overview
                 ConnectedShell(
@@ -281,6 +300,7 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
                         Dest.Mic -> MicScreen(stream, settings)
                         Dest.Mouse -> MouseScreen(stream, settings, wide, onKeyboard = { open(Dest.Keyboard) })
                         Dest.Keyboard -> KeyboardScreen(stream, settings, wide, onBack = if (wide) null else ({ screen = keyboardReturn }))
+                        Dest.Screen -> ScreenHub(stream, settings, onOpenPcScreen = { screen = Screen.PcScreen })
                     }
                 }
             }
@@ -298,3 +318,40 @@ private fun startSession(context: android.content.Context, settings: AppSettings
         speaker = restore && settings.speakerOn.value,
     )
 }
+
+/**
+ * Asks Android for screen recording consent when Basic screen sharing or "Phone sound on the
+ * computer" needs it, and hands the answer to the running service.
+ */
+@Composable
+private fun ProjectionConsent(stream: app.phoneinput.android.stream.StreamUiState) {
+    val context = LocalContext.current
+    val purpose = stream.projectionAsk
+    val launcher = rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
+        val p = pendingProjection
+        pendingProjection = null
+        val data = result.data
+        if (p == null) return@rememberLauncherForActivityResult
+        if (result.resultCode == android.app.Activity.RESULT_OK && data != null) {
+            context.startService(app.phoneinput.android.stream.StreamService.projectionIntent(context, result.resultCode, data, p))
+        } else when (p) {
+            app.phoneinput.android.stream.ProjectionPurpose.Screen -> app.phoneinput.android.stream.ScreenChannel.cancelBasic()
+            app.phoneinput.android.stream.ProjectionPurpose.Sound -> StreamController.update { it.copy(phoneSound = false) }
+        }
+    }
+    androidx.compose.runtime.LaunchedEffect(purpose) {
+        if (purpose == null) return@LaunchedEffect
+        StreamController.update { it.copy(projectionAsk = null) }
+        pendingProjection = purpose
+        val mgr = context.getSystemService(android.media.projection.MediaProjectionManager::class.java)
+        // Android 14+: ask for the whole screen; "A single app" would share only PhoneInput itself.
+        val intent = if (android.os.Build.VERSION.SDK_INT >= 34) {
+            mgr.createScreenCaptureIntent(android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay())
+        } else {
+            mgr.createScreenCaptureIntent()
+        }
+        runCatching { launcher.launch(intent) }.onFailure { pendingProjection = null }
+    }
+}
+
+private var pendingProjection: app.phoneinput.android.stream.ProjectionPurpose? = null

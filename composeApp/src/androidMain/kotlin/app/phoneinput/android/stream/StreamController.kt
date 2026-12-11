@@ -62,7 +62,18 @@ data class StreamUiState(
     val screenPaused: Boolean = false,
     /** Why sharing stopped, if the computer said. */
     val screenMessage: String? = null,
+    /** Basic mode: the encrypted connection's code (the computer's phone window shows it too). */
+    val screenCode: String? = null,
+    /** This phone sends its screen itself (Basic mode). */
+    val basicSharing: Boolean = false,
+    /** Screen recording consent is needed for this; the app asks Android, then clears it. */
+    val projectionAsk: ProjectionPurpose? = null,
+    /** The user wants the phone's sound on the computer; [phoneSoundOn] once it's captured. */
+    val phoneSound: Boolean = false,
+    val phoneSoundOn: Boolean = false,
 )
+
+enum class ProjectionPurpose { Screen, Sound }
 
 data class ScreenAsk(val requestId: Int, val control: Boolean)
 

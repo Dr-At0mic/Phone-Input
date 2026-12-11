@@ -154,13 +154,27 @@ sealed class Packet {
     data class ScreenAsk(val sessionId: Int, val requestId: Int, val control: Boolean) : Packet()
 
     /** Phone → desktop: the user's answer. [model] (Build.MODEL) picks the phone among adb devices. */
-    data class ScreenAnswer(val sessionId: Int, val requestId: Int, val allow: Boolean, val control: Boolean, val model: String) : Packet()
+    data class ScreenAnswer(
+        val sessionId: Int,
+        val requestId: Int,
+        val allow: Boolean,
+        val control: Boolean,
+        val model: String,
+        /** Basic mode: the phone sends its own screen to [ScreenWire.SCREEN_PORT] (no adb). */
+        val basic: Boolean = false,
+    ) : Packet()
 
     /** Desktop → phone: whether the screen is being shown, sent on change and every second while on. */
     data class ScreenState(val sessionId: Int, val on: Boolean, val control: Boolean, val paused: Boolean, val message: String) : Packet()
 
     /** Phone → desktop: the user changed sharing on the phone (Stop, Pause, Control switch). */
     data class ScreenCommand(val sessionId: Int, val stop: Boolean, val control: Boolean, val paused: Boolean) : Packet()
+
+    /** Phone → computer: open this phone's screen now (the user tapped it on the phone, so it won't ask again). */
+    data class ScreenOffer(val sessionId: Int) : Packet()
+
+    /** Phone → computer: the phone's own sound (Opus, like [SpeakerAudio]) to play on the computer. */
+    class PhoneAudio(val sessionId: Int, val seq: Int, val data: ByteArray) : Packet()
 }
 
 object PacketCodec {
@@ -187,6 +201,8 @@ object PacketCodec {
     private const val TYPE_SCREEN_ANSWER = 18
     private const val TYPE_SCREEN_STATE = 19
     private const val TYPE_SCREEN_COMMAND = 20
+    private const val TYPE_SCREEN_OFFER = 21
+    private const val TYPE_PHONE_AUDIO = 22
 
     private const val EV_BUTTON = 1
     private const val EV_KEY = 2
@@ -307,7 +323,7 @@ object PacketCodec {
                 w.u8(TYPE_SCREEN_ANSWER)
                 w.i32(packet.sessionId)
                 w.i32(packet.requestId)
-                w.u8((if (packet.allow) 1 else 0) or (if (packet.control) 2 else 0))
+                w.u8((if (packet.allow) 1 else 0) or (if (packet.control) 2 else 0) or (if (packet.basic) 4 else 0))
                 w.str(packet.model)
             }
             is Packet.ScreenState -> {
@@ -320,6 +336,16 @@ object PacketCodec {
                 w.u8(TYPE_SCREEN_COMMAND)
                 w.i32(packet.sessionId)
                 w.u8((if (packet.stop) 1 else 0) or (if (packet.control) 2 else 0) or (if (packet.paused) 4 else 0))
+            }
+            is Packet.ScreenOffer -> {
+                w.u8(TYPE_SCREEN_OFFER)
+                w.i32(packet.sessionId)
+            }
+            is Packet.PhoneAudio -> {
+                w.u8(TYPE_PHONE_AUDIO)
+                w.i32(packet.sessionId)
+                w.i32(packet.seq)
+                w.bytes(packet.data)
             }
         }
         return w.toByteArray()
@@ -340,6 +366,8 @@ object PacketCodec {
                 TYPE_OPUS_AUDIO -> Packet.OpusAudio(r.i32(), r.i32(), r.rest())
                 TYPE_SPEAKER_REQUEST -> Packet.SpeakerRequest(r.i32(), r.u8() == 1)
                 TYPE_SPEAKER_AUDIO -> Packet.SpeakerAudio(r.i32(), r.i32(), r.rest())
+                TYPE_SCREEN_OFFER -> Packet.ScreenOffer(r.i32())
+                TYPE_PHONE_AUDIO -> Packet.PhoneAudio(r.i32(), r.i32(), r.rest())
                 TYPE_SPEAKER_STATE -> Packet.SpeakerState(r.i32(), r.u8() == 1, r.str())
                 TYPE_PING -> Packet.Ping(r.i32(), r.i64())
                 TYPE_PONG -> Packet.Pong(r.i32(), r.i64())
@@ -361,7 +389,7 @@ object PacketCodec {
                     val id = r.i32()
                     val req = r.i32()
                     val f = r.u8()
-                    Packet.ScreenAnswer(id, req, f and 1 != 0, f and 2 != 0, r.str())
+                    Packet.ScreenAnswer(id, req, f and 1 != 0, f and 2 != 0, r.str(), basic = f and 4 != 0)
                 }
                 TYPE_SCREEN_STATE -> {
                     val id = r.i32()
@@ -434,6 +462,7 @@ object PacketCodec {
         is Packet.Audio -> 12 + packet.samples.size * 2
         is Packet.OpusAudio -> 12 + packet.data.size
         is Packet.SpeakerAudio -> 12 + packet.data.size
+        is Packet.PhoneAudio -> 12 + packet.data.size
         else -> 0
     }
 }

@@ -15,12 +15,18 @@ class ScreenProtocolTest {
             Packet.ScreenAsk(-1, 0, false),
             Packet.ScreenAnswer(7, 42, allow = true, control = false, model = "Pixel 8"),
             Packet.ScreenAnswer(7, 43, allow = false, control = true, model = ""),
+            Packet.ScreenAnswer(7, 44, allow = true, control = true, model = "Pixel 8", basic = true),
             Packet.ScreenState(7, on = true, control = true, paused = false, message = ""),
             Packet.ScreenState(7, on = false, control = false, paused = true, message = "USB debugging is off"),
             Packet.ScreenCommand(7, stop = true, control = false, paused = false),
             Packet.ScreenCommand(7, stop = false, control = true, paused = true),
+            Packet.ScreenOffer(7),
         )
         packets.forEach { assertEquals(it, PacketCodec.decode(PacketCodec.encode(it))) }
+        val audio = PacketCodec.decode(PacketCodec.encode(Packet.PhoneAudio(7, 99, byteArrayOf(1, 2, 3)))) as Packet.PhoneAudio
+        assertEquals(7, audio.sessionId)
+        assertEquals(99, audio.seq)
+        assertEquals(listOf<Byte>(1, 2, 3), audio.data.toList())
     }
 
     private fun decodeAll(bytes: ByteArray, server: Boolean): List<Any?> =
@@ -76,5 +82,32 @@ class ScreenProtocolTest {
     fun oversizedMessageIsRejected() {
         val bad = byteArrayOf(ScreenWire.T_FRAME.toByte(), 0x7F, 0, 0, 0)
         assertFailsWith<IllegalArgumentException> { ScreenFrameReader().feed(bad) }
+    }
+
+    @Test
+    fun pcScreenMessagesRoundTrip() {
+        val server = listOf(
+            ServerMsg.Displays(listOf(ServerMsg.Display(1920, 1080, "Display 1"), ServerMsg.Display(2560, 1440, "Dell U27")), 1),
+            ServerMsg.State(control = true, paused = false),
+            ServerMsg.State(control = false, paused = true),
+        )
+        for (m in server) {
+            val f = m.encode()
+            val (type, payload) = ScreenFrameReader().feed(f, 0, f.size).single()
+            assertEquals(m, ServerMsg.decode(type, payload))
+        }
+        val control = listOf(
+            ControlMsg.SelectDisplay(1),
+            ControlMsg.Tap(0x28, 3),
+            ControlMsg.Click(10, 20, 1280, 720, 2),
+            ControlMsg.ViewHello(1, "Pixel 8", control = true),
+            ControlMsg.SourceHello(1, "Pixel 8", "Pixel 8 Pro"),
+            ControlMsg.Touch(ScreenWire.TOUCH_HOVER, 5, 6, 100, 200),
+        )
+        for (m in control) {
+            val f = m.encode()
+            val (type, payload) = ScreenFrameReader().feed(f, 0, f.size).single()
+            assertEquals(m, ControlMsg.decode(type, payload))
+        }
     }
 }

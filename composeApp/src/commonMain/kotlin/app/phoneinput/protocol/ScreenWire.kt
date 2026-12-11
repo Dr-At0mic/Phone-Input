@@ -30,6 +30,13 @@ object ScreenWire {
     const val T_FRAME = 3
     const val T_ERROR = 4
 
+    /** Computer → phone (PC screen on the phone): the computer's displays, and whether control is on. */
+    const val T_DISPLAYS = 5
+    const val T_STATE = 6
+
+    /** TCP port of the computer's screen service (PC screen on the phone; Basic mode). Encrypted. */
+    const val SCREEN_PORT = 5826
+
     // Desktop → server
     const val T_TOUCH = 20
     const val T_SCROLL = 21
@@ -39,10 +46,22 @@ object ScreenWire {
     const val T_KEY_FRAME = 25
     const val T_PAUSE = 26
 
+    /** Phone → computer (PC screen on the phone). */
+    const val T_SELECT_DISPLAY = 27
+    const val T_TAP = 28
+    const val T_CLICK = 29
+    const val T_VIEW_HELLO = 30
+
+    /** Phone → computer: Basic mode, the phone sends its own screen (no adb). */
+    const val T_SOURCE_HELLO = 31
+
     const val TOUCH_DOWN = 0
     const val TOUCH_UP = 1
     const val TOUCH_MOVE = 2
     const val TOUCH_CANCEL = 3
+
+    /** Pointer moves without a press (touchpad mode on the PC screen). */
+    const val TOUCH_HOVER = 4
 
     fun frame(type: Int, payload: ByteArray): ByteArray {
         val out = ByteArray(5 + payload.size)
@@ -76,11 +95,24 @@ sealed class ServerMsg {
 
     data class Error(val message: String) : ServerMsg()
 
+    data class Display(val width: Int, val height: Int, val name: String)
+
+    /** The computer's displays and which one is shown. */
+    data class Displays(val displays: List<Display>, val current: Int) : ServerMsg()
+
+    /** The computer lets the phone control it (false: view only); paused freezes the picture. */
+    data class State(val control: Boolean, val paused: Boolean) : ServerMsg()
+
     fun encode(): ByteArray = when (this) {
         is Hello -> ScreenWire.frame(ScreenWire.T_HELLO, Bytes().u8(version).u16(sdk).str(model).done())
         is VideoSize -> ScreenWire.frame(ScreenWire.T_VIDEO_SIZE, Bytes().u16(width).u16(height).u16(screenWidth).u16(screenHeight).done())
         is Frame -> ScreenWire.frame(ScreenWire.T_FRAME, Bytes(data.size + 9).u8(flags).i64(ptsUs).raw(data).done())
         is Error -> ScreenWire.frame(ScreenWire.T_ERROR, Bytes().str(message).done())
+        is Displays -> ScreenWire.frame(
+            ScreenWire.T_DISPLAYS,
+            Bytes().u8(current).u8(displays.size).apply { displays.forEach { u16(it.width).u16(it.height).str(it.name) } }.done(),
+        )
+        is State -> ScreenWire.frame(ScreenWire.T_STATE, Bytes().u8((if (control) 1 else 0) or (if (paused) 2 else 0)).done())
     }
 
     companion object {
@@ -95,6 +127,11 @@ sealed class ServerMsg {
                 ScreenWire.T_VIDEO_SIZE -> VideoSize(r.u16(), r.u16(), r.u16(), r.u16())
                 ScreenWire.T_FRAME -> Frame(r.u8(), r.i64(), r.rest())
                 ScreenWire.T_ERROR -> Error(r.str())
+                ScreenWire.T_DISPLAYS -> {
+                    val current = r.u8()
+                    Displays(List(r.u8()) { Display(r.u16(), r.u16(), r.str()) }, current)
+                }
+                ScreenWire.T_STATE -> r.u8().let { State(it and 1 != 0, it and 2 != 0) }
                 else -> null
             }
         }
@@ -120,6 +157,21 @@ sealed class ControlMsg {
     /** Paused: the phone stops sending pictures (the desktop keeps the last one). */
     data class Pause(val paused: Boolean) : ControlMsg()
 
+    /** PC screen on the phone: show display [index]. */
+    data class SelectDisplay(val index: Int) : ControlMsg()
+
+    /** PC screen on the phone: press [code] (a [Keys] code) with [mods] ([Mods]) held. */
+    data class Tap(val code: Int, val mods: Int) : ControlMsg()
+
+    /** PC screen on the phone: a click with [button] ([MouseButton]) at a picture position. */
+    data class Click(val x: Int, val y: Int, val width: Int, val height: Int, val button: Int) : ControlMsg()
+
+    /** First message from a phone that wants to see the computer's screen. */
+    data class ViewHello(val version: Int, val name: String, val control: Boolean) : ControlMsg()
+
+    /** First message from a phone that shows its own screen (Basic mode); then it sends [ServerMsg]s. */
+    data class SourceHello(val version: Int, val name: String, val model: String) : ControlMsg()
+
     fun encode(): ByteArray = when (this) {
         is Touch -> ScreenWire.frame(ScreenWire.T_TOUCH, Bytes().u8(action).u16(x).u16(y).u16(width).u16(height).done())
         is Scroll -> ScreenWire.frame(ScreenWire.T_SCROLL, Bytes().u16(x).u16(y).u16(width).u16(height).i32(h.toRawBits()).i32(v.toRawBits()).done())
@@ -128,6 +180,11 @@ sealed class ControlMsg {
         is Button -> ScreenWire.frame(ScreenWire.T_BUTTON, Bytes().u8(button.code).done())
         KeyFrame -> ScreenWire.frame(ScreenWire.T_KEY_FRAME, ByteArray(0))
         is Pause -> ScreenWire.frame(ScreenWire.T_PAUSE, Bytes().u8(if (paused) 1 else 0).done())
+        is SelectDisplay -> ScreenWire.frame(ScreenWire.T_SELECT_DISPLAY, Bytes().u8(index).done())
+        is Tap -> ScreenWire.frame(ScreenWire.T_TAP, Bytes().u8(code).u8(mods).done())
+        is Click -> ScreenWire.frame(ScreenWire.T_CLICK, Bytes().u16(x).u16(y).u16(width).u16(height).u8(button).done())
+        is ViewHello -> ScreenWire.frame(ScreenWire.T_VIEW_HELLO, Bytes().u8(version).u8(if (control) 1 else 0).str(name).done())
+        is SourceHello -> ScreenWire.frame(ScreenWire.T_SOURCE_HELLO, Bytes().u8(version).str(name).str(model).done())
     }
 
     companion object {
@@ -141,6 +198,15 @@ sealed class ControlMsg {
                 ScreenWire.T_BUTTON -> PhoneButton.of(r.u8())?.let(::Button)
                 ScreenWire.T_KEY_FRAME -> KeyFrame
                 ScreenWire.T_PAUSE -> Pause(r.u8() == 1)
+                ScreenWire.T_SELECT_DISPLAY -> SelectDisplay(r.u8())
+                ScreenWire.T_TAP -> Tap(r.u8(), r.u8())
+                ScreenWire.T_CLICK -> Click(r.u16(), r.u16(), r.u16(), r.u16(), r.u8())
+                ScreenWire.T_VIEW_HELLO -> {
+                    val version = r.u8()
+                    val control = r.u8() == 1
+                    ViewHello(version, r.str(), control)
+                }
+                ScreenWire.T_SOURCE_HELLO -> SourceHello(r.u8(), r.str(), r.str())
                 else -> null
             }
         }
