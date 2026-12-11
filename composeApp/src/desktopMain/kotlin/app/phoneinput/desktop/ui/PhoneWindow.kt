@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -106,8 +107,28 @@ fun ApplicationScope.PhoneWindow(ui: ScreenUi, state: DesktopState, controller: 
         state = windowState,
         undecorated = true,
     ) {
-        window.minimumSize = Dimension(420, 560)
+        window.minimumSize = Dimension(420, 420)
         val chrome = remember { WindowChrome(this) }
+        // Turn the window with the phone: swap its sides when the picture flips between portrait and landscape.
+        var landscape by remember { mutableStateOf<Boolean?>(null) }
+        LaunchedEffect(landscape) {
+            val wide = landscape ?: return@LaunchedEffect
+            val size = windowState.size
+            if ((size.width > size.height) == wide) return@LaunchedEffect
+            val gc = window.graphicsConfiguration
+            val insets = Toolkit.getDefaultToolkit().getScreenInsets(gc)
+            val area = gc.bounds.apply {
+                x += insets.left; y += insets.top
+                width -= insets.left + insets.right; height -= insets.top + insets.bottom
+            }
+            val w = min(size.height.value, area.width.toFloat())
+            val h = min(size.width.value, area.height.toFloat())
+            windowState.size = DpSize(w.dp, h.dp)
+            // Keep it on the screen it is on.
+            val x = window.x.coerceIn(area.x, area.x + area.width - w.roundToInt())
+            val y = window.y.coerceIn(area.y, area.y + area.height - h.roundToInt())
+            windowState.position = WindowPosition(x.dp, y.dp)
+        }
         PhoneInputTheme {
             WindowFrame(
                 chrome = chrome,
@@ -121,7 +142,7 @@ fun ApplicationScope.PhoneWindow(ui: ScreenUi, state: DesktopState, controller: 
                 },
             ) {
                 when (ui.phase) {
-                    ScreenPhase.Live, ScreenPhase.Starting -> LiveView(ui, controller)
+                    ScreenPhase.Live, ScreenPhase.Starting -> LiveView(ui, controller, onShape = { landscape = it })
                     ScreenPhase.Asking -> Waiting(
                         title = "Allow on ${ui.phoneName}",
                         body = "Tap Allow on the phone to show its screen here.",
@@ -181,12 +202,14 @@ private val railButtons = listOf(
 private val qualities = listOf("Sharp" to 1920, "Balanced" to 1280, "Fast" to 960)
 
 @Composable
-private fun LiveView(ui: ScreenUi, controller: DesktopController) {
+private fun LiveView(ui: ScreenUi, controller: DesktopController, onShape: (landscape: Boolean) -> Unit) {
     // The session is replaced when the picture restarts (new size): look it up again then.
     val session = remember(ui.phase, ui.maxSize) { controller.screen.session }
     val image by (session?.frames?.image ?: remember { kotlinx.coroutines.flow.MutableStateFlow<ImageBitmap?>(null) }).collectAsState()
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    val shape = image?.let { it.width > it.height }
+    LaunchedEffect(shape) { shape?.let(onShape) }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.weight(1f).fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 8.dp)) {
@@ -422,7 +445,7 @@ private fun BottomBar(ui: ScreenUi, controller: DesktopController) {
             modifier = Modifier.weight(1f),
             // The encrypted link's code (Basic mode) sits here: the title bar has no room for it.
             subtitle = (if (ui.control) "Mouse & keyboard" else "View only") +
-                (if (ui.code.isNotEmpty()) " · code ${ui.code.chunked(3).joinToString(" ")}" else ""),
+                (if (ui.code.isNotEmpty()) " · code\u00A0${ui.code.chunked(3).joinToString("\u00A0")}" else ""),
             minHeight = 44.dp,
             padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 0.dp),
         )
