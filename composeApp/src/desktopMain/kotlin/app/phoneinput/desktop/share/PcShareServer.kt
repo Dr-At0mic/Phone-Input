@@ -135,7 +135,8 @@ class PcShareServer(
                 else -> Log.w("Screen connection from ${socket.inetAddress.hostAddress}: unexpected first message")
             }
         } catch (e: Exception) {
-            if (!closed) Log.w("Screen connection from ${socket.inetAddress?.hostAddress} ended: ${e.message}")
+            // A socket we closed ourselves (Stop, or the phone left) isn't worth a warning.
+            if (!closed && !socket.isClosed) Log.w("Screen connection from ${socket.inetAddress?.hostAddress} ended: ${e.message}")
         } finally {
             if (!handedOff) runCatching { socket.close() }
         }
@@ -247,6 +248,7 @@ class PcShareServer(
         }
 
         fun changeControl(on: Boolean) {
+            if (control != on) Log.i("$name ${if (on) "may now use" else "can now only watch"} this screen")
             control = on
             publish()
             runCatching { send(ch.output, ServerMsg.State(control, paused)) }

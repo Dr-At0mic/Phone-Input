@@ -145,7 +145,7 @@ fun ApplicationScope.PhoneWindow(ui: ScreenUi, state: DesktopState, controller: 
 private fun PhaseChip(ui: ScreenUi) {
     val (text, color) = when (ui.phase) {
         ScreenPhase.Live -> ((if (ui.paused) "Paused on the phone" else if (ui.control) "Live · ${ui.fps} fps" else "View only · ${ui.fps} fps") +
-            (if (ui.basic) " · Basic" else "") + (if (ui.code.isNotEmpty()) " · code ${ui.code.chunked(3).joinToString(" ")}" else "")) to
+            (if (ui.basic) " · Basic" else "")) to
             (if (ui.paused) PmColors.Warn else PmColors.Iris)
         ScreenPhase.Starting -> "Starting…" to PmColors.IrisSoft
         ScreenPhase.Asking -> "Waiting for the phone" to PmColors.Warn
@@ -159,7 +159,7 @@ private fun PhaseChip(ui: ScreenUi) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         PulseDot(color, pulsing = ui.phase == ScreenPhase.Live && !ui.paused, size = 7.dp)
-        Text(text, color = color, fontSize = 12.sp)
+        Text(text, color = color, fontSize = 12.sp, maxLines = 1, softWrap = false)
     }
 }
 
@@ -420,7 +420,9 @@ private fun BottomBar(ui: ScreenUi, controller: DesktopController) {
             checked = ui.control,
             onCheckedChange = controller::setScreenControl,
             modifier = Modifier.weight(1f),
-            subtitle = if (ui.control) "Mouse & keyboard" else "View only",
+            // The encrypted link's code (Basic mode) sits here: the title bar has no room for it.
+            subtitle = (if (ui.control) "Mouse & keyboard" else "View only") +
+                (if (ui.code.isNotEmpty()) " · code ${ui.code.chunked(3).joinToString(" ")}" else ""),
             minHeight = 44.dp,
             padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 0.dp),
         )

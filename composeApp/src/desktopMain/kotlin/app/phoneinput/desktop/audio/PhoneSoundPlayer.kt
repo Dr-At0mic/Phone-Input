@@ -75,7 +75,7 @@ class PhoneSoundPlayer : AutoCloseable {
             it.start()
             line = it
             lastSeq = -1
-            Log.i("Playing the phone's sound on ${AudioSystem.getMixerInfo().firstOrNull()?.name ?: "the default output"}")
+            Log.i("Playing the phone's sound on the default output")
         }
     } catch (e: Exception) {
         Log.w("Couldn't play the phone's sound: ${e.message}")
