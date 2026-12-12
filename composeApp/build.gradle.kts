@@ -9,7 +9,7 @@ plugins {
 }
 
 /** App version for the APK and desktop installers; CI passes the tag (v1.2.3 → 1.2.3) with -PappVersion. */
-val appVersion = (findProperty("appVersion") as String?)?.removePrefix("v") ?: "1.3.6"
+val appVersion = (findProperty("appVersion") as String?)?.removePrefix("v") ?: "1.4.0"
 
 /** JavaCPP platform of the machine building the desktop app (installers are built on each OS). */
 val nativePlatform: String = run {

@@ -168,8 +168,12 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+        # Release notes containing "<!-- prerelease -->" publish a pre-release: downloadable for testing,
+        # but the apps' updaters ignore it until it is marked as the latest release on GitHub.
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* \
+          prerelease=()
+          if grep -q '<!-- prerelease -->' .github/release-notes.md; then prerelease=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" dist/* "${prerelease[@]}" \
             --title "PhoneInput $GITHUB_REF_NAME" \
             --notes-file .github/release-notes.md \
             --verify-tag

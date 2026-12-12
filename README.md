@@ -29,6 +29,7 @@ The phone app captures the mic and streams it to the desktop app, which plays it
 - **On-phone audio processing**: noise suppression (Off / Light / Strong) that runs inside PhoneInput, plus the phone's echo cancellation and automatic gain.
 - **Phone as speaker**: stream the computer's audio to the phone in stereo Opus.
 - **Mouse and keyboard**: touchpad with gestures (tap, two-finger scroll and right click, drag, three-finger swipes), gyroscope air mouse, presenter remote with laser, and a keyboard with live typing and PC keys (Esc, Tab, arrows, F1–F12, sticky Ctrl/Alt/Win/Shift). Built for low lag: touches are sent the moment they happen and applied on arrival. Each phone must be allowed on the computer first. Windows uses SendInput; Linux uses uinput (works on Wayland and X11, one-time **Enable** with your password).
+- **Screen sharing and control, both ways** (new in 1.4.0, in testing): see and use the phone from the computer, or the computer from the phone. Full phone control uses USB or Wireless debugging; Basic mode works without it. Each side must allow it first.
 - **Halo design**: a dark, high-contrast look with colour that means something (mint for sound, blue-violet for mouse and keyboard, amber when muted, coral for disconnect), smooth motion, and layouts that fit small phones, curved-edge screens, landscape and tablets.
 - **Feels like real hardware**: short vibrations for scroll steps (like mouse-wheel notches), clicks, drags, mute, switches, slider ends and connect / disconnect, played on the vibration motor so they work on every phone. A knurled metal scroll wheel sits in the touchpad's corner (the pad gets the full width, and there's a full screen touchpad mode); it turns under your finger, clicks softly each notch, keeps spinning after a flick, and keeps scrolling while you hold near its top or bottom. Two-finger scrolling glides on after a flick too. On the touchpad, the dots are pulled towards your fingers and light up, then spring back when you let go. Vibration and the wheel sound can each be turned off in Settings.
 - **No echo in screen shares (Windows)**: the virtual mic bypasses the Windows mixer, so Discord Go Live / OBS desktop audio do not replay your voice.
@@ -94,7 +95,7 @@ The Windows app is also built as a **Microsoft Store** package (`composeApp/pack
 - **Windows**: install the free [VB-CABLE](https://vb-audio.com/Cable/) driver (PhoneInput offers to download and launch VB-Audio's setup if it is missing). PhoneInput plays into *CABLE Input*; choose **CABLE Output (VB-Audio Virtual Cable)** as the microphone in other apps.
 - **Linux**: works out of the box on PipeWire desktops (Ubuntu 22.10+, Fedora, etc.) using the `pw-loopback`/`pw-cat` tools from `pipewire-bin`; on PulseAudio it uses `pactl`/`pacat` (package `pulseaudio-utils`). PhoneInput creates a **PhoneInput Microphone** source on start and removes it on exit.
 
-Allow PhoneInput through the firewall: UDP **5823** (audio) and **5824** (discovery). TCP 5825 (USB) listens on 127.0.0.1 only. Windows asks the first time the app starts.
+Allow PhoneInput through the firewall: UDP **5823** (audio) and **5824** (discovery), and TCP **5826** (screen sharing). TCP 5825 (USB) listens on 127.0.0.1 only. Windows asks the first time the app starts.
 
 ## Protocol (v2)
 

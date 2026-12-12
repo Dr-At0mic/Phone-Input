@@ -53,16 +53,18 @@
   </Applications>
 
   <Extensions>
-    <!-- Phones send audio (UDP 5823) and discover the PC (UDP 5824) on the local network.
+    <!-- Phones send audio (UDP 5823) and discover the PC (UDP 5824) on the local network; screen sharing uses TCP 5826.
          TCP 5825 (USB) listens on 127.0.0.1 only and needs no rule. -->
     <desktop2:Extension Category="windows.firewallRules">
       <desktop2:FirewallRules Executable="PhoneInput.exe">
         <desktop2:Rule Direction="in" IPProtocol="UDP" LocalPortMin="5823" LocalPortMax="5824" Profile="all" />
+        <desktop2:Rule Direction="in" IPProtocol="TCP" LocalPortMin="5826" LocalPortMax="5826" Profile="all" />
       </desktop2:FirewallRules>
     </desktop2:Extension>
     <desktop2:Extension Category="windows.firewallRules">
       <desktop2:FirewallRules Executable="PhoneInputTray.exe">
         <desktop2:Rule Direction="in" IPProtocol="UDP" LocalPortMin="5823" LocalPortMax="5824" Profile="all" />
+        <desktop2:Rule Direction="in" IPProtocol="TCP" LocalPortMin="5826" LocalPortMax="5826" Profile="all" />
       </desktop2:FirewallRules>
     </desktop2:Extension>
   </Extensions>
