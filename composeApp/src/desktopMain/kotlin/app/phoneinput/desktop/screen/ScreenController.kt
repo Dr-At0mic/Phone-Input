@@ -40,6 +40,8 @@ data class ScreenUi(
     val message: String = "",
     /** This computer's mouse and keyboard work on the phone (off: view only). */
     val control: Boolean = true,
+    /** False: the phone ignores the mouse and keyboard until something is turned on there. */
+    val controlReady: Boolean = true,
     /** The phone paused sharing: the picture is frozen. */
     val paused: Boolean = false,
     val wireless: Boolean = false,
@@ -155,7 +157,8 @@ class ScreenController(
         fun norm(s: String) = s.lowercase().filter { it.isLetterOrDigit() }
         val matches = ready.filter { norm(it.model) == norm(model) }
         return when {
-            matches.size == 1 -> matches[0]
+            // One phone, maybe connected both by cable and over Wi-Fi: the cable is faster.
+            matches.isNotEmpty() && matches.distinctBy { it.hardware }.size == 1 -> matches.minBy { it.wireless }
             matches.isEmpty() && ready.size == 1 -> ready[0]
             else -> null
         }
@@ -200,8 +203,8 @@ class ScreenController(
                 val cur = _ui.value ?: break
                 when (val stage = st.stage) {
                     ScreenStage.Starting -> Unit
-                    ScreenStage.Live -> if (cur.phase != ScreenPhase.Live || cur.fps != st.fps || cur.model != st.model) {
-                        _ui.value = cur.copy(phase = ScreenPhase.Live, fps = st.fps, model = st.model)
+                    ScreenStage.Live -> if (cur.phase != ScreenPhase.Live || cur.fps != st.fps || cur.model != st.model || cur.controlReady != st.controlReady) {
+                        _ui.value = cur.copy(phase = ScreenPhase.Live, fps = st.fps, model = st.model, controlReady = st.controlReady)
                     }
                     is ScreenStage.Failed -> {
                         fail(stage.message)
@@ -249,6 +252,21 @@ class ScreenController(
     fun setControl(on: Boolean) {
         _ui.update { it?.copy(control = on) }
         tellPhone(on = session != null)
+    }
+
+    /** An adb connection to the phone on screen exists, so [useFullControl] can work. */
+    fun fullControlAvailable(): Boolean = _ui.value?.let { it.basic && adbPath() != null && pickDevice(it.model) != null } == true
+
+    /** From Basic mode to full control over adb, with the same permission the phone already gave. */
+    fun useFullControl() {
+        val ui = _ui.value ?: return
+        if (!ui.basic) return
+        val device = pickDevice(ui.model) ?: return
+        Log.i("Switching ${ui.phoneName} from Basic mode to full control via adb ${device.serial}")
+        job?.cancel()
+        stopSession(tellPhone = false)
+        _ui.value = ui.copy(phase = ScreenPhase.Starting, basic = false, code = "", controlReady = true, fps = 0, wireless = device.wireless)
+        startSession(device.serial)
     }
 
     /** Restarts the picture at another size (the longest side, in pixels). */

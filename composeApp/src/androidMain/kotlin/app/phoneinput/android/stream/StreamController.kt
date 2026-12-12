@@ -71,6 +71,10 @@ data class StreamUiState(
     /** The user wants the phone's sound on the computer; [phoneSoundOn] once it's captured. */
     val phoneSound: Boolean = false,
     val phoneSoundOn: Boolean = false,
+    /** Why the phone's sound isn't playing on the computer, if it failed. */
+    val phoneSoundMessage: String? = null,
+    /** Basic mode: "PhoneInput control" is on in Accessibility settings, so the computer's input works. */
+    val basicControlReady: Boolean = true,
 )
 
 enum class ProjectionPurpose { Screen, Sound }
@@ -126,6 +130,10 @@ object StreamController {
     fun setMicOn(on: Boolean) = _state.update { it.copy(micOn = on, muted = if (on) it.muted else false) }
 
     fun setSpeaker(on: Boolean) = _state.update { it.copy(speaker = on, speakerOn = on && it.speakerOn, speakerMessage = null) }
+
+    fun setPhoneSound(on: Boolean) = _state.update { it.copy(phoneSound = on, phoneSoundMessage = null) }
+
+    internal fun phoneSoundFailed(message: String) = _state.update { it.copy(phoneSound = false, phoneSoundOn = false, phoneSoundMessage = message) }
 
     fun clearScreenMessage() = _state.update { it.copy(screenMessage = null) }
 

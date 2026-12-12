@@ -55,6 +55,8 @@ class ScreenProtocolTest {
             ServerMsg.Frame(ScreenWire.FLAG_CONFIG, 0, byteArrayOf(0, 0, 0, 1, 0x67)),
             ServerMsg.Frame(ScreenWire.FLAG_KEY_FRAME, 16_666, frameData),
             ServerMsg.Error("Can't capture the screen"),
+            ServerMsg.ControlReady(false),
+            ServerMsg.ControlReady(true),
         )
         val stream = msgs.fold(ByteArray(0)) { acc, m -> acc + m.encode() }
         val reader = ScreenFrameReader()
@@ -67,7 +69,7 @@ class ScreenProtocolTest {
             pos += n
             step = step * 3 + 1
         }
-        assertEquals(5, got.size)
+        assertEquals(msgs.size, got.size)
         assertEquals(msgs[0], got[0])
         assertEquals(msgs[1], got[1])
         val key = assertIs<ServerMsg.Frame>(got[3])
@@ -75,7 +77,7 @@ class ScreenProtocolTest {
         assertEquals(16_666, key.ptsUs)
         assertContentEquals(frameData, key.data)
         assertTrue(assertIs<ServerMsg.Frame>(got[2]).config)
-        assertEquals(msgs[4], got[4])
+        assertEquals(msgs.drop(4), got.drop(4))
     }
 
     @Test

@@ -92,7 +92,7 @@ fun View.tick(enabled: Boolean) = feel(Feel.Tick, enabled)
  * Keeps scrolling after the fingers lift, slowing down like a flicked wheel. [v] is in dp/ms;
  * [emit] gets each frame's travel in dp. Ends when slow, or when the caller cancels it (a new touch).
  */
-private fun CoroutineScope.fling(vx: Float, vy: Float, emit: (Float, Float) -> Unit): Job = launch {
+internal fun CoroutineScope.fling(vx: Float, vy: Float, emit: (Float, Float) -> Unit): Job = launch {
     var x = vx
     var y = vy
     var last = 0L
@@ -364,6 +364,9 @@ private const val DOUBLE_TAP_MS = 300L
 /** Finger travel (dp) per notch of the scroll wheel; each notch sends one fixed scroll step. */
 private const val NOTCH_DP = 14f
 
+/** Scrolling that one notch of the wheel stands for at normal speed (see [ScrollStrip]). */
+internal const val WHEEL_NOTCH_DP = NOTCH_DP * 4f
+
 /**
  * The scroll wheel's state. [travel] is where the finger has turned it (dp); the wheel moves in
  * notches like a real mouse wheel: it resists near each notch, then snaps through to the next,
@@ -549,7 +552,18 @@ private fun DrawScope.wheel3d(angle: Float, press: Float, glow: Float) {
  * the top or bottom end keeps it turning.
  */
 @Composable
-fun ScrollStrip(settings: AppSettings, modifier: Modifier = Modifier) {
+fun ScrollStrip(
+    settings: AppSettings,
+    modifier: Modifier = Modifier,
+    /** One wheel notch of scrolling, in the touchpad's dp. */
+    onScroll: (dy: Float) -> Unit = { InputChannel.scroll(0f, it) },
+    onMiddleClick: () -> Unit = {
+        InputChannel.button(MouseButton.MIDDLE, true)
+        InputChannel.button(MouseButton.MIDDLE, false)
+    },
+) {
+    val scrollTo = rememberUpdatedState(onScroll)
+    val middle = rememberUpdatedState(onMiddleClick)
     val scrollSpeed by settings.scrollSpeed.state.collectAsState()
     val natural by settings.naturalScroll.state.collectAsState()
     val haptics by settings.clickHaptics.state.collectAsState()
@@ -573,7 +587,7 @@ fun ScrollStrip(settings: AppSettings, modifier: Modifier = Modifier) {
                     val steps = w.notch() - before
                     if (steps != 0) {
                         val (s, nat, fb) = cfg.value
-                        InputChannel.scroll(0f, steps * NOTCH_DP * 4f * s * if (nat) 1f else -1f)
+                        scrollTo.value(steps * WHEEL_NOTCH_DP * s * if (nat) 1f else -1f)
                         if (fb.first) Buzzer.play(Feel.Notch)
                         if (fb.second) WheelSound.click()
                     }
@@ -646,8 +660,7 @@ fun ScrollStrip(settings: AppSettings, modifier: Modifier = Modifier) {
                     // Pressed without turning: a middle click, like pushing down on a mouse wheel.
                     val upMs = android.os.SystemClock.uptimeMillis()
                     if (moved <= 6f * density && upMs - down.uptimeMillis < 350) {
-                        InputChannel.button(MouseButton.MIDDLE, true)
-                        InputChannel.button(MouseButton.MIDDLE, false)
+                        middle.value()
                         val (_, _, fb) = cfg.value
                         if (fb.first) Buzzer.play(Feel.Tick)
                         if (fb.second) WheelSound.press()

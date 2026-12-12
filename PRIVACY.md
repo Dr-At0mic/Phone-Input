@@ -23,7 +23,7 @@ PhoneInput is a free, open-source app (GPL-3.0) that lets you use your Android p
 
 Screen sharing is off until you start it, and you can stop it at any time from either device.
 
-- **Phone screen on the computer.** The phone asks you before its screen is shown, unless you chose "Don't ask again" for that computer. To be asked again, clear PhoneInput's data in Android's app settings. While it is shown, the computer sees everything on the phone's screen, including notifications. PhoneInput shows a notification on the phone while it is sharing.
+- **Phone screen on the computer.** The phone asks you before its screen is shown, unless you chose "Don't ask again" for that computer. To be asked again, open *Screen* in the phone app while connected to that computer and tap *Ask again*. While it is shown, the computer sees everything on the phone's screen, including notifications. PhoneInput shows a notification on the phone while it is sharing.
   - With **USB or Wireless debugging**, the computer starts PhoneInput's screen helper on the phone through Android's debugging connection.
   - In **Basic mode**, Android's own screen recording prompt appears each time.
 - **Computer screen on the phone.** You must click **Allow** on the computer each time. The phone can use the mouse and keyboard only if you turn that on. A bar stays on the computer's screen while it is being shared.

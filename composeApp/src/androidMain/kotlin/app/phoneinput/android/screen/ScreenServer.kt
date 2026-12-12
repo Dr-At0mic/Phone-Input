@@ -73,7 +73,7 @@ object ScreenServer {
         val injector = Injector()
         thread(name = "pi-screen-control", isDaemon = true) {
             try {
-                readControl(socket, capture, injector)
+                readControl(socket, capture, injector, sender)
             } catch (e: Exception) {
                 log("Control stream ended: ${e.message}")
             }
@@ -84,7 +84,8 @@ object ScreenServer {
         capture.run()
     }
 
-    private fun readControl(socket: LocalSocket, capture: Capture, injector: Injector) {
+    private fun readControl(socket: LocalSocket, capture: Capture, injector: Injector, sender: Sender) {
+        var allowed = true
         val input = socket.inputStream
         val reader = ScreenFrameReader()
         val buf = ByteArray(16 * 1024)
@@ -102,8 +103,18 @@ object ScreenServer {
                     is ControlMsg.Pause -> capture.setPaused(msg.paused)
                     else -> try {
                         injector.apply(msg, capture.screen)
+                        if (!allowed) {
+                            allowed = true
+                            sender.send(ServerMsg.ControlReady(true).encode())
+                        }
                     } catch (e: Exception) {
                         Log.w(TAG, "Input failed", e)
+                        // Some phones (ColorOS, MIUI) refuse input from adb until another developer option is on.
+                        if (allowed && generateSequence<Throwable>(e) { it.cause }.any { it is SecurityException }) {
+                            allowed = false
+                            log("This phone refuses input from USB debugging")
+                            sender.send(ServerMsg.ControlReady(false).encode())
+                        }
                     }
                 }
             }

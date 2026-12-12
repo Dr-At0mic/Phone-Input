@@ -133,6 +133,9 @@ class AppSettings private constructor(context: Context) {
     /** Screen sharing: use Basic mode even when USB / Wireless debugging is on. */
     val preferBasicScreen = BoolPref("preferBasicScreen", false)
 
+    /** The gestures card of the computer's screen was shown once. */
+    val pcGuideSeen = BoolPref("pcGuideSeen", false)
+
     /** Computers (by name) allowed to show this phone's screen without asking each time. */
     fun screenTrusted(computer: String): Boolean = computer in (prefs.getStringSet(KEY_SCREEN_TRUSTED, null) ?: emptySet())
 

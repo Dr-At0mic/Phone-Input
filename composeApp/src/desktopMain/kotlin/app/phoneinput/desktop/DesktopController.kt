@@ -90,6 +90,10 @@ data class DesktopState(
     /** Wireless-debugging pairing in progress, or its last error. */
     val pairing: Boolean = false,
     val pairingError: String? = null,
+    /** The QR code to scan with Wireless debugging › Pair device with QR code, while one is offered. */
+    val pairingQr: String? = null,
+    /** A phone was just paired over Wireless debugging. */
+    val paired: Boolean = false,
     /** Phones asking to see this computer's screen, and phones that see it. */
     val shareRequests: List<ShareRequest> = emptyList(),
     val shareSessions: List<ShareSession> = emptyList(),
@@ -172,6 +176,11 @@ class DesktopController : AutoCloseable {
     private val share = PcShareServer(
         typeText = { text -> inputRouter?.injector?.text(text) },
         tapKey = { code, mods -> inputRouter?.injector?.tap(code, mods) },
+        scrollWheel = { h, v ->
+            val injector = inputRouter?.injector?.takeIf { it.unavailableReason() == null }
+            injector?.scroll(h, v)
+            injector != null
+        },
         onSource = { conn -> screen.openBasic(conn) },
     )
     private val bluetooth = BluetoothBridge(server, HostInfo.os, "PhoneInput on $hostName") { status -> _state.update { it.copy(bluetooth = status) } }
@@ -415,9 +424,35 @@ class DesktopController : AutoCloseable {
         _state.update { it.copy(pairing = true, pairingError = null) }
         scope.launch(Dispatchers.IO) {
             val error = adb.pairWireless(pairAddress, code, connectAddress)
-            _state.update { it.copy(pairing = false, pairingError = error) }
+            _state.update { it.copy(pairing = false, pairingError = error, paired = error == null) }
         }
     }
+
+    private var qrPairing: kotlinx.coroutines.Job? = null
+
+    /** Offers a QR code for Wireless debugging until a phone scanned it or [stopQrPairing]. */
+    fun startQrPairing() {
+        qrPairing?.cancel()
+        fun random(n: Int) = java.security.SecureRandom().let { r -> String(CharArray(n) { QR_CHARS[r.nextInt(QR_CHARS.length)] }) }
+        val name = "phoneinput-${random(8)}"
+        val password = random(12)
+        _state.update { it.copy(pairingQr = "WIFI:T:ADB;S:$name;P:$password;;", pairingError = null, paired = false) }
+        qrPairing = scope.launch(Dispatchers.IO) {
+            val job = coroutineContext[kotlinx.coroutines.Job]
+            val error = adb.pairByQr(name, password) { job?.isActive != true }
+            if (job?.isActive != true) return@launch
+            _state.update { it.copy(pairingQr = null, pairingError = error, paired = error == null) }
+        }
+    }
+
+    fun stopQrPairing() {
+        qrPairing?.cancel()
+        qrPairing = null
+        _state.update { it.copy(pairingQr = null) }
+    }
+
+    /** Basic mode to full control, once the phone is connected through adb. */
+    fun useFullControl() = scope.launch { screen.useFullControl() }
 
     fun forgetRecent(sessionId: Int) = server.forgetRecent(sessionId)
 
@@ -458,5 +493,8 @@ class DesktopController : AutoCloseable {
         const val KEY_AUTO_UPDATE = "autoUpdate"
         const val KEY_TRUSTED = "controlTrusted"
         const val TAB = '\t'
+
+        /** For the Wireless debugging QR code; no characters its format reserves. */
+        const val QR_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
     }
 }

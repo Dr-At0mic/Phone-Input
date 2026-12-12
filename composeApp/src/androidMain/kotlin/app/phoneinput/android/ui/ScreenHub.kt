@@ -1,6 +1,7 @@
 package app.phoneinput.android.ui
 
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,6 +26,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,6 +79,7 @@ fun ScreenHub(stream: StreamUiState, settings: AppSettings, onOpenPcScreen: () -
     val host = stream.host
     val bluetooth = host?.transport == Transport.Bluetooth
     val live = stream.link == LinkState.Live
+    var trusted by remember(refresh, stream.screenAsk, host) { mutableStateOf(host != null && settings.screenTrusted(host.name)) }
     val basic = preferBasic || !(usb || wireless)
 
     Column(
@@ -101,7 +104,7 @@ fun ScreenHub(stream: StreamUiState, settings: AppSettings, onOpenPcScreen: () -
             title = "Show this phone on the computer",
             body = when {
                 stream.screenShared -> "Shown now. Use the strip at the top to pause or stop."
-                !basic -> "Full control: the computer's mouse and keyboard work on this phone (USB or Wireless debugging is on)."
+                !basic -> "Full control: the computer's mouse and keyboard work on this phone, over ${if (usb && wireless) "the USB cable or Wi-Fi" else if (wireless) "Wi-Fi" else "the USB cable"}."
                 controlAvailable && controlOn -> "Basic mode: the computer can tap, swipe and type. Android asks to record the screen each time."
                 controlAvailable -> "Basic mode: view only until you turn on PhoneInput control below. Android asks to record the screen each time."
                 else -> "Basic mode: view only. For control, turn on USB or Wireless debugging below."
@@ -124,17 +127,18 @@ fun ScreenHub(stream: StreamUiState, settings: AppSettings, onOpenPcScreen: () -
                     subtitle = when {
                         stream.phoneSoundOn -> "Playing on the computer's speakers"
                         stream.phoneSound -> "Starting…"
+                        stream.phoneSoundMessage != null -> stream.phoneSoundMessage
                         else -> "Videos, music and games. Some apps don't allow it."
                     },
                     checked = stream.phoneSound,
-                    onCheckedChange = { on -> StreamController.update { it.copy(phoneSound = on) } },
+                    onCheckedChange = StreamController::setPhoneSound,
                 )
             }
         }
 
         SectionLabel("Full control setup", Modifier.padding(top = 6.dp))
         Text(
-            "Turn on USB debugging once: the computer can then use this phone like its own screen, keys and all. Nothing else is installed.",
+            "Set up one of these once, and the computer can use this phone like its own screen, keys and all. Nothing else is installed.",
             color = PmColors.TextMuted,
             fontSize = 13.sp,
         )
@@ -144,11 +148,23 @@ fun ScreenHub(stream: StreamUiState, settings: AppSettings, onOpenPcScreen: () -
             body = "Settings › About phone › tap Build number 7 times.",
             action = if (!dev) "Open" to { context.startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } else null,
         )
+        if (Build.VERSION.SDK_INT >= 30) {
+            CheckRow(
+                done = wireless,
+                title = "Wireless debugging (no cable)",
+                body = if (wireless) {
+                    "On. First time with this computer: on the computer, click Wireless setup and scan its QR code with Wireless debugging › Pair device with QR code."
+                } else {
+                    "Turn it on in Developer options while on the same Wi-Fi as the computer. Android may turn it off again when you leave this Wi-Fi."
+                },
+                action = if (dev) "Open" to { openDeveloperOptions(context, "toggle_adb_wireless") } else null,
+            )
+        }
         CheckRow(
-            done = usb || wireless,
-            title = if (wireless && !usb) "Wireless debugging" else "USB debugging",
-            body = "Developer options › USB debugging (or Wireless debugging, then pair on the computer). Tap Allow when the computer asks.",
-            action = if (dev && !(usb || wireless)) "Open" to { context.startActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } else null,
+            done = usb,
+            title = "USB debugging (cable)",
+            body = "Turn it on in Developer options, plug the phone into the computer, and tap Allow when the phone asks.",
+            action = if (dev && !usb) "Open" to { openDeveloperOptions(context, "enable_adb") } else null,
         )
         if (controlAvailable) {
             SectionLabel("Basic mode", Modifier.padding(top = 6.dp))
@@ -156,8 +172,19 @@ fun ScreenHub(stream: StreamUiState, settings: AppSettings, onOpenPcScreen: () -
                 done = controlOn,
                 title = "PhoneInput control",
                 body = "Without debugging, the computer can still tap and type through Accessibility › PhoneInput control.",
-                action = if (!controlOn) "Open" to { context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } else null,
+                action = if (!controlOn) "Open" to { openAccessibilitySettings(context) } else null,
             )
+            // Android 13+ greys the switch out for apps that didn't come from a store, until this is done.
+            if (!controlOn && Build.VERSION.SDK_INT >= 33) {
+                CheckRow(
+                    done = false,
+                    title = "Is the switch greyed out?",
+                    body = "In App info, tap ⋮ at the top right, then Allow restricted settings. Then turn on PhoneInput control.",
+                    action = "App info" to {
+                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    },
+                )
+            }
         }
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(PmRadius.Tile)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(PmRadius.Tile))) {
             SwitchRow(
@@ -167,6 +194,28 @@ fun ScreenHub(stream: StreamUiState, settings: AppSettings, onOpenPcScreen: () -
                 onCheckedChange = settings.preferBasicScreen::set,
             )
         }
+        if (trusted && host != null) {
+            CheckRow(
+                done = true,
+                title = "Allowed without asking",
+                body = "${if (host.transport == app.phoneinput.android.Transport.Usb) "A computer on the USB cable" else host.name} can show this screen without asking each time.",
+                action = "Ask again" to {
+                    settings.setScreenTrusted(host.name, false)
+                    trusted = false
+                },
+            )
+        }
+    }
+}
+
+/** Developer options, scrolled to one of its switches where the phone's Settings app supports it. */
+private fun openDeveloperOptions(context: android.content.Context, key: String) {
+    runCatching {
+        context.startActivity(
+            Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(":settings:fragment_args_key", key)
+                .putExtra(":settings:show_fragment_args", android.os.Bundle().apply { putString(":settings:fragment_args_key", key) }),
+        )
     }
 }
 

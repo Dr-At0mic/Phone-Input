@@ -29,6 +29,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -76,6 +77,7 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.rememberWindowState
 import app.phoneinput.desktop.DesktopController
 import app.phoneinput.desktop.DesktopState
+import app.phoneinput.desktop.net.UsbDevice
 import app.phoneinput.desktop.screen.ScreenPhase
 import app.phoneinput.desktop.screen.ScreenUi
 import app.phoneinput.protocol.ControlMsg
@@ -141,8 +143,15 @@ fun ApplicationScope.PhoneWindow(ui: ScreenUi, state: DesktopState, controller: 
                     PhaseChip(ui)
                 },
             ) {
+                // Setting up full control while the picture runs in Basic mode.
+                var setup by remember { mutableStateOf(false) }
+                val ready = state.usb.devices.any { it.state == UsbDevice.State.Ready }
                 when (ui.phase) {
-                    ScreenPhase.Live, ScreenPhase.Starting -> LiveView(ui, controller, onShape = { landscape = it })
+                    ScreenPhase.Live, ScreenPhase.Starting -> if (setup && ui.basic) {
+                        SetupView(ui, state, controller, onBack = { setup = false })
+                    } else {
+                        LiveView(ui, controller, fullReady = remember(state.usb, ui.basic, ui.model) { controller.screen.fullControlAvailable() }, onSetup = { setup = true }, onShape = { landscape = it })
+                    }
                     ScreenPhase.Asking -> Waiting(
                         title = "Allow on ${ui.phoneName}",
                         body = "Tap Allow on the phone to show its screen here.",
@@ -156,6 +165,18 @@ fun ApplicationScope.PhoneWindow(ui: ScreenUi, state: DesktopState, controller: 
                     )
                     ScreenPhase.NeedsSetup -> SetupView(ui, state, controller)
                     ScreenPhase.Failed -> SetupView(ui, state, controller, error = ui.message)
+                }
+                // The phone was just connected from the setup page: carry on without another click.
+                var wasReady by remember { mutableStateOf(ready) }
+                LaunchedEffect(ready) {
+                    if (ready && !wasReady) {
+                        if (ui.phase == ScreenPhase.NeedsSetup) controller.retryScreen()
+                        else if (setup && ui.basic) {
+                            setup = false
+                            controller.useFullControl()
+                        }
+                    }
+                    wasReady = ready
                 }
             }
         }
@@ -202,9 +223,9 @@ private val railButtons = listOf(
 private val qualities = listOf("Sharp" to 1920, "Balanced" to 1280, "Fast" to 960)
 
 @Composable
-private fun LiveView(ui: ScreenUi, controller: DesktopController, onShape: (landscape: Boolean) -> Unit) {
+private fun LiveView(ui: ScreenUi, controller: DesktopController, fullReady: Boolean, onSetup: () -> Unit, onShape: (landscape: Boolean) -> Unit) {
     // The session is replaced when the picture restarts (new size): look it up again then.
-    val session = remember(ui.phase, ui.maxSize) { controller.screen.session }
+    val session = remember(ui.phase, ui.maxSize, ui.basic) { controller.screen.session }
     val image by (session?.frames?.image ?: remember { kotlinx.coroutines.flow.MutableStateFlow<ImageBitmap?>(null) }).collectAsState()
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
@@ -246,8 +267,45 @@ private fun LiveView(ui: ScreenUi, controller: DesktopController, onShape: (land
         if (ui.paused) {
             Banner("Paused on the phone. The picture continues when the phone resumes.", PmColors.Warn, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
         }
-        BottomBar(ui, controller)
+        if (ui.phase == ScreenPhase.Live && ui.control && !ui.controlReady) ControlBlocked(ui, controller, fullReady, onSetup)
+        BottomBar(ui, controller, fullReady, onSetup)
     }
+}
+
+/** The picture is there but the phone ignores clicks: what to turn on, and the quickest way round it. */
+@Composable
+private fun ControlBlocked(ui: ScreenUi, controller: DesktopController, fullReady: Boolean, onSetup: () -> Unit) {
+    Column(
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth().clip(RoundedCornerShape(PmRadius.Control))
+            .background(PmColors.Warn.copy(alpha = 0.08f)).border(1.dp, PmColors.Warn.copy(alpha = 0.45f), RoundedCornerShape(PmRadius.Control))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text("You can see the phone, but not control it yet", color = PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            when {
+                !ui.basic -> "This phone refuses input from USB debugging. In its Developer options, turn on \"Disable permission monitoring\" (OPPO, realme, OnePlus) " +
+                    "or \"USB debugging (Security settings)\" (Xiaomi), then click Stop and open the phone screen again."
+                fullReady -> "${ui.phoneName} is connected through USB or Wireless debugging, so full control works right away."
+                else -> "On the phone, open PhoneInput › Screen and turn on PhoneInput control. Or set up full control, with a cable or over Wi-Fi."
+            },
+            color = PmColors.TextMuted,
+            fontSize = 12.sp,
+            lineHeight = 18.sp,
+        )
+        if (ui.basic) FullControlButton(controller, fullReady, onSetup)
+    }
+}
+
+@Composable
+private fun FullControlButton(controller: DesktopController, fullReady: Boolean, onSetup: () -> Unit) {
+    AccentButton(
+        if (fullReady) "Use full control" else "Set up full control",
+        onClick = { if (fullReady) controller.useFullControl() else onSetup() },
+        height = 36.dp,
+        container = PmColors.Iris,
+        content = PmColors.OnIris,
+    )
 }
 
 /** Draws the phone's screen and turns the mouse into touches on it. */
@@ -432,9 +490,11 @@ private fun RailIcon(icon: ImageVector, label: String, enabled: Boolean, onClick
 }
 
 @Composable
-private fun BottomBar(ui: ScreenUi, controller: DesktopController) {
+private fun BottomBar(ui: ScreenUi, controller: DesktopController, fullReady: Boolean, onSetup: () -> Unit) {
+    Box(Modifier.fillMaxWidth().background(PmColors.Surface), contentAlignment = Alignment.Center) {
+    // Kept together in a wide window instead of spread to its far ends.
     Row(
-        Modifier.fillMaxWidth().background(PmColors.Surface).padding(horizontal = 12.dp, vertical = 8.dp),
+        Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -444,12 +504,14 @@ private fun BottomBar(ui: ScreenUi, controller: DesktopController) {
             onCheckedChange = controller::setScreenControl,
             modifier = Modifier.weight(1f),
             // The encrypted link's code (Basic mode) sits here: the title bar has no room for it.
-            subtitle = (if (ui.control) "Mouse & keyboard" else "View only") +
+            subtitle = (if (!ui.control) "View only" else if (ui.controlReady) "Mouse & keyboard" else "Not working yet") +
                 (if (ui.code.isNotEmpty()) " · code\u00A0${ui.code.chunked(3).joinToString("\u00A0")}" else ""),
             minHeight = 44.dp,
             padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 0.dp),
         )
-        qualities.forEach { (name, size) ->
+        // The picture size is the phone's choice in Basic mode.
+        if (ui.basic && ui.controlReady) FullControlButton(controller, fullReady, onSetup)
+        if (!ui.basic) qualities.forEach { (name, size) ->
             val selected = ui.maxSize == size
             Text(
                 name,
@@ -463,6 +525,7 @@ private fun BottomBar(ui: ScreenUi, controller: DesktopController) {
             )
         }
         OutlineButton("Stop", onClick = controller::closeScreen, height = 36.dp, icon = PmIcons.Stop, contentColor = PmColors.Danger, borderColor = PmColors.DangerLine)
+    }
     }
 }
 
@@ -490,10 +553,8 @@ private fun Message(title: String, body: String, primary: Pair<String, () -> Uni
 
 /** How to turn on USB or Wireless debugging, the one-time step that full control needs. */
 @Composable
-private fun SetupView(ui: ScreenUi, state: DesktopState, controller: DesktopController, error: String? = null) {
+private fun SetupView(ui: ScreenUi, state: DesktopState, controller: DesktopController, error: String? = null, onBack: (() -> Unit)? = null) {
     val usb = state.usb
-    var pairAddress by remember { mutableStateOf("") }
-    var code by remember { mutableStateOf("") }
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -525,9 +586,9 @@ private fun SetupView(ui: ScreenUi, state: DesktopState, controller: DesktopCont
             } else {
                 devices.forEach { d ->
                     val (text, color) = when (d.state) {
-                        app.phoneinput.desktop.net.UsbDevice.State.Ready -> "Ready" to PmColors.Accent
-                        app.phoneinput.desktop.net.UsbDevice.State.Unauthorized -> "Tap Allow on the phone" to PmColors.Warn
-                        app.phoneinput.desktop.net.UsbDevice.State.Offline -> "Offline" to PmColors.TextFaint
+                        UsbDevice.State.Ready -> "Ready" to PmColors.Accent
+                        UsbDevice.State.Unauthorized -> "Tap Allow on the phone" to PmColors.Warn
+                        UsbDevice.State.Offline -> "Offline" to PmColors.TextFaint
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(if (d.wireless) PmIcons.Wifi else PmIcons.Usb, contentDescription = null, tint = PmColors.TextMuted, modifier = Modifier.size(16.dp))
@@ -537,26 +598,58 @@ private fun SetupView(ui: ScreenUi, state: DesktopState, controller: DesktopCont
                 }
             }
         }
-        SetupCard(
-            "Over Wi-Fi (Android 11 and later)",
-            "On the phone: Developer options › Wireless debugging › Pair device with pairing code. " +
-                "Type the address and code it shows.",
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        WirelessSetup(state, controller)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlineButton(if (onBack != null) "Back" else "Close", onClick = onBack ?: controller::closeScreen, height = 40.dp)
+            if (onBack == null) AccentButton("Try again", onClick = controller::retryScreen, height = 40.dp, container = PmColors.Iris, content = PmColors.OnIris)
+        }
+    }
+}
+
+/** Wireless debugging: pair by QR code, or with the address and code the phone shows. No cable at any point. */
+@Composable
+internal fun WirelessSetup(state: DesktopState, controller: DesktopController) {
+    val usb = state.usb
+    var typed by remember { mutableStateOf(false) }
+    var pairAddress by remember { mutableStateOf("") }
+    var code by remember { mutableStateOf("") }
+    val wireless = usb.devices.firstOrNull { it.wireless && it.state == UsbDevice.State.Ready }
+    if (usb.adbFound && !typed && wireless == null) {
+        DisposableEffect(Unit) {
+            controller.startQrPairing()
+            onDispose { controller.stopQrPairing() }
+        }
+    }
+    SetupCard(
+        "Over Wi-Fi, no cable (Android 11 and later)",
+        "1. Put the phone and this computer on the same Wi-Fi.\n" +
+            "2. On the phone: Developer options › turn on Wireless debugging, then tap its name to open it.\n" +
+            if (typed) "3. Tap Pair device with pairing code and type the address and code it shows." else "3. Tap Pair device with QR code and scan this code.",
+    ) {
+        when {
+            wireless != null -> Text("${wireless.model} is connected over Wi-Fi.", color = PmColors.Accent, fontSize = 13.sp)
+            !usb.adbFound -> Text("Install the Android tools first.", color = PmColors.TextFaint, fontSize = 12.sp)
+            typed -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Field(pairAddress, { pairAddress = it }, "192.168.1.20:37099", Modifier.weight(1.6f))
                 Field(code, { code = it.filter(Char::isDigit).take(6) }, "6-digit code", Modifier.weight(1f))
                 AccentButton(
                     if (state.pairing) "Pairing…" else "Pair",
                     onClick = { controller.pairWireless(pairAddress, code, "") },
-                    enabled = usb.adbFound && !state.pairing && ':' in pairAddress && code.length == 6,
+                    enabled = !state.pairing && ':' in pairAddress && code.length == 6,
                     height = 38.dp,
                 )
             }
-            state.pairingError?.let { Text(it, color = PmColors.Danger, fontSize = 12.sp) }
+            state.pairingQr != null -> Box(Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+                QrCode(state.pairingQr, 190.dp, label = "QR code for Wireless debugging")
+            }
+            state.paired -> Text("Paired. Waiting for the phone to connect…", color = PmColors.Accent, fontSize = 13.sp)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlineButton("Close", onClick = controller::closeScreen, height = 40.dp)
-            AccentButton("Try again", onClick = controller::retryScreen, height = 40.dp, container = PmColors.Iris, content = PmColors.OnIris)
+        state.pairingError?.let { Text(it, color = PmColors.Danger, fontSize = 12.sp) }
+        if (usb.adbFound && wireless == null) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlineButton(if (typed) "Use a QR code" else "Type a code instead", onClick = { typed = !typed }, height = 34.dp)
+                if (!typed && state.pairingQr == null) OutlineButton("New QR code", onClick = controller::startQrPairing, height = 34.dp)
+            }
         }
     }
 }

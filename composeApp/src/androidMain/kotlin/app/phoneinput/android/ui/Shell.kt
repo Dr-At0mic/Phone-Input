@@ -67,7 +67,6 @@ import app.phoneinput.ui.components.IconTile
 import app.phoneinput.ui.components.pressScale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -103,13 +102,14 @@ fun ConnectedShell(
     val config = androidx.compose.ui.platform.LocalConfiguration.current
     val rail = config.screenWidthDp >= 600 || config.screenWidthDp > config.screenHeightDp
     Box(Modifier.fillMaxSize()) {
-        if (rail) {
-            Row(Modifier.fillMaxSize()) {
-                NavRail(current, stream, onSelect, onSettings)
-                Box(Modifier.weight(1f).fillMaxHeight()) { content(true) }
-            }
-        } else {
-            Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            ScreenShareStrip(stream)
+            if (rail) {
+                Row(Modifier.weight(1f).fillMaxWidth()) {
+                    NavRail(current, stream, onSelect, onSettings)
+                    Box(Modifier.weight(1f).fillMaxHeight()) { content(true) }
+                }
+            } else {
                 Box(Modifier.weight(1f).fillMaxWidth()) { content(false) }
                 if (showBottomBar) BottomBar(current, stream, onSelect)
             }
@@ -145,8 +145,8 @@ private fun BottomBar(current: Dest, stream: StreamUiState, onSelect: (Dest) -> 
         ) {
             Dest.entries.forEach { d ->
                 val selected = d == current
-                val w by animateFloatAsState(if (selected) 1.7f else 1f, PmMotion.slide(), label = "dockW")
-                DockItem(d.label, d.icon, selected, if (d == Dest.Mic) micDot(stream) else null, Modifier.weight(w)) { onSelect(d) }
+                // The selected item is as wide as its label needs; the others share what's left.
+                DockItem(d.label, d.icon, selected, if (d == Dest.Mic) micDot(stream) else null, if (selected) Modifier else Modifier.weight(1f)) { onSelect(d) }
             }
         }
     }
@@ -164,7 +164,8 @@ private fun DockItem(label: String, icon: ImageVector, selected: Boolean, dot: C
             .clip(RoundedCornerShape(17.dp))
             .background(bg)
             .clickable(src, ripple(), role = Role.Tab, onClick = onClick)
-            .semantics { this.selected = selected; contentDescription = label },
+            .semantics { this.selected = selected; contentDescription = label }
+            .padding(horizontal = if (selected) 14.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
@@ -173,7 +174,7 @@ private fun DockItem(label: String, icon: ImageVector, selected: Boolean, dot: C
             if (dot != null) Box(Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-2).dp).size(8.dp).clip(CircleShape).background(dot).border(1.5.dp, if (selected) PmColors.Text else PmColors.Surface, CircleShape))
         }
         AnimatedVisibility(selected, enter = fadeIn(PmMotion.fade()) + expandHorizontally(PmMotion.slide()), exit = fadeOut(PmMotion.exit()) + shrinkHorizontally(PmMotion.exit())) {
-            Text(label, color = fg, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+            Text(label, color = fg, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 8.dp))
         }
     }
 }

@@ -1,5 +1,7 @@
 package app.phoneinput.desktop.ui
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import app.phoneinput.ui.components.rise
 import androidx.compose.foundation.Canvas
@@ -51,7 +53,7 @@ import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 
 /** Dark-on-white QR code with a quiet zone, drawn as vector cells so it stays sharp at any size. */
 @Composable
-fun QrCode(content: String, size: Dp, modifier: Modifier = Modifier) {
+fun QrCode(content: String, size: Dp, modifier: Modifier = Modifier, label: String = "QR code: scan it with PhoneInput on your phone to connect") {
     val matrix = remember(content) {
         QRCodeWriter().encode(
             content,
@@ -67,7 +69,7 @@ fun QrCode(content: String, size: Dp, modifier: Modifier = Modifier) {
             .clip(RoundedCornerShape(size * 0.08f))
             .background(Color.White)
             .padding(size * 0.07f)
-            .semantics { contentDescription = "QR code: scan it with PhoneInput on your phone to connect" },
+            .semantics { contentDescription = label },
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val n = matrix.width
@@ -137,6 +139,38 @@ fun QrOverlay(state: DesktopState, onClose: () -> Unit) {
                 lineHeight = 21.sp,
                 textAlign = TextAlign.Center,
             )
+            OutlineButton("Close", onClick = onClose, height = 44.dp)
+        }
+    }
+}
+
+/** Pairs a phone over Wireless debugging, from the main window. */
+@Composable
+fun WirelessOverlay(state: DesktopState, controller: app.phoneinput.desktop.DesktopController, onClose: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(PmColors.Bg.copy(alpha = 0.82f))
+            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClose),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier
+                .rise(0)
+                .clip(RoundedCornerShape(app.phoneinput.ui.theme.PmRadius.Hero))
+                .background(PmColors.Surface)
+                .border(1.dp, PmColors.BorderStrong, RoundedCornerShape(app.phoneinput.ui.theme.PmRadius.Hero))
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                .verticalScroll(rememberScrollState())
+                .padding(24.dp)
+                .widthIn(max = 460.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text("Wireless setup", color = PmColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
+            Text("Do this once per phone. Then its screen opens here with full control, without a cable.", color = PmColors.TextMuted, fontSize = 13.sp, textAlign = TextAlign.Center)
+            if (!state.usb.adbFound) OutlineButton(if (state.usb.installing) "Installing…" else "Install Android tools (15 MB)", onClick = controller::installAdb, height = 38.dp)
+            WirelessSetup(state, controller)
             OutlineButton("Close", onClick = onClose, height = 44.dp)
         }
     }

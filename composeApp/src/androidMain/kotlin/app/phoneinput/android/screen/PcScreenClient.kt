@@ -50,6 +50,9 @@ class PcScreenClient(private val host: Host, private val deviceName: String) : A
     private var codec: MediaCodec? = null
     private var surface: Surface? = null
     private var config: ByteArray? = null
+
+    /** The decoder just started: pictures until the next key frame build on ones it never saw. */
+    private var needKeyFrame = true
     private var drainThread: Thread? = null
 
     fun start() {
@@ -113,7 +116,7 @@ class PcScreenClient(private val host: Host, private val deviceName: String) : A
                         end(m.message)
                         return
                     }
-                    null -> Unit
+                    is ServerMsg.ControlReady, null -> Unit
                 }
             }
         }
@@ -131,6 +134,8 @@ class PcScreenClient(private val host: Host, private val deviceName: String) : A
                 return
             }
             val c = codec ?: return
+            if (needKeyFrame && !f.keyFrame) return // some decoders never recover from these
+            needKeyFrame = false
             try {
                 val i = c.dequeueInputBuffer(20_000)
                 if (i < 0) return
@@ -175,8 +180,8 @@ class PcScreenClient(private val host: Host, private val deviceName: String) : A
                 c.queueInputBuffer(i, 0, csd.size, 0, MediaCodec.BUFFER_FLAG_CODEC_CONFIG)
             }
             codec = c
+            needKeyFrame = true
             drainThread = thread(name = "pm-pc-drain", isDaemon = true) { drain(c) }
-            // Pictures before this one referenced frames the new decoder never saw.
             if (requestKeyFrame) send(ControlMsg.KeyFrame)
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't start the decoder", e)

@@ -23,7 +23,7 @@ import kotlin.concurrent.thread
  * its sound too.
  */
 @RequiresApi(29)
-class PhoneSound(private val projection: MediaProjection) : AutoCloseable {
+class PhoneSound(private val projection: MediaProjection, private val onEnded: () -> Unit = {}) : AutoCloseable {
     @Volatile private var running = true
     private var record: AudioRecord? = null
 
@@ -56,7 +56,6 @@ class PhoneSound(private val projection: MediaProjection) : AutoCloseable {
             }
             val pcm = ShortArray(FRAME * CHANNELS)
             val out = ByteArray(1_500)
-            var seq = 0
             try {
                 while (running) {
                     var got = 0
@@ -68,13 +67,17 @@ class PhoneSound(private val projection: MediaProjection) : AutoCloseable {
                     if (got < pcm.size) break
                     val n = encoder.encode(pcm, 0, FRAME, out, 0, out.size)
                     val data = out.copyOf(n)
-                    val s = seq++
+                    val s = nextSeq++
                     ScreenChannel.sendNow { id -> Packet.PhoneAudio(id, s, data) }
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "Phone sound stopped", e)
             } finally {
-                StreamController.update { it.copy(phoneSoundOn = false) }
+                // Closed by us: whoever closed it sets the state (a new capture may already be running).
+                if (running) {
+                    running = false
+                    onEnded()
+                }
             }
         }
     }
@@ -86,9 +89,13 @@ class PhoneSound(private val projection: MediaProjection) : AutoCloseable {
             runCatching { it.release() }
         }
         record = null
+        StreamController.update { it.copy(phoneSoundOn = false) }
     }
 
     private companion object {
+        /** Goes on across restarts, so the computer doesn't take a new capture's first packets for late ones. */
+        @Volatile var nextSeq = 0
+
         const val TAG = "PhoneInput"
         const val CHANNELS = PhoneInputProtocol.SPEAKER_CHANNELS
         const val FRAME = PhoneInputProtocol.FRAME_SAMPLES

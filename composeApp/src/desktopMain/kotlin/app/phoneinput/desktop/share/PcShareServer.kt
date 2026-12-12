@@ -59,6 +59,8 @@ class PcShareServer(
     /** Types text and presses keys the way the phone's keyboard already does. */
     private val typeText: (String) -> Unit,
     private val tapKey: (code: Int, mods: Int) -> Unit,
+    /** Turns the wheel by 1/120 notches (v > 0 up, h > 0 right); false if this computer can't, then whole notches are used. */
+    private val scrollWheel: (h: Int, v: Int) -> Boolean = { _, _ -> false },
     private val onSource: (SourceConnection) -> Unit = { it.close() },
 ) : AutoCloseable {
     private val _requests = MutableStateFlow<List<ShareRequest>>(emptyList())
@@ -240,7 +242,10 @@ class PcShareServer(
         @Volatile var videoW = 0
         @Volatile var videoH = 0
         private var robot: Robot? = null
-        private var scrollRest = 0f
+        private var restH = 0f
+        private var restV = 0f
+        private var restNotch = 0f
+        private var wheelAt: Pair<Int, Int>? = null
 
         fun stop() {
             running = false
@@ -386,6 +391,7 @@ class PcShareServer(
             when (m) {
                 is ControlMsg.Touch -> {
                     val (x, y) = toScreen(m.x, m.y, m.width, m.height) ?: return
+                    wheelAt = null
                     rb.mouseMove(x, y)
                     when (m.action) {
                         ScreenWire.TOUCH_DOWN -> rb.mousePress(InputEvent.BUTTON1_DOWN_MASK)
@@ -399,18 +405,32 @@ class PcShareServer(
                         MouseButton.MIDDLE -> InputEvent.BUTTON2_DOWN_MASK
                         else -> InputEvent.BUTTON1_DOWN_MASK
                     }
+                    wheelAt = null
                     rb.mouseMove(x, y)
                     rb.mousePress(mask)
                     rb.mouseRelease(mask)
                 }
                 is ControlMsg.Scroll -> {
-                    toScreen(m.x, m.y, m.width, m.height)?.let { (x, y) -> rb.mouseMove(x, y) }
-                    // m.v > 0 scrolls up; Robot's wheel > 0 scrolls down.
-                    scrollRest += -m.v
-                    val notches = scrollRest.toInt()
-                    if (notches != 0) {
-                        scrollRest -= notches
-                        rb.mouseWheel(notches)
+                    // Only when the place changed: moving the mouse for every small step makes pages flicker.
+                    toScreen(m.x, m.y, m.width, m.height)?.let { p ->
+                        if (p != wheelAt) rb.mouseMove(p.first, p.second)
+                        wheelAt = p
+                    }
+                    restH += m.h * 120
+                    restV += m.v * 120
+                    val h = restH.toInt()
+                    val v = restV.toInt()
+                    if (h == 0 && v == 0) return
+                    restH -= h
+                    restV -= v
+                    if (!scrollWheel(h, v)) {
+                        // Whole notches only. m.v > 0 scrolls up; Robot's wheel > 0 scrolls down.
+                        restNotch -= v / 120f
+                        val notches = restNotch.toInt()
+                        if (notches != 0) {
+                            restNotch -= notches
+                            rb.mouseWheel(notches)
+                        }
                     }
                 }
                 is ControlMsg.Text -> typeText(m.text)

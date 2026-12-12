@@ -31,6 +31,8 @@ data class ScreenSessionState(
     val videoWidth: Int = 0,
     val videoHeight: Int = 0,
     val fps: Int = 0,
+    /** The phone accepts mouse and keyboard input ([ServerMsg.ControlReady]). */
+    val controlReady: Boolean = true,
 )
 
 /**
@@ -168,6 +170,10 @@ class PhoneScreenSession(
                             }
                         }
                         is ServerMsg.Error -> throw IOException(msg.message)
+                        is ServerMsg.ControlReady -> {
+                            Log.i("Phone screen: the phone ${if (msg.ready) "accepts" else "doesn't accept"} mouse and keyboard input")
+                            _state.update { it.copy(controlReady = msg.ready) }
+                        }
                         is ServerMsg.Displays, is ServerMsg.State -> Unit
                         null -> Unit
                     }

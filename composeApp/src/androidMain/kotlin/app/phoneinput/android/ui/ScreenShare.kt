@@ -1,6 +1,8 @@
 package app.phoneinput.android.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -38,9 +40,11 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.phoneinput.android.AppSettings
+import app.phoneinput.android.screen.ControlService
 import app.phoneinput.android.stream.ScreenChannel
 import app.phoneinput.android.stream.StreamController
 import app.phoneinput.android.stream.StreamUiState
@@ -55,17 +59,12 @@ import app.phoneinput.ui.theme.PmRadius
 
 /**
  * Screen sharing on the phone: the question when the computer asks to show this screen, and a strip
- * while it's shown, with Pause, Control and Stop. Drawn over every connected screen.
+ * while it's shown ([ScreenShareStrip]), with Pause, Control and Stop. The question covers every
+ * connected screen.
  */
 @Composable
 fun ScreenShareOverlay(stream: StreamUiState, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize()) {
-        AnimatedVisibility(
-            visible = stream.screenShared,
-            enter = slideInVertically { -it } + fadeIn(),
-            exit = slideOutVertically { -it } + fadeOut(),
-            modifier = Modifier.align(Alignment.TopCenter),
-        ) { SharedStrip(stream) }
         val ask = stream.screenAsk
         if (ask != null) {
             Box(Modifier.fillMaxSize().background(PmColors.Bg.copy(alpha = 0.72f)).clickable(enabled = false) {})
@@ -150,12 +149,27 @@ private fun AskSheet(stream: StreamUiState) {
     }
 }
 
+/** The "screen is shown" strip. It takes its own space above the page, so it never covers cards. */
+@Composable
+fun ScreenShareStrip(stream: StreamUiState) {
+    AnimatedVisibility(
+        visible = stream.screenShared,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut(),
+    ) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { SharedStrip(stream) }
+    }
+}
+
 @Composable
 private fun SharedStrip(stream: StreamUiState) {
-    val computer = computerName(stream, "this computer")
+    val context = LocalContext.current
+    val computer = computerName(stream, "Your computer")
+    // Basic mode without the Accessibility service: the computer's clicks can't do anything.
+    val blocked = stream.basicSharing && stream.screenControl && !stream.basicControlReady && ControlService.available(context)
     val color = if (stream.screenPaused) PmColors.Warn else PmColors.Iris
     Row(
-        Modifier.statusBarsPadding().padding(horizontal = 12.dp, vertical = 6.dp).fillMaxWidth().widthIn(max = 560.dp)
+        Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 10.dp).widthIn(max = 560.dp).fillMaxWidth()
             .shadow(12.dp, RoundedCornerShape(PmRadius.Tile))
             .clip(RoundedCornerShape(PmRadius.Tile))
             .background(if (stream.screenPaused) PmColors.WarnBg else PmColors.IrisBg)
@@ -165,20 +179,37 @@ private fun SharedStrip(stream: StreamUiState) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         PulseDot(color, pulsing = !stream.screenPaused, size = 8.dp)
-        Column(Modifier.weight(1f)) {
+        Column(
+            Modifier.weight(1f).then(
+                if (blocked) Modifier.clickable(role = Role.Button, onClickLabel = "Turn on PhoneInput control") { openAccessibilitySettings(context) } else Modifier,
+            ),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
             Text(
-                if (stream.screenPaused) "Paused" else "Shown on $computer",
+                if (stream.screenPaused) "Sharing paused" else "Screen shared",
                 color = PmColors.Text,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
             )
             Text(
-                (if (stream.screenControl) "It can use this phone" else "View only") +
-                    (stream.screenCode?.let { " · code ${it.chunked(3).joinToString(" ")}" } ?: ""),
+                computer,
                 color = PmColors.TextMuted,
                 fontSize = 12.sp,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                when {
+                    blocked -> "Can't be controlled yet. Tap to fix"
+                    else -> (if (stream.screenControl) "Can control" else "View only") +
+                        (stream.screenCode?.let { " · ${it.chunked(3).joinToString("\u00A0")}" } ?: "")
+                },
+                color = if (blocked) PmColors.Warn else PmColors.TextMuted,
+                fontSize = 12.sp,
+                lineHeight = 15.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         StripButton(if (stream.screenControl) PmIcons.Mouse else PmIcons.Lock, if (stream.screenControl) "Make view only" else "Allow control") {
@@ -188,6 +219,13 @@ private fun SharedStrip(stream: StreamUiState) {
             ScreenChannel.setPaused(!stream.screenPaused)
         }
         StripButton(PmIcons.Stop, "Stop sharing", tint = PmColors.Danger) { ScreenChannel.stop() }
+    }
+}
+
+/** Android's Accessibility page, where "PhoneInput control" is turned on. */
+internal fun openAccessibilitySettings(context: android.content.Context) {
+    runCatching {
+        context.startActivity(android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
 

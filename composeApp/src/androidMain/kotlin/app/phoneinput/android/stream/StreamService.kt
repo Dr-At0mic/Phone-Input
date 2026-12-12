@@ -236,8 +236,18 @@ class StreamService : Service() {
         val p = runCatching { mgr.getMediaProjection(code, data) }.getOrNull()
         if (p == null) {
             android.util.Log.w("PhoneInput", "Screen recording consent didn't give a projection")
+            when (purpose) {
+                ProjectionPurpose.Screen -> ScreenChannel.cancelBasic()
+                ProjectionPurpose.Sound -> StreamController.phoneSoundFailed("Android didn't allow recording the phone's sound. Try again.")
+            }
             return
         }
+        // Android ends the old permission as soon as a new one is given, and everything that used it
+        // goes silent with it: close those, so they start again below with the new one.
+        phoneSound?.close()
+        phoneSound = null
+        basicSource?.close()
+        basicSource = null
         projection?.stop()
         projection = p
         p.registerCallback(object : android.media.projection.MediaProjection.Callback() {
@@ -247,7 +257,7 @@ class StreamService : Service() {
                         projection = null
                         stopBasic()
                         stopSound()
-                        if (StreamController.state.value.phoneSound) StreamController.update { it.copy(phoneSound = false) }
+                        if (StreamController.state.value.phoneSound) StreamController.setPhoneSound(false)
                     }
                 }
             }
@@ -263,13 +273,17 @@ class StreamService : Service() {
     private fun startBasic(host: Host, p: android.media.projection.MediaProjection) {
         basicSource?.close()
         StreamController.update { it.copy(basicSharing = true) }
-        basicSource = app.phoneinput.android.screen.BasicSource(this, host, p, deviceName()) { error ->
+        lateinit var source: app.phoneinput.android.screen.BasicSource
+        source = app.phoneinput.android.screen.BasicSource(this, host, p, deviceName()) { error ->
             main.post {
+                if (basicSource !== source) return@post // already replaced or stopped
                 basicSource = null
                 StreamController.update { it.copy(basicSharing = false, screenCode = null, screenMessage = error ?: it.screenMessage) }
                 releaseProjectionIfIdle()
             }
-        }.also { it.start() }
+        }
+        basicSource = source
+        source.start()
     }
 
     private fun stopBasic() {
@@ -286,9 +300,22 @@ class StreamService : Service() {
             StreamController.update { it.copy(projectionAsk = ProjectionPurpose.Sound) }
             return
         }
-        phoneSound = runCatching { PhoneSound(p).also { it.start() } }
-            .onFailure { android.util.Log.w("PhoneInput", "Phone sound failed", it) }
-            .getOrNull()
+        lateinit var sound: PhoneSound
+        sound = PhoneSound(p) {
+            main.post {
+                if (phoneSound !== sound) return@post
+                stopSound()
+                StreamController.phoneSoundFailed("Android stopped recording the phone's sound. Turn it on again.")
+            }
+        }
+        runCatching { sound.start() }
+            .onSuccess { phoneSound = sound }
+            .onFailure {
+                android.util.Log.w("PhoneInput", "Phone sound failed", it)
+                sound.close()
+                releaseProjectionIfIdle()
+                StreamController.phoneSoundFailed("Couldn't record the phone's sound: ${it.message ?: "Android refused"}.")
+            }
     }
 
     private fun stopSound() {

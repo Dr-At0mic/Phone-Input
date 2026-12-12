@@ -119,26 +119,28 @@ fun TitleStatus(state: DesktopState) {
 @Composable
 fun DesktopRoot(state: DesktopState, controller: DesktopController) {
     var showQr by remember { mutableStateOf(false) }
+    var showWireless by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxSize()) {
-        DesktopLayout(state, controller, onShowQr = { showQr = true })
+        DesktopLayout(state, controller, onShowQr = { showQr = true }, onWireless = { showWireless = true })
         if (showQr) QrOverlay(state, onClose = { showQr = false })
+        if (showWireless) WirelessOverlay(state, controller, onClose = { showWireless = false })
     }
 }
 
 @Composable
-private fun DesktopLayout(state: DesktopState, controller: DesktopController, onShowQr: () -> Unit) {
+private fun DesktopLayout(state: DesktopState, controller: DesktopController, onShowQr: () -> Unit, onWireless: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(PmColors.Bg)) {
         if (maxWidth >= 820.dp) {
             Row(Modifier.fillMaxSize()) {
                 Sidebar(state, controller, onShowQr, Modifier.width(280.dp).fillMaxHeight())
                 Box(Modifier.width(1.dp).fillMaxHeight().background(PmColors.Border))
-                MainPane(state, controller, Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()))
+                MainPane(state, controller, onWireless, Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()))
             }
         } else {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Sidebar(state, controller, onShowQr, Modifier.fillMaxWidth(), scroll = false)
                 Box(Modifier.fillMaxWidth().height(1.dp).background(PmColors.Border))
-                MainPane(state, controller, Modifier.fillMaxWidth())
+                MainPane(state, controller, onWireless, Modifier.fillMaxWidth())
             }
         }
     }
@@ -317,7 +319,7 @@ private fun ThisComputer(state: DesktopState, controller: DesktopController, onS
 // Main pane
 
 @Composable
-private fun MainPane(state: DesktopState, controller: DesktopController, modifier: Modifier) {
+private fun MainPane(state: DesktopState, controller: DesktopController, onWireless: () -> Unit, modifier: Modifier) {
     Column(modifier.padding(28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         val update = state.update
         val hidden = (update as? UpdateState.Available)?.release?.version ?: (update as? UpdateState.Ready)?.release?.version
@@ -341,7 +343,7 @@ private fun MainPane(state: DesktopState, controller: DesktopController, modifie
             EmptyState(state, controller)
         } else {
             key(state.active?.sessionId) { Box(Modifier.rise(0)) { ActiveCard(state, controller) } }
-            Box(Modifier.rise(1)) { ScreenCard(state, controller) }
+            Box(Modifier.rise(1)) { ScreenCard(state, controller, onWireless) }
             BoxWithConstraints(Modifier.fillMaxWidth().rise(2)) {
                 val twoColumns = maxWidth >= 640.dp
                 if (twoColumns) {
@@ -541,7 +543,7 @@ private fun HeroStat(label: String, value: String, modifier: Modifier) {
 /** A phone asks to control the mouse and keyboard. */
 /** Shows the active phone's screen in its own window, where this computer's mouse and keyboard control it. */
 @Composable
-private fun ScreenCard(state: DesktopState, controller: DesktopController) {
+private fun ScreenCard(state: DesktopState, controller: DesktopController, onWireless: () -> Unit) {
     val active = state.active ?: return
     val open = state.screen
     Row(
@@ -556,7 +558,7 @@ private fun ScreenCard(state: DesktopState, controller: DesktopController) {
             Text("Phone screen", color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(
                 if (open != null) "${open.phoneName}'s screen is open in its own window."
-                else "See ${active.name}'s screen here and use it with this mouse and keyboard. Needs USB or Wireless debugging.",
+                else "See ${active.name}'s screen here and use it with this mouse and keyboard. For full control, use a USB cable or Wireless setup.",
                 color = PmColors.TextMuted,
                 fontSize = 12.sp,
             )
@@ -564,6 +566,7 @@ private fun ScreenCard(state: DesktopState, controller: DesktopController) {
         if (open != null) {
             OutlineButton("Stop", onClick = controller::closeScreen, height = 40.dp, contentColor = PmColors.Danger, borderColor = PmColors.DangerLine)
         } else {
+            OutlineButton("Wireless setup", onClick = onWireless, icon = PmIcons.Wifi, height = 40.dp)
             AccentButton("Open phone screen", onClick = { controller.openScreen(active.sessionId) }, icon = PmIcons.Screen, height = 40.dp, container = PmColors.Iris, content = PmColors.OnIris)
         }
     }

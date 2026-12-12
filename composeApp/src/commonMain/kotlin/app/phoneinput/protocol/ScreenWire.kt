@@ -34,6 +34,9 @@ object ScreenWire {
     const val T_DISPLAYS = 5
     const val T_STATE = 6
 
+    /** Basic mode, phone → computer: whether its Accessibility service is on, so input can work at all. */
+    const val T_CONTROL_READY = 7
+
     /** TCP port of the computer's screen service (PC screen on the phone; Basic mode). Encrypted. */
     const val SCREEN_PORT = 5826
 
@@ -103,6 +106,9 @@ sealed class ServerMsg {
     /** The computer lets the phone control it (false: view only); paused freezes the picture. */
     data class State(val control: Boolean, val paused: Boolean) : ServerMsg()
 
+    /** Basic mode: the phone can be controlled (its "PhoneInput control" service is on). */
+    data class ControlReady(val ready: Boolean) : ServerMsg()
+
     fun encode(): ByteArray = when (this) {
         is Hello -> ScreenWire.frame(ScreenWire.T_HELLO, Bytes().u8(version).u16(sdk).str(model).done())
         is VideoSize -> ScreenWire.frame(ScreenWire.T_VIDEO_SIZE, Bytes().u16(width).u16(height).u16(screenWidth).u16(screenHeight).done())
@@ -113,6 +119,7 @@ sealed class ServerMsg {
             Bytes().u8(current).u8(displays.size).apply { displays.forEach { u16(it.width).u16(it.height).str(it.name) } }.done(),
         )
         is State -> ScreenWire.frame(ScreenWire.T_STATE, Bytes().u8((if (control) 1 else 0) or (if (paused) 2 else 0)).done())
+        is ControlReady -> ScreenWire.frame(ScreenWire.T_CONTROL_READY, Bytes().u8(if (ready) 1 else 0).done())
     }
 
     companion object {
@@ -132,6 +139,7 @@ sealed class ServerMsg {
                     Displays(List(r.u8()) { Display(r.u16(), r.u16(), r.str()) }, current)
                 }
                 ScreenWire.T_STATE -> r.u8().let { State(it and 1 != 0, it and 2 != 0) }
+                ScreenWire.T_CONTROL_READY -> ControlReady(r.u8() == 1)
                 else -> null
             }
         }

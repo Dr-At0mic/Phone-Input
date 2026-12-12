@@ -2,19 +2,28 @@ Use your Android phone as a microphone, speaker, mouse and keyboard for your Win
 
 ## What's new
 
-**See and control your phone from the computer, and your computer from the phone.**
+**Fixes and easier control for screen sharing.** Update PhoneInput on both the phone and the computer: the fixes need v1.4.1 on both.
 
-Screen sharing needs v1.4.0 on both the phone and the computer. It is new, so please [report any problems](https://github.com/Dr-At0mic/Phone-Input/issues).
+**Fixed**
 
-- **Phone screen on the computer.** Press *Open phone screen* on the computer and tap Allow on the phone. Use the phone with the computer's mouse and keyboard.
-  - **Full control** needs USB debugging or Wireless debugging turned on.
-  - **Basic mode** works without debugging. Android asks to record the screen each time, and controlling the phone needs *PhoneInput control* turned on in Android's Accessibility settings.
-- **Computer screen on the phone.** Open the new *Screen* tab on the phone, tap *Open*, then click Allow on the computer. Tap to click, or move the pointer like a touchpad. The phone can only watch unless you let it use the mouse and keyboard.
-- **Phone sound on the computer.** Play the phone's videos and music through the computer's speakers.
-- **Encrypted screen connections.** Where a 6-digit code is shown, check that it matches on both devices before you allow.
-- **Privacy policy.** It now covers screen sharing and the Accessibility service; see [PRIVACY.md](https://github.com/Dr-At0mic/Phone-Input/blob/main/PRIVACY.md).
+- **Phone sound on the computer** no longer stops, or stays on "Starting…", when you share the phone's screen.
+- **Phone control that did nothing.** If the phone can't be controlled yet, both screens now say so and show what to turn on. When USB or Wireless debugging is on, *Use full control* switches over without starting again.
+- **Black screen** that could appear when opening the computer's screen on the phone.
+- The "Screen shared" strip no longer covers the page, and the bottom bar no longer cuts off the selected tab.
 
-Not included yet: clipboard sync. Screen sharing doesn't work over Bluetooth.
+**New when using the computer from the phone**
+
+- **Zoom** up to 6×: pinch, use + and −, or draw a box around the part you want. Taps, drags and scrolling land in the right place while zoomed.
+- **Smoother scrolling** with two fingers, in any direction.
+- **Floating scroll wheel** you can drag anywhere and close when done.
+- **Gesture guide**, shown the first time and from the **?** button.
+
+**New when using the phone from the computer**
+
+- **Wireless setup** pairs a phone for Wireless debugging with a QR code, no cable needed (Android 11 and later). This is new and hasn't been tested on a real phone yet; you can also type the pairing code instead.
+- **Ask again** on the phone's *Screen* page undoes "Don't ask again" for a computer.
+
+Please [report any problems](https://github.com/Dr-At0mic/Phone-Input/issues). Not included yet: clipboard sync. Screen sharing doesn't work over Bluetooth.
 
 ## Downloads
 

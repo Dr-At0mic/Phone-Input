@@ -12,7 +12,13 @@ import java.util.concurrent.TimeUnit
 import java.util.zip.ZipInputStream
 import kotlin.concurrent.thread
 
-data class UsbDevice(val serial: String, val model: String, val state: State) {
+data class UsbDevice(
+    val serial: String,
+    val model: String,
+    val state: State,
+    /** The phone's own serial number: the same for its cable and its wireless connection. */
+    val hardware: String = serial,
+) {
     enum class State { Ready, Unauthorized, Offline }
 
     /** Wireless-debugging entries look like ip:port or mDNS names; everything else is a cable. */
@@ -43,6 +49,7 @@ class AdbBridge(
     @Volatile private var running = false
     @Volatile private var status = UsbStatus()
     private val reversed = HashSet<String>()
+    private val hardware = HashMap<String, String>()
 
     private val ownToolsDir: File = (System.getenv("LOCALAPPDATA")?.let { File(it, "PhoneInput") }
         ?: File(System.getProperty("user.home"), ".local/share/phoneinput")).resolve("platform-tools")
@@ -71,9 +78,15 @@ class AdbBridge(
             publish(status.copy(adbPath = adb, error = "adb isn't responding"))
             return
         }
-        val devices = out.lines().drop(1).mapNotNull { parseDevice(it) }
+        val devices = out.lines().drop(1).mapNotNull { parseDevice(it) }.map { d ->
+            if (d.state != UsbDevice.State.Ready) return@map d
+            val id = hardware[d.serial]
+                ?: run(adb, "-s", d.serial, "shell", "getprop", "ro.serialno")?.trim()?.takeIf { it.isNotEmpty() }?.also { hardware[d.serial] = it }
+            if (id == null) d else d.copy(hardware = id)
+        }
         val present = devices.map { it.serial }.toSet()
         reversed.retainAll(present)
+        hardware.keys.retainAll(present)
         for (d in devices) {
             if (d.state != UsbDevice.State.Ready || d.serial in reversed) continue
             if (run(adb, "-s", d.serial, "reverse", "tcp:$port", "tcp:$port") != null) {
@@ -118,11 +131,7 @@ class AdbBridge(
         Log.i("Paired over Wireless debugging with $pairAddress")
         val host = pairAddress.substringBeforeLast(':').trim()
         val target = connectAddress.trim().ifEmpty {
-            // `adb mdns services` lists "<name> _adb-tls-connect._tcp <ip:port>" for paired phones.
-            runCapture(adb, "mdns", "services")?.lines()
-                ?.firstOrNull { "_adb-tls-connect" in it && host in it }
-                ?.trim()?.split(Regex("\\s+"))?.lastOrNull { ':' in it }
-                .orEmpty()
+            mdnsServices(adb).firstOrNull { it.type.startsWith("_adb-tls-connect") && it.address.startsWith("$host:") }?.address.orEmpty()
         }
         // Without an address adb usually connects to a paired phone by itself within seconds.
         if (target.isEmpty()) return null
@@ -130,6 +139,23 @@ class AdbBridge(
         poll()
         return if (out != null && "connected" in out && "failed" !in out && "cannot" !in out) null else out?.trim() ?: "Couldn't connect to $target."
     }
+
+    /**
+     * Wireless debugging by QR code: waits until a phone scans the code for [name] (it then announces
+     * a pairing service with that name), and pairs with [password]. Returns null on success, else what
+     * went wrong; also null when [cancelled].
+     */
+    fun pairByQr(name: String, password: String, cancelled: () -> Boolean): String? {
+        while (running && !cancelled()) {
+            val adb = adbPath
+            val service = adb?.let { a -> mdnsServices(a).firstOrNull { it.name == name && it.type.startsWith("_adb-tls-pairing") } }
+            if (service != null) return pairWireless(service.address, password, "")
+            Thread.sleep(1_000)
+        }
+        return null
+    }
+
+    private fun mdnsServices(adb: String): List<MdnsService> = parseMdns(runCapture(adb, "mdns", "services").orEmpty())
 
     /** Runs adb and returns its output whatever the exit code (null if it couldn't run or hung). */
     private fun runCapture(vararg cmd: String): String? = try {
@@ -224,4 +250,12 @@ class AdbBridge(
     override fun close() {
         running = false
     }
+}
+
+/** One line of `adb mdns services`: "<name> <type> <ip:port>", separated by tabs or spaces. */
+internal data class MdnsService(val name: String, val type: String, val address: String)
+
+internal fun parseMdns(out: String): List<MdnsService> = out.lines().mapNotNull { line ->
+    val p = line.trim().split(Regex("\\s+"))
+    if (p.size >= 3 && p[1].startsWith("_adb") && ':' in p.last()) MdnsService(p[0], p[1], p.last()) else null
 }

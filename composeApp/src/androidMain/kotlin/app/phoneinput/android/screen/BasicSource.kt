@@ -78,6 +78,7 @@ class BasicSource(
         val out = ch.output
         send(out, ControlMsg.SourceHello(ScreenWire.VERSION, deviceName, Build.MODEL).encode())
         send(out, ServerMsg.Hello(ScreenWire.VERSION, Build.MODEL, Build.VERSION.SDK_INT).encode())
+        tellControl(out, force = true)
         thread(name = "pm-basic-input", isDaemon = true) { readInput(ch) }
 
         var size = screenSize()
@@ -145,6 +146,7 @@ class BasicSource(
                 val now = System.currentTimeMillis()
                 if (now - lastCheck > 500) {
                     lastCheck = now
+                    tellControl(out)
                     val size = screenSize()
                     if (size.first != screenW || size.second != screenH) return size
                 }
@@ -156,6 +158,17 @@ class BasicSource(
             runCatching { c.release() }
             runCatching { surface.release() }
         }
+    }
+
+    private var controlReady = false
+
+    /** Tells the computer (and this app's own UI) whether taps can work: the Accessibility service is on. */
+    private fun tellControl(out: OutputStream, force: Boolean = false) {
+        val ready = ControlService.instance != null
+        if (!force && ready == controlReady) return
+        controlReady = ready
+        StreamController.update { it.copy(basicControlReady = ready) }
+        send(out, ServerMsg.ControlReady(ready).encode())
     }
 
     private fun send(out: OutputStream, bytes: ByteArray) {

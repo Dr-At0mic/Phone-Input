@@ -336,7 +336,7 @@ private fun ProjectionConsent(stream: app.phoneinput.android.stream.StreamUiStat
             context.startService(app.phoneinput.android.stream.StreamService.projectionIntent(context, result.resultCode, data, p))
         } else when (p) {
             app.phoneinput.android.stream.ProjectionPurpose.Screen -> app.phoneinput.android.stream.ScreenChannel.cancelBasic()
-            app.phoneinput.android.stream.ProjectionPurpose.Sound -> StreamController.update { it.copy(phoneSound = false) }
+            app.phoneinput.android.stream.ProjectionPurpose.Sound -> StreamController.setPhoneSound(false)
         }
     }
     androidx.compose.runtime.LaunchedEffect(purpose) {
@@ -350,7 +350,11 @@ private fun ProjectionConsent(stream: app.phoneinput.android.stream.StreamUiStat
         } else {
             mgr.createScreenCaptureIntent()
         }
-        runCatching { launcher.launch(intent) }.onFailure { pendingProjection = null }
+        runCatching { launcher.launch(intent) }.onFailure {
+            pendingProjection = null
+            if (purpose == app.phoneinput.android.stream.ProjectionPurpose.Sound) StreamController.setPhoneSound(false)
+            else app.phoneinput.android.stream.ScreenChannel.cancelBasic()
+        }
     }
 }
 
