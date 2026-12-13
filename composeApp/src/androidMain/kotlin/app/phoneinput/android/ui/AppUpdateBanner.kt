@@ -12,6 +12,8 @@ import androidx.compose.ui.platform.LocalContext
 import app.phoneinput.android.update.AppUpdates
 import app.phoneinput.ui.components.UpdateBanner
 import app.phoneinput.update.UpdateState
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** The shared update card wired to [AppUpdates]; "Later" hides it until a newer version shows up. */
 @Composable
@@ -27,7 +29,7 @@ fun AppUpdateBanner() {
     if (version != null && version == dismissed) return
     UpdateBanner(
         state = state,
-        installLabel = "Install",
+        installLabel = stringResource(Res.string.common_install),
         onDownload = { AppUpdates.download() },
         onInstall = { AppUpdates.install(context) },
         onOpenPage = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } },

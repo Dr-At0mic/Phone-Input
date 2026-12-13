@@ -81,6 +81,8 @@ import app.phoneinput.ui.components.PulseDot
 import app.phoneinput.ui.components.SegmentedControl
 import app.phoneinput.ui.components.rise
 import androidx.compose.foundation.border
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** One row of the computer list: a saved host, a discovered one, or both. */
 private data class HostItem(val host: Host, val saved: Boolean, val online: Boolean)
@@ -124,8 +126,8 @@ fun ConnectScreen(
                 QrHero(enabled = idle && !qrBusy, busy = qrBusy, onScanQr = onScanQr, modifier = Modifier.rise(1))
                 Row(Modifier.padding(top = 10.dp).rise(2), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PulseDot(PmColors.Accent, pulsing = true)
-                    SectionLabel("On this Wi-Fi", Modifier.weight(1f))
-                    Text(if (found.isEmpty()) "Searching…" else "${found.size} found", color = PmColors.TextFaint, fontSize = 12.sp, fontFamily = PmMono)
+                    SectionLabel(stringResource(Res.string.connect_on_this_wifi), Modifier.weight(1f))
+                    Text(if (found.isEmpty()) stringResource(Res.string.connect_searching) else stringResource(Res.string.connect_found_count, found.size), color = PmColors.TextFaint, fontSize = 12.sp, fontFamily = PmMono)
                 }
                 if (items.isEmpty()) {
                     val context = androidx.compose.ui.platform.LocalContext.current
@@ -134,12 +136,12 @@ fun ConnectScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(
-                            "Open PhoneInput on your Windows or Linux computer. It shows up here when both are on the same Wi-Fi.",
+                            stringResource(Res.string.connect_no_computers_intro),
                             color = PmColors.TextMuted,
                             fontSize = 14.sp,
                             lineHeight = 21.sp,
                         )
-                        OutlineButton("Don't have it? Get the computer app", onClick = { shareDownloadLink(context) }, icon = PmIcons.Monitor, height = 40.dp, horizontalPadding = 14.dp)
+                        OutlineButton(stringResource(Res.string.connect_get_computer_app), onClick = { shareDownloadLink(context) }, icon = PmIcons.Monitor, height = 40.dp, horizontalPadding = 14.dp)
                     }
                 } else {
                     // Only the list scrolls, and only when there are more computers than fit.
@@ -161,15 +163,15 @@ fun ConnectScreen(
     }
     val status: @Composable () -> Unit = {
         AppUpdateBanner()
-        if (permissionDenied) Banner("PhoneInput needs microphone permission to stream. Allow it in the prompt or in system settings.", PmColors.Warn)
+        if (permissionDenied) Banner(stringResource(Res.string.connect_microphone_permission), PmColors.Warn)
         stream.lastError?.let { Banner(it, PmColors.Warn) }
         if (!idle) {
-            AccentButton("Connected to ${stream.host?.name ?: "computer"}: open", onClick = onOpenLive, modifier = Modifier.fillMaxWidth())
+            AccentButton(stringResource(Res.string.connect_connected_open, stream.host?.name ?: stringResource(Res.string.connect_computer)), onClick = onOpenLive, modifier = Modifier.fillMaxWidth())
         }
     }
     val actions: @Composable () -> Unit = {
         if (mode == Transport.WiFi) OutlineButton(
-            "Type an address",
+            stringResource(Res.string.connect_type_address),
             onClick = { adding = true },
             icon = PmIcons.Plus,
             enabled = idle,
@@ -229,9 +231,9 @@ fun ConnectScreen(
     }
     editing?.let { host ->
         HostEditDialog(
-            title = "Edit computer",
+            title = stringResource(Res.string.connect_edit_computer),
             initial = host,
-            confirmLabel = "Save",
+            confirmLabel = stringResource(Res.string.connect_save),
             onConfirm = { updated ->
                 settings.updateHost(host, updated)
                 editing = null
@@ -241,9 +243,9 @@ fun ConnectScreen(
     }
     if (adding) {
         HostEditDialog(
-            title = "Add computer",
+            title = stringResource(Res.string.connect_add_computer),
             initial = null,
-            confirmLabel = "Connect",
+            confirmLabel = stringResource(Res.string.common_step_connect_title),
             onConfirm = {
                 adding = false
                 settings.rememberHost(it)
@@ -261,15 +263,15 @@ private fun TopBar(onSettings: () -> Unit) {
             Icon(PmIcons.Phone, contentDescription = null, tint = PmColors.OnAccent, modifier = Modifier.size(17.dp))
         }
         Text("PhoneInput", color = PmColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = PmDisplay, modifier = Modifier.padding(start = 10.dp).weight(1f))
-        BarIconButton(PmIcons.Sliders, "Settings", onSettings)
+        BarIconButton(PmIcons.Sliders, stringResource(Res.string.common_settings), onSettings)
     }
 }
 
 @Composable
 private fun Title(compact: Boolean) {
     Column(Modifier.rise(0), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text("Connect", color = PmColors.Text, fontSize = if (compact) 28.sp else 34.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, letterSpacing = (-0.6).sp)
-        Text("Pick how this phone reaches your computer.", color = PmColors.TextMuted, fontSize = 15.sp)
+        Text(stringResource(Res.string.common_step_connect_title), color = PmColors.Text, fontSize = if (compact) 28.sp else 34.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, letterSpacing = (-0.6).sp)
+        Text(stringResource(Res.string.connect_connect_subtitle), color = PmColors.TextMuted, fontSize = 15.sp)
     }
 }
 
@@ -289,8 +291,8 @@ private fun QrHero(enabled: Boolean, busy: Boolean, onScanQr: () -> Unit, modifi
                 Icon(PmIcons.Qr, contentDescription = null, tint = PmColors.OnAccent, modifier = Modifier.size(26.dp))
             }
             Column(Modifier.weight(1f)) {
-                Text(if (busy) "Connecting…" else "Scan the QR code", color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                Text("Fastest. It's on the computer app.", color = PmColors.AccentSoft, fontSize = 14.sp)
+                Text(if (busy) stringResource(Res.string.common_connecting) else stringResource(Res.string.connect_scan_qr), color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(Res.string.connect_qr_helper), color = PmColors.AccentSoft, fontSize = 14.sp)
             }
             Icon(PmIcons.Chevron, contentDescription = null, tint = PmColors.Accent, modifier = Modifier.size(20.dp))
         }
@@ -300,7 +302,7 @@ private fun QrHero(enabled: Boolean, busy: Boolean, onScanQr: () -> Unit, modifi
 @Composable
 private fun TransportSelector(mode: Transport, onSelect: (Transport) -> Unit) {
     val all = listOf(Transport.WiFi, Transport.Usb, Transport.Bluetooth)
-    SegmentedControl(all.map { it.label }, all.indexOf(mode), { onSelect(all[it]) }, Modifier.rise(1))
+    SegmentedControl(all.map { localizedTransport(it) }, all.indexOf(mode), { onSelect(all[it]) }, Modifier.rise(1))
 }
 
 /** USB mode: a short checklist and one Connect button. */
@@ -313,13 +315,13 @@ private fun UsbPanel(modifier: Modifier, enabled: Boolean, onConnect: () -> Unit
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IconTile(PmIcons.Usb, size = 44.dp, tint = PmColors.Iris, background = PmColors.IrisBg)
-                Text("Lowest lag, no Wi-Fi", color = PmColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(Res.string.connect_lowest_lag), color = PmColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
-            UsbStep(1, "Turn on USB debugging: Settings › About phone › tap Build number 7 times, then Developer options › USB debugging.")
-            UsbStep(2, "Plug the phone into the computer and tap Allow when asked.")
-            UsbStep(3, "Keep PhoneInput open on the computer; it prepares the cable link by itself.")
+            UsbStep(1, stringResource(Res.string.connect_usb_step_1))
+            UsbStep(2, stringResource(Res.string.connect_usb_step_2))
+            UsbStep(3, stringResource(Res.string.connect_usb_step_3))
         }
-        AccentButton("Connect over USB", onClick = onConnect, icon = PmIcons.Usb, enabled = enabled, modifier = Modifier.fillMaxWidth(), height = 52.dp)
+        AccentButton(stringResource(Res.string.connect_connect_usb), onClick = onConnect, icon = PmIcons.Usb, enabled = enabled, modifier = Modifier.fillMaxWidth(), height = 52.dp)
     }
 }
 
@@ -335,6 +337,7 @@ internal fun UsbStep(n: Int, text: String) {
 
 @Composable
 private fun RowScope.TransportOption(label: String, icon: ImageVector, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+    val comingSoon = stringResource(Res.string.connect_coming_soon)
     Row(
         Modifier
             .weight(1f)
@@ -342,7 +345,7 @@ private fun RowScope.TransportOption(label: String, icon: ImageVector, selected:
             .clip(RoundedCornerShape(10.dp))
             .background(if (selected) PmColors.Border else Color.Transparent)
             .selectable(selected = selected, enabled = enabled, role = Role.Tab, onClick = onClick)
-            .semantics { if (!enabled) stateDescription = "Coming soon" },
+            .semantics { if (!enabled) stateDescription = comingSoon },
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -376,8 +379,8 @@ private fun HostRow(item: HostItem, primary: Boolean, enabled: Boolean, onConnec
             // The green dot on the icon already says "on Wi-Fi now".
             val status = when {
                 item.online && host.os != HostOs.Unknown -> host.os.label
-                item.online -> "On Wi-Fi"
-                else -> "Saved · not seen"
+                item.online -> stringResource(Res.string.connect_on_wifi)
+                else -> stringResource(Res.string.connect_saved_not_seen)
             }
             Text(status, color = if (item.online) PmColors.Accent else PmColors.TextMuted, fontSize = 12.sp, maxLines = 1)
             Text(
@@ -389,10 +392,10 @@ private fun HostRow(item: HostItem, primary: Boolean, enabled: Boolean, onConnec
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (primary) AccentButton("Connect", onClick = onConnect, enabled = enabled, height = 40.dp, horizontalPadding = 14.dp)
-        else OutlineButton("Connect", onClick = onConnect, enabled = enabled, height = 40.dp, horizontalPadding = 14.dp)
+        if (primary) AccentButton(stringResource(Res.string.common_step_connect_title), onClick = onConnect, enabled = enabled, height = 40.dp, horizontalPadding = 14.dp)
+        else OutlineButton(stringResource(Res.string.common_step_connect_title), onClick = onConnect, enabled = enabled, height = 40.dp, horizontalPadding = 14.dp)
         if (onOptions != null) {
-            RoundIconButton(PmIcons.More, "More options for ${host.name}", onOptions, 40.dp, Color.Transparent, PmColors.TextMuted, iconSize = 20.dp)
+            RoundIconButton(PmIcons.More, stringResource(Res.string.connect_more_options, host.name), onOptions, 40.dp, Color.Transparent, PmColors.TextMuted, iconSize = 20.dp)
         }
     }
 }
@@ -409,24 +412,24 @@ private fun HostOptionsDialog(host: Host, onEdit: () -> Unit, onRemove: () -> Un
                 Text(host.key, color = PmColors.TextMuted, fontSize = 13.sp, fontFamily = PmMono)
                 if (confirmRemove) {
                     Text(
-                        "Remove ${host.name} from your saved computers? It will still appear when found on Wi-Fi.",
+                        stringResource(Res.string.connect_remove_confirmation, host.name),
                         color = PmColors.Text,
                         fontSize = 14.sp,
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 } else {
-                    DialogAction(PmIcons.Pencil, "Rename or edit address", PmColors.Text, onEdit)
-                    DialogAction(PmIcons.Trash, "Remove", PmColors.Danger) { confirmRemove = true }
+                    DialogAction(PmIcons.Pencil, stringResource(Res.string.connect_rename_edit_address), PmColors.Text, onEdit)
+                    DialogAction(PmIcons.Trash, stringResource(Res.string.connect_remove), PmColors.Danger) { confirmRemove = true }
                 }
             }
         },
         confirmButton = {
             if (confirmRemove) {
-                TextButton(onClick = onRemove) { Text("Remove", color = PmColors.Danger, fontWeight = FontWeight.Bold) }
+                TextButton(onClick = onRemove) { Text(stringResource(Res.string.connect_remove), color = PmColors.Danger, fontWeight = FontWeight.Bold) }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = PmColors.TextMuted) }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel), color = PmColors.TextMuted) }
         },
     )
 }
@@ -466,16 +469,16 @@ private fun HostEditDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(40) },
-                    label = { Text("Name (optional)") },
+                    label = { Text(stringResource(Res.string.connect_name_optional)) },
                     singleLine = true,
                     colors = fieldColors,
                 )
                 OutlinedTextField(
                     value = address,
                     onValueChange = { address = it.trim() },
-                    label = { Text("Address") },
-                    placeholder = { Text("192.168.1.24") },
-                    supportingText = { Text("Shown in PhoneInput on the computer") },
+                    label = { Text(stringResource(Res.string.connect_address)) },
+                    placeholder = { Text(stringResource(Res.string.connect_address_placeholder)) },
+                    supportingText = { Text(stringResource(Res.string.connect_address_helper)) },
                     singleLine = true,
                     isError = address.isNotEmpty() && parsed == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
@@ -502,7 +505,7 @@ private fun HostEditDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = PmColors.TextMuted) }
+            TextButton(onClick = onDismiss) { Text(stringResource(Res.string.common_cancel), color = PmColors.TextMuted) }
         },
     )
 }

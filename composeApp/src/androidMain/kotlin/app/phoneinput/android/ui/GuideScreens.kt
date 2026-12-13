@@ -43,6 +43,8 @@ import app.phoneinput.ui.components.PulseRings
 import app.phoneinput.ui.components.rise
 import androidx.compose.foundation.border
 import app.phoneinput.update.ReleaseFeed
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** Where the computer app is downloaded from (Windows and Linux installers). */
 const val DESKTOP_DOWNLOAD_URL = ReleaseFeed.RELEASES_PAGE
@@ -62,9 +64,8 @@ fun openDownloadPage(context: Context) {
 fun shareDownloadLink(context: Context) {
     val send = Intent(Intent.ACTION_SEND)
         .setType("text/plain")
-        .putExtra(Intent.EXTRA_SUBJECT, "PhoneInput for your computer")
-        .putExtra(Intent.EXTRA_TEXT, "Install PhoneInput on your computer (Windows or Linux): $DESKTOP_DOWNLOAD_URL")
-    context.startActivity(Intent.createChooser(send, "Send the link to your computer").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        .putExtra(Intent.EXTRA_TEXT, DESKTOP_DOWNLOAD_URL)
+    context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 /** Shown the first time the app opens: PhoneInput needs its computer app too. */
@@ -85,37 +86,37 @@ fun WelcomeScreen(onDone: () -> Unit, onGuide: () -> Unit) {
                 }
                 Text("PHONEINPUT", color = PmColors.Accent, fontSize = 12.sp, fontFamily = PmMono, letterSpacing = 1.7.sp, modifier = Modifier.rise(1))
                 Text(
-                    "Your phone.\nEvery input.", color = PmColors.Text, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold,
+                    stringResource(Res.string.settings_welcome_title), color = PmColors.Text, fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold,
                     fontFamily = PmDisplay, letterSpacing = (-0.6).sp, textAlign = TextAlign.Center, modifier = Modifier.rise(2).semantics { heading() },
                 )
                 Text(
-                    "Use it as your computer's microphone, speaker, mouse and keyboard — over Wi-Fi, USB or Bluetooth.",
+                    stringResource(Res.string.settings_welcome_body),
                     color = PmColors.TextMuted, fontSize = 16.sp, lineHeight = 24.sp, textAlign = TextAlign.Center, modifier = Modifier.rise(3),
                 )
             }
             Column(Modifier.rise(4), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Capability(PmIcons.Mic, "Mic", false, Modifier.weight(1f))
-                    Capability(PmIcons.Speaker, "Speaker", false, Modifier.weight(1f))
+                    Capability(PmIcons.Mic, stringResource(Res.string.common_cap_mic), false, Modifier.weight(1f))
+                    Capability(PmIcons.Speaker, stringResource(Res.string.common_speaker), false, Modifier.weight(1f))
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Capability(PmIcons.Mouse, "Mouse", true, Modifier.weight(1f))
-                    Capability(PmIcons.Keyboard, "Keyboard", true, Modifier.weight(1f))
+                    Capability(PmIcons.Mouse, stringResource(Res.string.common_mouse), true, Modifier.weight(1f))
+                    Capability(PmIcons.Keyboard, stringResource(Res.string.common_keyboard), true, Modifier.weight(1f))
                 }
             }
-            Text("Set up in three steps", color = PmColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, fontFamily = PmDisplay, modifier = Modifier.padding(top = 12.dp).rise(5))
-            Step(1, PmIcons.Monitor, "Install PhoneInput on your computer", "It's free, for Windows 10/11 and Linux. The phone app needs it to work.") {
+            Text(stringResource(Res.string.settings_setup_steps), color = PmColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, fontFamily = PmDisplay, modifier = Modifier.padding(top = 12.dp).rise(5))
+            Step(1, PmIcons.Monitor, stringResource(Res.string.settings_step_install_title), stringResource(Res.string.settings_step_install_body)) {
                 Text(DESKTOP_DOWNLOAD_SHORT, color = PmColors.Accent, fontSize = 13.sp, fontFamily = PmMono)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                    OutlineButton("Send link", onClick = { shareDownloadLink(context) }, height = 40.dp, horizontalPadding = 14.dp)
-                    OutlineButton("Open page", onClick = { openDownloadPage(context) }, height = 40.dp, horizontalPadding = 14.dp)
+                    OutlineButton(stringResource(Res.string.settings_send_link), onClick = { shareDownloadLink(context) }, height = 40.dp, horizontalPadding = 14.dp)
+                    OutlineButton(stringResource(Res.string.settings_open_page), onClick = { openDownloadPage(context) }, height = 40.dp, horizontalPadding = 14.dp)
                 }
             }
-            Step(2, PmIcons.Wifi, "Connect", "Open PhoneInput on both. Pick the computer from the list (same Wi-Fi), scan its QR code, or use USB or Bluetooth.")
-            Step(3, PmIcons.Mouse, "Allow on the computer", "For mouse and keyboard, click Allow on the computer the first time. On Linux, click Enable once and enter your password.")
+            Step(2, PmIcons.Wifi, stringResource(Res.string.common_step_connect_title), stringResource(Res.string.settings_step_connect_body))
+            Step(3, PmIcons.Mouse, stringResource(Res.string.settings_step_allow_title), stringResource(Res.string.settings_step_allow_body))
 
-            AccentButton("I've installed it, continue", onClick = onDone, icon = PmIcons.ArrowRight, modifier = Modifier.fillMaxWidth(), height = 56.dp)
-            OutlineButton("Read the user guide", onClick = onGuide, modifier = Modifier.fillMaxWidth(), height = 48.dp)
+            AccentButton(stringResource(Res.string.settings_continue_installed), onClick = onDone, icon = PmIcons.ArrowRight, modifier = Modifier.fillMaxWidth(), height = 56.dp)
+            OutlineButton(stringResource(Res.string.settings_read_guide), onClick = onGuide, modifier = Modifier.fillMaxWidth(), height = 48.dp)
         }
     }
 }
@@ -153,76 +154,77 @@ private fun Capability(icon: ImageVector, label: String, control: Boolean, modif
 
 private class GuideSection(val icon: ImageVector, val title: String, val items: List<String>)
 
-private val GUIDE = listOf(
+@Composable
+private fun guideSections(downloadShort: String) = listOf(
     GuideSection(
-        PmIcons.Monitor, "Getting started",
+        PmIcons.Monitor, stringResource(Res.string.settings_guide_started),
         listOf(
-            "Install PhoneInput on your computer from $DESKTOP_DOWNLOAD_SHORT (Windows 10/11, or Linux .deb/.rpm).",
-            "Open it on the computer and on this phone.",
-            "Windows: PhoneInput offers to install the free VB-CABLE driver it needs for the microphone. Say yes.",
+            stringResource(Res.string.settings_guide_started_1, downloadShort),
+            stringResource(Res.string.settings_guide_started_2),
+            stringResource(Res.string.settings_guide_started_3),
         ),
     ),
     GuideSection(
-        PmIcons.Wifi, "Connecting",
+        PmIcons.Wifi, stringResource(Res.string.settings_guide_connecting),
         listOf(
-            "Wi-Fi: phone and computer on the same network; the computer shows up in the list. Tap it.",
-            "Not listed? Tap Scan the QR code and scan the code shown on the computer, or Type an address.",
-            "USB: turn on USB debugging on the phone, plug it in, then USB › Connect over USB.",
-            "Bluetooth: pair the phone with the computer in system settings first, then pick it under Bluetooth.",
-            "Still nothing? Allow UDP ports 5823 and 5824 in the computer's firewall.",
+            stringResource(Res.string.settings_guide_connecting_1),
+            stringResource(Res.string.settings_guide_connecting_2),
+            stringResource(Res.string.settings_guide_connecting_3),
+            stringResource(Res.string.settings_guide_connecting_4),
+            stringResource(Res.string.settings_guide_connecting_5),
         ),
     ),
     GuideSection(
-        PmIcons.Mic, "Microphone",
+        PmIcons.Mic, stringResource(Res.string.common_microphone),
         listOf(
-            "Turn the mic on or off on Overview; the big button on Mic mutes it.",
-            "In Zoom, Discord, OBS… choose \"CABLE Output (VB-Audio Virtual Cable)\" on Windows or \"PhoneInput Microphone\" on Linux.",
-            "Switch between the phone's microphones and noise suppression in Settings.",
+            stringResource(Res.string.settings_guide_mic_1),
+            stringResource(Res.string.settings_guide_mic_2),
+            stringResource(Res.string.settings_guide_mic_3),
         ),
     ),
     GuideSection(
-        PmIcons.Speaker, "Speaker",
+        PmIcons.Speaker, stringResource(Res.string.common_speaker),
         listOf(
-            "Turn on Speaker to hear the computer's sound on the phone.",
-            "Using the mic at the same time? Use headphones or turn on Echo cancellation in Settings.",
+            stringResource(Res.string.settings_guide_speaker_1),
+            stringResource(Res.string.settings_guide_speaker_2),
         ),
     ),
     GuideSection(
-        PmIcons.Mouse, "Mouse",
+        PmIcons.Mouse, stringResource(Res.string.common_mouse),
         listOf(
-            "Touchpad: move one finger to move the pointer; tap to click.",
-            "Two fingers: scroll. Two-finger tap: right click. Three-finger tap: middle click.",
-            "Double-tap and keep moving to drag, or turn on Drag lock.",
-            "Three-finger swipe: sideways switches apps, up shows all windows, down shows the desktop.",
-            "Air mouse: hold the circle and turn the phone to point.",
-            "Presenter: Next / Previous slides, Start show (F5), Black screen, hold for the PowerPoint laser, and media keys.",
-            "Pointer and scroll speed are in Settings › Mouse.",
+            stringResource(Res.string.settings_guide_mouse_1),
+            stringResource(Res.string.settings_guide_mouse_2),
+            stringResource(Res.string.settings_guide_mouse_3),
+            stringResource(Res.string.settings_guide_mouse_4),
+            stringResource(Res.string.settings_guide_mouse_5),
+            stringResource(Res.string.settings_guide_mouse_6),
+            stringResource(Res.string.settings_guide_mouse_7),
         ),
     ),
     GuideSection(
-        PmIcons.Keyboard, "Keyboard",
+        PmIcons.Keyboard, stringResource(Res.string.common_keyboard),
         listOf(
-            "Type with the phone's keyboard. Live sends each key as you type; On Enter sends the whole line when you press Enter.",
-            "The key bar has Esc, Tab, arrows, Home/End, Page Up/Down, Delete and F1–F12 (Fn).",
-            "Ctrl, Alt, Win and Shift stay pressed for the next key: tap Ctrl, then type c for Ctrl+C.",
-            "Copy, Paste, Undo, Switch app, Lock and volume are one tap away under Shortcuts.",
+            stringResource(Res.string.settings_guide_keyboard_1),
+            stringResource(Res.string.settings_guide_keyboard_2),
+            stringResource(Res.string.settings_guide_keyboard_3),
+            stringResource(Res.string.settings_guide_keyboard_4),
         ),
     ),
     GuideSection(
-        PmIcons.Check, "Allowing control",
+        PmIcons.Check, stringResource(Res.string.settings_guide_allowing),
         listOf(
-            "The first time you use mouse or keyboard, the computer asks whether this phone may control it. Click Allow.",
-            "The computer remembers your choice. You can stop it at any time from the computer's PhoneInput window.",
-            "Linux: click Enable once and enter your password, so PhoneInput can create its virtual mouse and keyboard.",
+            stringResource(Res.string.settings_guide_allowing_1),
+            stringResource(Res.string.settings_guide_allowing_2),
+            stringResource(Res.string.settings_guide_allowing_3),
         ),
     ),
     GuideSection(
-        PmIcons.Alert, "Good to know",
+        PmIcons.Alert, stringResource(Res.string.settings_guide_good_to_know),
         listOf(
-            "\"Update PhoneInput on the computer\": the computer app is older than this one. Install the latest version.",
-            "Windows doesn't let apps control windows opened as administrator, or the sign-in screen.",
-            "Linux types text with a US keyboard layout; characters without a key are skipped.",
-            "Keep the phone on Wi-Fi 5 GHz or use USB for the smoothest pointer.",
+            stringResource(Res.string.settings_guide_good_to_know_1),
+            stringResource(Res.string.settings_guide_good_to_know_2),
+            stringResource(Res.string.settings_guide_good_to_know_3),
+            stringResource(Res.string.settings_guide_good_to_know_4),
         ),
     ),
 )
@@ -230,16 +232,17 @@ private val GUIDE = listOf(
 @Composable
 fun GuideScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val guide = guideSections(DESKTOP_DOWNLOAD_SHORT)
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = 720.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                BarIconButton(PmIcons.Back, "Back", onBack)
-                Text("User guide", color = PmColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp).semantics { heading() })
+                BarIconButton(PmIcons.Back, stringResource(Res.string.common_back), onBack)
+                Text(stringResource(Res.string.settings_user_guide), color = PmColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp).semantics { heading() })
             }
-            GUIDE.forEach { section ->
+            guide.forEach { section ->
                 Column(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(PmColors.Surface).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -256,7 +259,7 @@ fun GuideScreen(onBack: () -> Unit) {
                     }
                 }
             }
-            OutlineButton("Get the computer app", onClick = { shareDownloadLink(context) }, icon = PmIcons.Monitor, modifier = Modifier.fillMaxWidth())
+            OutlineButton(stringResource(Res.string.settings_get_computer_app), onClick = { shareDownloadLink(context) }, icon = PmIcons.Monitor, modifier = Modifier.fillMaxWidth())
         }
     }
 }

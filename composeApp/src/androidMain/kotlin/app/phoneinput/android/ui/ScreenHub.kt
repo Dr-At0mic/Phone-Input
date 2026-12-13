@@ -57,6 +57,8 @@ import app.phoneinput.ui.components.SwitchRow
 import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.ui.theme.PmRadius
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Screen: the computer's screen on this phone, this phone's screen on the computer, the phone's
@@ -86,32 +88,32 @@ fun ScreenHub(stream: StreamUiState, settings: AppSettings, onOpenPcScreen: () -
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Text("Screen", color = PmColors.Text, fontSize = 32.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(Res.string.common_dest_screen), color = PmColors.Text, fontSize = 32.sp, fontWeight = FontWeight.SemiBold)
         if (bluetooth) {
-            Text("Screens need Wi-Fi or a USB cable. Bluetooth is too slow for video.", color = PmColors.Warn, fontSize = 14.sp)
+            Text(stringResource(Res.string.screen_bluetooth_warning), color = PmColors.Warn, fontSize = 14.sp)
         }
 
         BigCard(
             icon = PmIcons.Monitor,
-            title = "See the computer's screen",
-            body = "Use the computer from here: tap to click, or move a pointer like a touchpad. Its sound can come along.",
+            title = stringResource(Res.string.screen_see_computer_screen),
+            body = stringResource(Res.string.screen_use_computer_from_here),
         ) {
-            AccentButton("Open", onClick = onOpenPcScreen, enabled = live && !bluetooth, height = 44.dp, container = PmColors.Iris, content = PmColors.OnIris)
+            AccentButton(stringResource(Res.string.screen_open), onClick = onOpenPcScreen, enabled = live && !bluetooth, height = 44.dp, container = PmColors.Iris, content = PmColors.OnIris)
         }
 
         BigCard(
             icon = PmIcons.Phone,
-            title = "Show this phone on the computer",
+            title = stringResource(Res.string.screen_show_phone_on_computer),
             body = when {
-                stream.screenShared -> "Shown now. Use the strip at the top to pause or stop."
-                !basic -> "Full control: the computer's mouse and keyboard work on this phone, over ${if (usb && wireless) "the USB cable or Wi-Fi" else if (wireless) "Wi-Fi" else "the USB cable"}."
-                controlAvailable && controlOn -> "Basic mode: the computer can tap, swipe and type. Android asks to record the screen each time."
-                controlAvailable -> "Basic mode: view only until you turn on PhoneInput control below. Android asks to record the screen each time."
-                else -> "Basic mode: view only. For control, turn on USB or Wireless debugging below."
+                stream.screenShared -> stringResource(Res.string.screen_shown_now)
+                !basic -> stringResource(Res.string.screen_full_control_usb_wifi, stringResource(if (usb && wireless) Res.string.screen_usb_or_wifi else if (wireless) Res.string.common_transport_wifi else Res.string.screen_usb_cable))
+                controlAvailable && controlOn -> stringResource(Res.string.screen_basic_computer_tap)
+                controlAvailable -> stringResource(Res.string.screen_basic_view_phoneinput)
+                else -> stringResource(Res.string.screen_basic_view_debugging)
             },
         ) {
             AccentButton(
-                if (stream.screenShared) "Shown" else "Show on computer",
+                if (stream.screenShared) stringResource(Res.string.screen_shown) else stringResource(Res.string.screen_show_on_computer),
                 onClick = { ScreenChannel.offer() },
                 enabled = live && !bluetooth && !stream.screenShared,
                 height = 44.dp,
@@ -123,12 +125,12 @@ fun ScreenHub(stream: StreamUiState, settings: AppSettings, onOpenPcScreen: () -
         if (phoneSoundSupported) {
             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(PmRadius.Tile)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(PmRadius.Tile))) {
                 SwitchRow(
-                    title = "Phone sound on the computer",
+                    title = stringResource(Res.string.screen_phone_sound_computer),
                     subtitle = when {
-                        stream.phoneSoundOn -> "Playing on the computer's speakers"
-                        stream.phoneSound -> "Starting…"
+                        stream.phoneSoundOn -> stringResource(Res.string.screen_playing_computer_speakers)
+                        stream.phoneSound -> stringResource(Res.string.common_starting)
                         stream.phoneSoundMessage != null -> stream.phoneSoundMessage
-                        else -> "Videos, music and games. Some apps don't allow it."
+                        else -> stringResource(Res.string.screen_media_some_apps_disallow)
                     },
                     checked = stream.phoneSound,
                     onCheckedChange = StreamController::setPhoneSound,
@@ -136,51 +138,51 @@ fun ScreenHub(stream: StreamUiState, settings: AppSettings, onOpenPcScreen: () -
             }
         }
 
-        SectionLabel("Full control setup", Modifier.padding(top = 6.dp))
+        SectionLabel(stringResource(Res.string.screen_full_control_setup), Modifier.padding(top = 6.dp))
         Text(
-            "Set up one of these once, and the computer can use this phone like its own screen, keys and all. Nothing else is installed.",
+            stringResource(Res.string.screen_setup_once_explanation),
             color = PmColors.TextMuted,
             fontSize = 13.sp,
         )
         CheckRow(
             done = dev,
-            title = "Developer options",
-            body = "Settings › About phone › tap Build number 7 times.",
-            action = if (!dev) "Open" to { context.startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } else null,
+            title = stringResource(Res.string.screen_developer_options),
+            body = stringResource(Res.string.screen_build_number_steps),
+            action = if (!dev) stringResource(Res.string.screen_open) to { context.startActivity(Intent(Settings.ACTION_DEVICE_INFO_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } else null,
         )
         if (Build.VERSION.SDK_INT >= 30) {
             CheckRow(
                 done = wireless,
-                title = "Wireless debugging (no cable)",
+                title = stringResource(Res.string.screen_wireless_debugging),
                 body = if (wireless) {
-                    "On. First time with this computer: on the computer, click Wireless setup and scan its QR code with Wireless debugging › Pair device with QR code."
+                    stringResource(Res.string.screen_wireless_on_pair_qr)
                 } else {
-                    "Turn it on in Developer options while on the same Wi-Fi as the computer. Android may turn it off again when you leave this Wi-Fi."
+                    stringResource(Res.string.screen_wireless_enable_instructions)
                 },
-                action = if (dev) "Open" to { openDeveloperOptions(context, "toggle_adb_wireless") } else null,
+                action = if (dev) stringResource(Res.string.screen_open) to { openDeveloperOptions(context, "toggle_adb_wireless") } else null,
             )
         }
         CheckRow(
             done = usb,
-            title = "USB debugging (cable)",
-            body = "Turn it on in Developer options, plug the phone into the computer, and tap Allow when the phone asks.",
-            action = if (dev && !usb) "Open" to { openDeveloperOptions(context, "enable_adb") } else null,
+            title = stringResource(Res.string.screen_usb_debugging),
+            body = stringResource(Res.string.screen_usb_enable_instructions),
+            action = if (dev && !usb) stringResource(Res.string.screen_open) to { openDeveloperOptions(context, "enable_adb") } else null,
         )
         if (controlAvailable) {
-            SectionLabel("Basic mode", Modifier.padding(top = 6.dp))
+            SectionLabel(stringResource(Res.string.screen_basic_mode), Modifier.padding(top = 6.dp))
             CheckRow(
                 done = controlOn,
-                title = "PhoneInput control",
-                body = "Without debugging, the computer can still tap and type through Accessibility › PhoneInput control.",
-                action = if (!controlOn) "Open" to { openAccessibilitySettings(context) } else null,
+                title = stringResource(Res.string.screen_phoneinput_control),
+                body = stringResource(Res.string.screen_accessibility_control_instructions),
+                action = if (!controlOn) stringResource(Res.string.screen_open) to { openAccessibilitySettings(context) } else null,
             )
             // Android 13+ greys the switch out for apps that didn't come from a store, until this is done.
             if (!controlOn && Build.VERSION.SDK_INT >= 33) {
                 CheckRow(
                     done = false,
-                    title = "Is the switch greyed out?",
-                    body = "In App info, tap ⋮ at the top right, then Allow restricted settings. Then turn on PhoneInput control.",
-                    action = "App info" to {
+                    title = stringResource(Res.string.screen_switch_greyed_out),
+                    body = stringResource(Res.string.screen_restricted_settings_instructions),
+                    action = stringResource(Res.string.screen_app_info) to {
                         context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.fromParts("package", context.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     },
                 )
@@ -188,8 +190,8 @@ fun ScreenHub(stream: StreamUiState, settings: AppSettings, onOpenPcScreen: () -
         }
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(PmRadius.Tile)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(PmRadius.Tile))) {
             SwitchRow(
-                title = "Always use Basic mode",
-                subtitle = "Even when debugging is on",
+                title = stringResource(Res.string.screen_always_basic_mode),
+                subtitle = stringResource(Res.string.screen_even_debugging_on),
                 checked = preferBasic,
                 onCheckedChange = settings.preferBasicScreen::set,
             )
@@ -197,9 +199,9 @@ fun ScreenHub(stream: StreamUiState, settings: AppSettings, onOpenPcScreen: () -
         if (trusted && host != null) {
             CheckRow(
                 done = true,
-                title = "Allowed without asking",
-                body = "${if (host.transport == app.phoneinput.android.Transport.Usb) "A computer on the USB cable" else host.name} can show this screen without asking each time.",
-                action = "Ask again" to {
+                title = stringResource(Res.string.screen_allowed_without_asking),
+                body = stringResource(Res.string.screen_host_can_show_without_asking, if (host.transport == app.phoneinput.android.Transport.Usb) stringResource(Res.string.screen_usb_computer) else host.name),
+                action = stringResource(Res.string.screen_ask_again) to {
                     settings.setScreenTrusted(host.name, false)
                     trusted = false
                 },
@@ -248,7 +250,7 @@ private fun CheckRow(done: Boolean, title: String, body: String, action: Pair<St
                 .border(1.5.dp, if (done) PmColors.Accent else PmColors.BorderStrong, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            if (done) Icon(PmIcons.Check, contentDescription = "Done", tint = PmColors.OnAccent, modifier = Modifier.size(16.dp))
+            if (done) Icon(PmIcons.Check, contentDescription = stringResource(Res.string.screen_done), tint = PmColors.OnAccent, modifier = Modifier.size(16.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)

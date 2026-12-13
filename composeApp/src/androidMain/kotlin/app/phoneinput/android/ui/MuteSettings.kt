@@ -51,18 +51,22 @@ import app.phoneinput.ui.theme.PmRadius
 import java.util.Collections
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** Choices for "Mute after" and "Unmute after", in seconds. */
 private val AutoDelayChoices = listOf(15, 30, 60, 120, 300, 600)
 
+@Composable
 fun unmuteDelayLabel(seconds: Int): String = when {
-    seconds < 60 -> "$seconds seconds"
-    seconds == 60 -> "1 minute"
-    seconds % 60 == 0 -> "${seconds / 60} minutes"
-    else -> "${seconds / 60} min ${seconds % 60} s"
+    seconds < 60 -> stringResource(Res.string.input_seconds, seconds)
+    seconds == 60 -> stringResource(Res.string.input_one_minute)
+    seconds % 60 == 0 -> stringResource(Res.string.input_minutes, seconds / 60)
+    else -> stringResource(Res.string.input_minutes_seconds, seconds / 60, seconds % 60)
 }
 
-private fun dbLabel(db: Float) = "−${(-db).roundToInt()} dBFS"
+@Composable
+private fun dbLabel(db: Float): String = stringResource(Res.string.mute_db_label, (-db).roundToInt())
 
 private enum class Picker { Mute, Unmute }
 
@@ -81,38 +85,38 @@ fun MuteSettingsRows(settings: AppSettings) {
     val askMic = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) measuring = true }
 
     SwitchRow(
-        "Mute automatically",
+        stringResource(Res.string.input_mute_automatically),
         autoMute,
         settings.autoMute::set,
-        subtitle = "Mutes when the room has been quiet for a while, and turns the mic off to save battery",
+        subtitle = stringResource(Res.string.input_auto_mute_subtitle),
     )
     if (autoMute) {
         RowDivider()
-        NavRow("Mute after", subtitle = "${unmuteDelayLabel(muteAfter.roundToInt())} of quiet", onClick = { picker = Picker.Mute })
+        NavRow(stringResource(Res.string.input_mute_after), subtitle = stringResource(Res.string.input_quiet_duration, unmuteDelayLabel(muteAfter.roundToInt())), onClick = { picker = Picker.Mute })
     }
     RowDivider()
     SwitchRow(
-        "Unmute automatically",
+        stringResource(Res.string.input_unmute_automatically),
         autoUnmute,
         settings.autoUnmute::set,
-        subtitle = "Turns the mic back on a while after it's muted",
+        subtitle = stringResource(Res.string.input_auto_unmute_subtitle),
     )
     if (autoUnmute) {
         RowDivider()
-        NavRow("Unmute after", subtitle = unmuteDelayLabel(unmuteAfter.roundToInt()), onClick = { picker = Picker.Unmute })
+        NavRow(stringResource(Res.string.input_unmute_after), subtitle = unmuteDelayLabel(unmuteAfter.roundToInt()), onClick = { picker = Picker.Unmute })
     }
     RowDivider()
     SwitchRow(
-        "Tell me if I talk while muted",
+        stringResource(Res.string.input_talk_muted_alert),
         alert,
         settings.mutedTalkAlert::set,
-        subtitle = "The phone shows a reminder and vibrates. Keeps the mic listening while muted; nothing is sent to the computer",
+        subtitle = stringResource(Res.string.input_talk_muted_subtitle),
     )
     if (alert || autoMute) {
         RowDivider()
         NavRow(
-            "Measure my room",
-            subtitle = "Talking level: ${dbLabel(threshold)}. Stay quiet 5 s, then talk 5 s to set it",
+            stringResource(Res.string.input_measure_room),
+            subtitle = stringResource(Res.string.input_measure_subtitle, dbLabel(threshold)),
             onClick = {
                 val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
                 if (granted) measuring = true else askMic.launch(Manifest.permission.RECORD_AUDIO)
@@ -126,11 +130,11 @@ fun MuteSettingsRows(settings: AppSettings) {
     picker?.let { which ->
         val mute = which == Picker.Mute
         ChoiceDialog(
-            title = if (mute) "Mute after" else "Unmute after",
+title = stringResource(if (mute) Res.string.input_mute_after else Res.string.input_unmute_after),
             options = AutoDelayChoices,
             current = (if (mute) muteAfter else unmuteAfter).roundToInt(),
             label = { unmuteDelayLabel(it) },
-            description = { if (mute) "When nobody has talked for this long, the mic mutes by itself" else "After it's muted, the mic comes back on by itself" },
+            description = { stringResource(if (mute) Res.string.input_mute_after_desc else Res.string.input_unmute_after_desc) },
             onPick = {
                 (if (mute) settings.autoMuteSeconds else settings.autoUnmuteSeconds).set(it.toFloat())
                 picker = null
@@ -142,18 +146,19 @@ fun MuteSettingsRows(settings: AppSettings) {
 
 @Composable
 private fun ThresholdSlider(threshold: Float, settings: AppSettings) {
+    val talkingLevelLabel = stringResource(Res.string.input_talking_level)
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)) {
         Row {
-            Text("Talking level", color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text(talkingLevelLabel, color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             Text(dbLabel(threshold), color = PmColors.TextMuted, fontSize = 14.sp, fontFamily = PmMono)
         }
-        Text("Lower: quieter talking counts. Higher: fewer false alarms", color = PmColors.TextMuted, fontSize = 13.sp)
+        Text(stringResource(Res.string.input_threshold_hint), color = PmColors.TextMuted, fontSize = 13.sp)
         androidx.compose.material3.Slider(
             value = threshold,
             onValueChange = withEdgeFeel(threshold, settings.speechThresholdDb.range) { settings.speechThresholdDb.set(it.roundToInt().toFloat()) },
             valueRange = settings.speechThresholdDb.range,
             colors = pmSliderColors(),
-            modifier = Modifier.semantics { contentDescription = "Talking level" },
+            modifier = Modifier.semantics { contentDescription = talkingLevelLabel },
         )
     }
 }
@@ -224,22 +229,24 @@ private fun RoomMeasureDialog(settings: AppSettings, onDone: () -> Unit) {
         onDismissRequest = onDone,
         containerColor = PmColors.Surface2,
         shape = RoundedCornerShape(PmRadius.Hero),
-        title = { Text("Measure my room", color = PmColors.Text, fontFamily = PmDisplay, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(Res.string.input_measure_room), color = PmColors.Text, fontFamily = PmDisplay, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 val r = result
                 Text(
                     when (step) {
-                        Step.Intro -> "Put the phone where it sits during calls. First stay quiet for 5 seconds, then talk normally for 5 seconds."
-                        Step.Quiet -> "Stay quiet… $secondsLeft"
-                        Step.Talk -> "Now talk normally, like on a call… $secondsLeft"
-                        Step.Result -> if (r == null) "" else buildString {
-                            append("Room: ${dbLabel(r.noiseDb)}")
-                            r.speechDb?.let { append(" · your voice: ${dbLabel(it)}") }
-                            append("\nTalking level: ${dbLabel(r.thresholdDb)}")
-                            if (r.weak) append("\n\nYour voice is barely louder than the room, so talking may be missed or the room may count as talking. Try moving the phone closer, or turn up noise suppression.")
+                        Step.Intro -> stringResource(Res.string.input_measure_intro)
+                        Step.Quiet -> stringResource(Res.string.input_stay_quiet, secondsLeft)
+                        Step.Talk -> stringResource(Res.string.input_talk_normally, secondsLeft)
+                        Step.Result -> if (r == null) "" else {
+                            val room = dbLabel(r.noiseDb)
+                            val threshold = dbLabel(r.thresholdDb)
+                            val levels = r.speechDb?.let {
+                                stringResource(Res.string.input_measure_voice_result, room, dbLabel(it), threshold)
+                            } ?: stringResource(Res.string.input_measure_result, room, threshold)
+                            if (r.weak) stringResource(Res.string.input_measure_weak, levels) else levels
                         }
-                        Step.Failed -> "Couldn't hear the microphone. Check that PhoneInput may use it and that no other app is recording."
+                        Step.Failed -> stringResource(Res.string.input_measure_failed)
                     },
                     color = if (step == Step.Quiet || step == Step.Talk) PmColors.Text else PmColors.TextBody,
                     fontSize = if (step == Step.Quiet || step == Step.Talk) 18.sp else 15.sp,
@@ -247,26 +254,26 @@ private fun RoomMeasureDialog(settings: AppSettings, onDone: () -> Unit) {
                 )
                 LiveLevel(level, if (step == Step.Result && r != null) r.thresholdDb else current)
                 Text(
-                    "Now ${if (level <= AudioLevels.FLOOR_DB) "silent" else dbLabel(level)} · the mark is the talking level",
+                    stringResource(Res.string.input_now_level, if (level <= AudioLevels.FLOOR_DB) stringResource(Res.string.input_silent) else dbLabel(level)),
                     color = PmColors.TextMuted, fontSize = 12.sp, fontFamily = PmMono,
                 )
             }
         },
         confirmButton = {
             when (step) {
-                Step.Intro -> TextButton(onClick = { step = Step.Quiet }) { Text("Start", color = PmColors.Accent, fontWeight = FontWeight.Bold) }
+                Step.Intro -> TextButton(onClick = { step = Step.Quiet }) { Text(stringResource(Res.string.input_start), color = PmColors.Accent, fontWeight = FontWeight.Bold) }
                 Step.Result -> TextButton(onClick = {
                     result?.let { settings.speechThresholdDb.set(it.thresholdDb) }
                     onDone()
-                }) { Text("Use this level", color = PmColors.Accent, fontWeight = FontWeight.Bold) }
-                Step.Failed -> TextButton(onClick = onDone) { Text("Close", color = PmColors.Accent, fontWeight = FontWeight.Bold) }
+                }) { Text(stringResource(Res.string.input_use_level), color = PmColors.Accent, fontWeight = FontWeight.Bold) }
+                Step.Failed -> TextButton(onClick = onDone) { Text(stringResource(Res.string.common_close), color = PmColors.Accent, fontWeight = FontWeight.Bold) }
                 else -> Unit
             }
         },
         dismissButton = {
             when (step) {
-                Step.Result -> TextButton(onClick = { result = null; step = Step.Quiet }) { Text("Again", color = PmColors.TextBody) }
-                else -> TextButton(onClick = onDone) { Text("Cancel", color = PmColors.TextBody) }
+                Step.Result -> TextButton(onClick = { result = null; step = Step.Quiet }) { Text(stringResource(Res.string.input_again), color = PmColors.TextBody) }
+                else -> TextButton(onClick = onDone) { Text(stringResource(Res.string.common_cancel), color = PmColors.TextBody) }
             }
         },
     )
@@ -276,7 +283,8 @@ private fun RoomMeasureDialog(settings: AppSettings, onDone: () -> Unit) {
 @Composable
 private fun LiveLevel(levelDb: Float, thresholdDb: Float) {
     val over = levelDb >= thresholdDb
-    Canvas(Modifier.fillMaxWidth().height(14.dp).semantics { contentDescription = "Microphone level" }) {
+    val micLevelLabel = stringResource(Res.string.input_mic_level)
+    Canvas(Modifier.fillMaxWidth().height(14.dp).semantics { contentDescription = micLevelLabel }) {
         val r = CornerRadius(size.height / 2)
         drawRoundRect(PmColors.Surface3, cornerRadius = r)
         val f = AudioLevels.toMeter(levelDb)

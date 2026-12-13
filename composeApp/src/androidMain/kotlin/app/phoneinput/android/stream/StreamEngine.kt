@@ -1,5 +1,6 @@
 package app.phoneinput.android.stream
 
+import app.phoneinput.R
 import app.phoneinput.protocol.InputAccess
 
 import android.annotation.SuppressLint
@@ -196,7 +197,7 @@ class StreamEngine(
                 }
 
                 val n = if (record != null) record.read(frame, 0, frame.size, AudioRecord.READ_BLOCKING) else frame.size
-                if (n < 0) throw IOException("Microphone read failed ($n)")
+                if (n < 0) throw IOException(context.getString(R.string.mic_read, n))
                 if (n == 0) continue
                 val now = SystemClock.elapsedRealtime()
                 if (record != null) FakeMic.overwrite(context, frame, n, now)
@@ -312,12 +313,12 @@ class StreamEngine(
                 }
 
                 if (rejected) {
-                    error = "${host.name} can't take more devices right now."
+                    error = context.getString(R.string.busy, host.name)
                     endedByUser = false
                     break
                 }
                 if (hostEnded) {
-                    error = "${host.name} ended the session."
+                    error = context.getString(R.string.session_ended, host.name)
                     endedByUser = false
                     break
                 }
@@ -342,14 +343,12 @@ class StreamEngine(
                     }
                     if (now - lostSince > giveUpAfter) {
                         error = when {
-                            everAcked -> "Lost connection to ${host.name}."
-                            host.transport == Transport.Bluetooth -> "Couldn't reach ${host.name} over Bluetooth" +
-                                (linkError?.let { " ($it)" } ?: "") + ". Make sure it's paired with this phone, its Bluetooth is on, " +
-                                "and PhoneInput is open on it."
-                            host.usb -> "Couldn't reach the computer over USB. Connect the cable, turn on USB debugging " +
-                                "(Developer options), allow this computer, and keep PhoneInput open on it."
-                            else -> "${host.name} (${host.address}) didn't answer. Make sure PhoneInput is open on the computer " +
-                                "and allowed through its firewall (UDP ${host.port})."
+                            everAcked -> context.getString(R.string.lost, host.name)
+                            host.transport == Transport.Bluetooth -> linkError?.let {
+                                context.getString(R.string.bt_connect_detail, host.name, it)
+                            } ?: context.getString(R.string.bt_connect, host.name)
+                            host.usb -> context.getString(R.string.usb_connect)
+                            else -> context.getString(R.string.wifi_connect, host.name, host.address, host.port)
                         }
                         endedByUser = false
                         break
@@ -369,11 +368,11 @@ class StreamEngine(
             }
         } catch (e: SecurityException) {
             Log.e(TAG, "Microphone permission missing", e)
-            error = "PhoneInput needs microphone permission."
+            error = context.getString(R.string.mic_permission)
             endedByUser = false
         } catch (e: Exception) {
             Log.e(TAG, "Streaming failed", e)
-            error = e.message ?: "Streaming stopped unexpectedly."
+            error = e.message ?: context.getString(R.string.stream_stopped)
             endedByUser = false
         } finally {
             StreamController.micCapturing = false
@@ -460,7 +459,7 @@ class StreamEngine(
                     if (failed) Log.w(TAG, "Computer audio unavailable: ${p.message}")
                     StreamController.update {
                         when {
-                            failed -> it.copy(speaker = false, speakerOn = false, speakerMessage = "Computer audio: ${p.message}.")
+                            failed -> it.copy(speaker = false, speakerOn = false, speakerMessage = context.getString(R.string.audio_error, p.message))
                             it.speaker -> it.copy(speakerOn = p.on)
                             else -> it.copy(speakerOn = false)
                         }
@@ -508,7 +507,7 @@ class StreamEngine(
         )
         if (record.state != AudioRecord.STATE_INITIALIZED) {
             record.release()
-            throw IOException("Couldn't open the ${source.label.lowercase()}.")
+            throw IOException(context.getString(R.string.mic_open_failed, source.label.lowercase()))
         }
         record.startRecording()
         return record

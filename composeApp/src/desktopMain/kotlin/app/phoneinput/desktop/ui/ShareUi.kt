@@ -50,6 +50,8 @@ import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.ui.theme.PmMono
 import app.phoneinput.ui.theme.PmRadius
 import java.awt.GraphicsEnvironment
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** Phones asking to see this computer's screen, then phones that see it. Top of the main pane. */
 @Composable
@@ -71,8 +73,8 @@ private fun ShareRequestCard(req: ShareRequest, state: DesktopState, controller:
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             IconTile(PmIcons.Monitor, size = 40.dp, tint = PmColors.Iris, background = PmColors.Bg.copy(alpha = 0.5f))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("${req.phoneName} wants to see this computer's screen", color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text("Allow only if the phone shows the same code.", color = PmColors.IrisSoft.copy(alpha = 0.85f), fontSize = 12.sp)
+                Text(stringResource(Res.string.sharing_request, req.phoneName), color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(Res.string.sharing_match), color = PmColors.IrisSoft.copy(alpha = 0.85f), fontSize = 12.sp)
             }
             Text(
                 req.code.chunked(3).joinToString(" "),
@@ -85,16 +87,16 @@ private fun ShareRequestCard(req: ShareRequest, state: DesktopState, controller:
         }
         if (state.displays.size > 1) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Show", color = PmColors.TextMuted, fontSize = 13.sp)
+                Text(stringResource(Res.string.sharing_show), color = PmColors.TextMuted, fontSize = 13.sp)
                 state.displays.forEach { d ->
-                    Chip("${d.name} · ${d.width}×${d.height}", selected = display == d.index) { display = d.index }
+                    Chip(stringResource(Res.string.sharing_display, d.name, d.width, d.height), selected = display == d.index) { display = d.index }
                 }
             }
         }
         if (req.wantsControl) {
             SwitchRow(
-                title = "Let it use the mouse and keyboard",
-                subtitle = "Off: it can only watch",
+                title = stringResource(Res.string.sharing_control),
+                subtitle = stringResource(Res.string.sharing_view_hint),
                 checked = control,
                 onCheckedChange = { control = it },
                 minHeight = 48.dp,
@@ -102,8 +104,8 @@ private fun ShareRequestCard(req: ShareRequest, state: DesktopState, controller:
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End), modifier = Modifier.fillMaxWidth()) {
-            OutlineButton("Don't allow", onClick = { controller.answerShare(req.id, false, false, 0) }, height = 40.dp, borderColor = PmColors.IrisLine)
-            AccentButton("Allow", onClick = { controller.answerShare(req.id, true, control, display) }, height = 40.dp, container = PmColors.Iris, content = PmColors.OnIris)
+            OutlineButton(stringResource(Res.string.common_dont_allow), onClick = { controller.answerShare(req.id, false, false, 0) }, height = 40.dp, borderColor = PmColors.IrisLine)
+            AccentButton(stringResource(Res.string.common_allow), onClick = { controller.answerShare(req.id, true, control, display) }, height = 40.dp, container = PmColors.Iris, content = PmColors.OnIris)
         }
     }
 }
@@ -121,21 +123,23 @@ private fun ShareSessionCard(s: ShareSession, state: DesktopState, controller: D
         Icon(PmIcons.Monitor, contentDescription = null, tint = PmColors.Iris, modifier = Modifier.size(20.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                (if (s.paused) "Paused: " else "This screen is shown on ") + s.phoneName,
+                stringResource(if (s.paused) Res.string.card_paused else Res.string.card_sharing, s.phoneName),
                 color = PmColors.Text,
                 fontSize = 14.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                (if (s.control) "It can use the mouse and keyboard" else "View only") + (if (!s.paused && s.fps > 0) " · ${s.fps} fps" else ""),
+                stringResource(if (s.control) Res.string.sharing_controlled else Res.string.common_view_only).let { access ->
+                    if (!s.paused && s.fps > 0) stringResource(Res.string.sharing_fps, access, s.fps) else access
+                },
                 color = PmColors.TextMuted,
                 fontSize = 12.sp,
             )
         }
-        OutlineButton(if (s.control) "View only" else "Allow control", onClick = { controller.setShareControl(s.id, !s.control) }, height = 36.dp, contentColor = PmColors.IrisSoft, borderColor = PmColors.IrisLine)
-        OutlineButton(if (s.paused) "Resume" else "Pause", onClick = { controller.setSharePaused(s.id, !s.paused) }, height = 36.dp, contentColor = PmColors.IrisSoft, borderColor = PmColors.IrisLine)
-        OutlineButton("Stop", onClick = { controller.stopShare(s.id) }, height = 36.dp, contentColor = PmColors.Danger, borderColor = PmColors.DangerLine)
+        OutlineButton(if (s.control) stringResource(Res.string.common_view_only) else stringResource(Res.string.sharing_allow_control), onClick = { controller.setShareControl(s.id, !s.control) }, height = 36.dp, contentColor = PmColors.IrisSoft, borderColor = PmColors.IrisLine)
+        OutlineButton(if (s.paused) stringResource(Res.string.common_resume) else stringResource(Res.string.common_pause), onClick = { controller.setSharePaused(s.id, !s.paused) }, height = 36.dp, contentColor = PmColors.IrisSoft, borderColor = PmColors.IrisLine)
+        OutlineButton(stringResource(Res.string.phone_stop), onClick = { controller.stopShare(s.id) }, height = 36.dp, contentColor = PmColors.Danger, borderColor = PmColors.DangerLine)
     }
 }
 
@@ -173,7 +177,7 @@ fun ApplicationScope.SharingBar(state: DesktopState, controller: DesktopControll
         Window(
             onCloseRequest = { controller.stopShare(s.id) },
             state = windowState,
-            title = "PhoneInput sharing",
+            title = stringResource(Res.string.phone_sharing_title),
             undecorated = true,
             transparent = true,
             alwaysOnTop = true,
@@ -189,16 +193,16 @@ fun ApplicationScope.SharingBar(state: DesktopState, controller: DesktopControll
                     ) {
                         PulseDot(if (s.paused) PmColors.Warn else PmColors.Danger, pulsing = !s.paused, size = 8.dp)
                         Text(
-                            (if (s.paused) "Paused · " else "Sharing screen with ") + s.phoneName,
+                            stringResource(if (s.paused) Res.string.bar_paused else Res.string.bar_sharing, s.phoneName),
                             color = PmColors.Text,
                             fontSize = 13.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        BarButton(if (s.control) "View only" else "Allow control") { controller.setShareControl(s.id, !s.control) }
-                        BarButton(if (s.paused) "Resume" else "Pause") { controller.setSharePaused(s.id, !s.paused) }
-                        BarButton("Stop", PmColors.Danger) { controller.stopShare(s.id) }
+                        BarButton(if (s.control) stringResource(Res.string.common_view_only) else stringResource(Res.string.sharing_allow_control)) { controller.setShareControl(s.id, !s.control) }
+                        BarButton(if (s.paused) stringResource(Res.string.common_resume) else stringResource(Res.string.common_pause)) { controller.setSharePaused(s.id, !s.paused) }
+                        BarButton(stringResource(Res.string.phone_stop), PmColors.Danger) { controller.stopShare(s.id) }
                     }
                 }
             }

@@ -50,6 +50,8 @@ import app.phoneinput.ui.components.RowDivider
 import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.ui.theme.PmMono
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Bluetooth mode: the computers this phone is paired with. Pairing itself happens in the system
@@ -84,30 +86,30 @@ fun BluetoothPanel(modifier: Modifier, enabled: Boolean, onConnect: (Host) -> Un
         modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(PmColors.Surface).verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("Connect over Bluetooth", color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(Res.string.connection_connect_over_bluetooth), color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         when {
-            adapter == null -> Hint("This phone doesn't have Bluetooth.")
+            adapter == null -> Hint(stringResource(Res.string.connection_no_bluetooth))
             !hasPermission -> {
-                Hint("PhoneInput needs access to nearby devices to see the computers paired with this phone.")
+                Hint(stringResource(Res.string.connection_nearby_devices_permission))
                 AccentButton(
-                    "Allow Bluetooth access",
+                    stringResource(Res.string.connection_allow_bluetooth_access),
                     onClick = { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT) },
                     icon = PmIcons.Bluetooth,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             !bluetoothOn -> {
-                Hint("Bluetooth is off.")
+                Hint(stringResource(Res.string.connection_bluetooth_off))
                 AccentButton(
-                    "Turn on Bluetooth",
+                    stringResource(Res.string.connection_turn_on_bluetooth),
                     onClick = { runCatching { context.startActivity(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) } },
                     icon = PmIcons.Bluetooth,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             computers.isEmpty() -> {
-                UsbStep(1, "Pair this phone with the computer in Bluetooth settings (on either device).")
-                UsbStep(2, "Keep PhoneInput open on the computer, then come back here.")
+                UsbStep(1, stringResource(Res.string.connection_pair_bluetooth_step))
+                UsbStep(2, stringResource(Res.string.connection_keep_phoneinput_open_step))
                 OpenSettingsButton(context)
             }
             else -> {
@@ -115,7 +117,7 @@ fun BluetoothPanel(modifier: Modifier, enabled: Boolean, onConnect: (Host) -> Un
                     if (i > 0) RowDivider(startIndent = 56.dp)
                     PairedRow(host, primary = i == 0, enabled = enabled, onConnect = { onConnect(host) })
                 }
-                Hint("Not listed? Pair it first, and keep PhoneInput open on the computer.")
+                Hint(stringResource(Res.string.connection_not_listed_hint))
                 OpenSettingsButton(context)
             }
         }
@@ -134,8 +136,8 @@ private fun PairedRow(host: Host, primary: Boolean, enabled: Boolean, onConnect:
             Text(host.name, color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(host.address, color = PmColors.TextMuted, fontSize = 12.sp, fontFamily = PmMono, maxLines = 1)
         }
-        if (primary) AccentButton("Connect", onClick = onConnect, enabled = enabled, height = 40.dp, horizontalPadding = 14.dp)
-        else OutlineButton("Connect", onClick = onConnect, enabled = enabled, height = 40.dp, horizontalPadding = 14.dp)
+        if (primary) AccentButton(stringResource(Res.string.common_step_connect_title), onClick = onConnect, enabled = enabled, height = 40.dp, horizontalPadding = 14.dp)
+        else OutlineButton(stringResource(Res.string.common_step_connect_title), onClick = onConnect, enabled = enabled, height = 40.dp, horizontalPadding = 14.dp)
     }
 }
 
@@ -143,7 +145,7 @@ private fun PairedRow(host: Host, primary: Boolean, enabled: Boolean, onConnect:
 private fun OpenSettingsButton(context: Context) {
     Box(Modifier.fillMaxWidth()) {
         OutlineButton(
-            "Bluetooth settings",
+            stringResource(Res.string.connection_bluetooth_settings),
             onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) } },
             icon = PmIcons.Bluetooth,
             height = 44.dp,

@@ -1,5 +1,7 @@
 package app.phoneinput.android.screen
 
+import android.content.Context
+import app.phoneinput.R
 import android.media.MediaCodec
 import android.media.MediaFormat
 import android.util.Log
@@ -22,7 +24,7 @@ import java.net.Socket
 import kotlin.concurrent.thread
 
 /** The computer's screen on this phone: one connection to [ScreenWire.SCREEN_PORT]. */
-class PcScreenClient(private val host: Host, private val deviceName: String) : AutoCloseable {
+class PcScreenClient(private val host: Host, private val deviceName: String, private val context: Context) : AutoCloseable {
     enum class Stage { Connecting, Waiting, Live, Ended }
 
     data class UiState(
@@ -62,12 +64,12 @@ class PcScreenClient(private val host: Host, private val deviceName: String) : A
             } catch (e: Exception) {
                 if (!closed) {
                     Log.w(TAG, "PC screen ended", e)
-                    end(e.message ?: "The connection to the computer closed.")
+                    end(e.message ?: context.getString(R.string.pc_closed))
                 }
             } finally {
                 runCatching { socket?.close() }
                 releaseCodec()
-                if (_state.value.stage != Stage.Ended) end("The computer stopped sharing.")
+                if (_state.value.stage != Stage.Ended) end(context.getString(R.string.pc_stopped))
             }
         }
     }
@@ -78,7 +80,7 @@ class PcScreenClient(private val host: Host, private val deviceName: String) : A
         val address = when (host.transport) {
             Transport.Usb -> "127.0.0.1"
             Transport.WiFi -> host.address
-            else -> throw IOException("The computer's screen needs Wi-Fi or a USB cable, not Bluetooth.")
+            else -> throw IOException(context.getString(R.string.pc_wifi_usb))
         }
         val s = Socket()
         socket = s
@@ -86,7 +88,7 @@ class PcScreenClient(private val host: Host, private val deviceName: String) : A
         try {
             s.connect(InetSocketAddress(address, ScreenWire.SCREEN_PORT), 5_000)
         } catch (e: IOException) {
-            throw IOException("Couldn't reach the computer's screen. Update PhoneInput on the computer, and allow it through the firewall.")
+            throw IOException(context.getString(R.string.pc_unreachable))
         }
         val ch = SecureChannel.handshake(s.getInputStream(), s.getOutputStream(), initiator = true)
         out = ch.output

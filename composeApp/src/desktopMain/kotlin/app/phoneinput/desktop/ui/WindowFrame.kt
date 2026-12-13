@@ -47,6 +47,8 @@ import java.awt.MouseInfo
 import java.awt.Point
 import java.awt.Rectangle
 import java.awt.Toolkit
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Custom window chrome for the undecorated main window: a title bar that drags the window
@@ -125,10 +127,10 @@ private fun TitleBar(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             content = titleContent,
         )
-        if (onHideToTray != null) CaptionButton(PmIcons.ToTray, "Hide to tray", onHideToTray)
-        CaptionButton(PmIcons.Minimize, "Minimize", chrome::minimize)
-        CaptionButton(if (chrome.maximized) PmIcons.Restore else PmIcons.Maximize, if (chrome.maximized) "Restore" else "Maximize", chrome::toggleMaximize)
-        CaptionButton(PmIcons.Close, "Close", onClose, danger = true)
+        if (onHideToTray != null) CaptionButton(PmIcons.ToTray, stringResource(Res.string.phone_hide_tray), onHideToTray)
+        CaptionButton(PmIcons.Minimize, stringResource(Res.string.phone_minimize), chrome::minimize)
+        CaptionButton(if (chrome.maximized) PmIcons.Restore else PmIcons.Maximize, if (chrome.maximized) stringResource(Res.string.phone_restore) else stringResource(Res.string.phone_maximize), chrome::toggleMaximize)
+        CaptionButton(PmIcons.Close, stringResource(Res.string.common_close), onClose, danger = true)
     }
 }
 

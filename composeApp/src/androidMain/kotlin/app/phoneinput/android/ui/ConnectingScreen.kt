@@ -66,6 +66,8 @@ import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.ui.theme.PmDisplay
 import app.phoneinput.ui.theme.PmMono
 import kotlinx.coroutines.delay
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Shown between tapping a computer and the Overview hub: the phone and the computer with a flowing
@@ -92,23 +94,25 @@ fun ConnectingScreen(stream: StreamUiState, onOpen: () -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-            BarIconButton(PmIcons.Close, "Cancel", { StreamController.stop(context) })
+            BarIconButton(PmIcons.Close, stringResource(Res.string.common_cancel), { StreamController.stop(context) })
         }
         Spacer(Modifier.weight(0.6f))
         LinkDiagram(ready, Modifier.widthIn(max = 340.dp).fillMaxWidth().height(170.dp).rise(0))
         Spacer(Modifier.height(28.dp))
         AnimatedContent(ready, transitionSpec = { (fadeIn(tween(220)) + scaleIn(initialScale = 0.96f)) togetherWith fadeOut(tween(140)) }, label = "title") { r ->
             Text(
-                if (r) "Connected" else if (stream.link == LinkState.Reconnecting) "Reconnecting…" else "Connecting…",
+                if (r) stringResource(Res.string.common_connected) else if (stream.link == LinkState.Reconnecting) stringResource(Res.string.common_reconnecting) else stringResource(Res.string.common_connecting),
                 color = PmColors.Text, fontSize = 28.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, textAlign = TextAlign.Center,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
         Spacer(Modifier.height(8.dp))
-        val sub = buildString {
-            append(host?.name ?: "Computer")
-            if (host != null && !host.usb && host.address != host.name) append(" · ${host.address}")
-            if (host?.usb != true) append(" · ${transport.label}")
+        val name = host?.name ?: stringResource(Res.string.connect_computer)
+        val link = localizedTransport(transport)
+        val sub = when {
+            host?.usb == true -> name
+            host != null && host.address != host.name -> stringResource(Res.string.common_status, name, host.address, link)
+            else -> stringResource(Res.string.common_eyebrow, name, link)
         }
         Text(sub, color = PmColors.TextFaint, fontSize = 13.sp, fontFamily = PmMono, textAlign = TextAlign.Center, modifier = Modifier.rise(1))
         Spacer(Modifier.height(28.dp))
@@ -118,16 +122,16 @@ fun ConnectingScreen(stream: StreamUiState, onOpen: () -> Unit) {
                 .border(1.dp, PmColors.Border, RoundedCornerShape(24.dp))
                 .padding(horizontal = 18.dp, vertical = 4.dp),
         ) {
-            CheckRow("Reaching ${host?.name ?: "the computer"}", 0, done, transport.label)
-            CheckRow("The computer answered", 1, done, if (answered) "OK" else "")
-            CheckRow("Audio + input channels", 2, done, if (ready) "Ready" else "", last = true)
+            CheckRow(stringResource(Res.string.connection_reaching_computer, name), 0, done, link)
+            CheckRow(stringResource(Res.string.connection_computer_answered), 1, done, if (answered) stringResource(Res.string.connection_ok) else "")
+            CheckRow(stringResource(Res.string.connection_audio_input_channels), 2, done, if (ready) stringResource(Res.string.common_ready) else "", last = true)
         }
         Spacer(Modifier.weight(1f))
         if (ready) {
-            AccentButton("Open controls", onClick = onOpen, icon = PmIcons.ArrowRight, modifier = Modifier.fillMaxWidth().rise(0), height = 56.dp)
+            AccentButton(stringResource(Res.string.connection_open_controls), onClick = onOpen, icon = PmIcons.ArrowRight, modifier = Modifier.fillMaxWidth().rise(0), height = 56.dp)
         } else {
             Text(
-                "Mouse and keyboard ask for permission on the computer the first time.",
+                stringResource(Res.string.connection_first_use_permission_note),
                 color = PmColors.TextMuted, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 16.dp),
             )
         }

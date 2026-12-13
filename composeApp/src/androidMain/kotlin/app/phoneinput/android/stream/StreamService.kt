@@ -129,8 +129,8 @@ class StreamService : Service() {
         if (StreamController.uiVisible) return
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(REMINDER_CHANNEL_ID, "Muted reminders", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Shown when you talk while the mic is muted"
+            NotificationChannel(REMINDER_CHANNEL_ID, getString(R.string.native_muted_channel), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = getString(R.string.native_muted_channel_description)
                 enableVibration(false) // the app vibrates itself, only if "Vibrate on actions" is on
                 setSound(null, null)
             },
@@ -145,14 +145,14 @@ class StreamService : Service() {
             REMINDER_ID,
             NotificationCompat.Builder(this, REMINDER_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_mic)
-                .setContentTitle("You're muted")
-                .setContentText("Are you talking? The computer can't hear you.")
+                .setContentTitle(getString(R.string.native_muted_title))
+                .setContentText(getString(R.string.native_muted_text))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_REMINDER)
                 .setContentIntent(open)
                 .setAutoCancel(true)
                 .setTimeoutAfter(20_000)
-                .addAction(0, "Unmute", unmute)
+                .addAction(0, getString(R.string.native_unmute), unmute)
                 .build(),
         )
     }
@@ -162,8 +162,8 @@ class StreamService : Service() {
         if (StreamController.uiVisible) return
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(SCREEN_CHANNEL_ID, "Screen sharing", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "When a computer asks to show this phone's screen"
+            NotificationChannel(SCREEN_CHANNEL_ID, getString(R.string.native_screen_ask_channel), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = getString(R.string.native_screen_ask_channel_description)
             },
         )
         val open = PendingIntent.getActivity(
@@ -175,8 +175,8 @@ class StreamService : Service() {
             SCREEN_ASK_ID,
             NotificationCompat.Builder(this, SCREEN_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_mic)
-                .setContentTitle("${host.name} wants to show this phone's screen")
-                .setContentText("Open PhoneInput to allow or decline.")
+                .setContentTitle(getString(R.string.native_screen_ask_title, host.name))
+                .setContentText(getString(R.string.native_screen_ask_text))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setContentIntent(open)
@@ -195,8 +195,8 @@ class StreamService : Service() {
         }
         manager.cancel(SCREEN_ASK_ID)
         manager.createNotificationChannel(
-            NotificationChannel(SCREEN_SHARED_CHANNEL_ID, "Screen shared", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shown while this phone's screen is on a computer"
+            NotificationChannel(SCREEN_SHARED_CHANNEL_ID, getString(R.string.native_screen_shared_channel), NotificationManager.IMPORTANCE_LOW).apply {
+                description = getString(R.string.native_screen_shared_channel_description)
             },
         )
         val stop = PendingIntent.getService(this, 5, Intent(this, StreamService::class.java).setAction(ACTION_SCREEN_STOP), PendingIntent.FLAG_IMMUTABLE)
@@ -209,11 +209,11 @@ class StreamService : Service() {
             SCREEN_SHARED_ID,
             NotificationCompat.Builder(this, SCREEN_SHARED_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_mic)
-                .setContentTitle("Screen shown on ${host.name}")
-                .setContentText(if (StreamController.state.value.screenControl) "It can also use this phone." else "View only.")
+                .setContentTitle(getString(R.string.native_screen_shared_title, host.name))
+                .setContentText(getString(if (StreamController.state.value.screenControl) R.string.native_screen_control_text else R.string.native_screen_view_text))
                 .setOngoing(true)
                 .setContentIntent(open)
-                .addAction(0, "Stop", stop)
+                .addAction(0, getString(R.string.native_stop), stop)
                 .build(),
         )
     }
@@ -238,7 +238,7 @@ class StreamService : Service() {
             android.util.Log.w("PhoneInput", "Screen recording consent didn't give a projection")
             when (purpose) {
                 ProjectionPurpose.Screen -> ScreenChannel.cancelBasic()
-                ProjectionPurpose.Sound -> StreamController.phoneSoundFailed("Android didn't allow recording the phone's sound. Try again.")
+                ProjectionPurpose.Sound -> StreamController.phoneSoundFailed(getString(R.string.native_sound_permission_error))
             }
             return
         }
@@ -305,7 +305,7 @@ class StreamService : Service() {
             main.post {
                 if (phoneSound !== sound) return@post
                 stopSound()
-                StreamController.phoneSoundFailed("Android stopped recording the phone's sound. Turn it on again.")
+                StreamController.phoneSoundFailed(getString(R.string.native_sound_stopped_error))
             }
         }
         runCatching { sound.start() }
@@ -314,7 +314,7 @@ class StreamService : Service() {
                 android.util.Log.w("PhoneInput", "Phone sound failed", it)
                 sound.close()
                 releaseProjectionIfIdle()
-                StreamController.phoneSoundFailed("Couldn't record the phone's sound: ${it.message ?: "Android refused"}.")
+                StreamController.phoneSoundFailed(getString(R.string.native_sound_record_error, it.message ?: getString(R.string.native_android_refused)))
             }
     }
 
@@ -369,8 +369,8 @@ class StreamService : Service() {
     private fun buildNotification(host: Host): Notification {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Streaming", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Shown while PhoneInput is using the microphone"
+            NotificationChannel(CHANNEL_ID, getString(R.string.native_stream_channel), NotificationManager.IMPORTANCE_LOW).apply {
+                description = getString(R.string.native_stream_channel_description)
             },
         )
         val open = PendingIntent.getActivity(
@@ -381,11 +381,11 @@ class StreamService : Service() {
         val stop = PendingIntent.getService(this, 1, stopIntent(this), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_mic)
-            .setContentTitle("Connected to ${host.name}")
-            .setContentText("PhoneInput: mic, speaker, mouse and keyboard")
+            .setContentTitle(getString(R.string.native_connected_title, host.name))
+            .setContentText(getString(R.string.native_connected_text))
             .setOngoing(true)
             .setContentIntent(open)
-            .addAction(0, "Stop", stop)
+            .addAction(0, getString(R.string.native_stop), stop)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }

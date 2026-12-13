@@ -67,6 +67,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.draw.shadow
 import kotlin.math.sin
 import kotlin.math.sqrt
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Asks Android to deliver touches the moment they happen instead of batching them to the next
@@ -185,7 +187,7 @@ private fun DrawScope.gravityField(g: Gravity, spacing: Float) {
 fun TouchpadSurface(
     settings: AppSettings,
     modifier: Modifier = Modifier,
-    hint: String? = "Move · tap to click · two fingers to scroll",
+    hint: String? = null,
     dragLock: Boolean = false,
 ) {
     val speed by settings.pointerSpeed.state.collectAsState()
@@ -200,13 +202,14 @@ fun TouchpadSurface(
     val gravity = remember { Gravity() }
     UnbufferedTouches()
 
+    val touchpadDescription = stringResource(Res.string.input_touchpad)
     Box(
         modifier
             .clip(RoundedCornerShape(28.dp))
             .background(Color(0xFF0B0E13))
             .drawBehind { gravityField(gravity, 22.dp.toPx()) }
             .border(1.dp, PmColors.BorderStrong, RoundedCornerShape(28.dp))
-            .semantics { contentDescription = "Touchpad" }
+            .semantics { contentDescription = touchpadDescription }
             .pointerInput(Unit) {
                 val slop = 8f * density
                 var lastTapUpMs = 0L
@@ -572,12 +575,13 @@ fun ScrollStrip(
     val cfg = rememberUpdatedState(Triple(scrollSpeed, natural, haptics to sound))
     val scope = rememberCoroutineScope()
     val w = remember { Wheel() }
+    val wheelDescription = stringResource(Res.string.common_scroll_wheel)
     Box(
         modifier
             .clip(RoundedCornerShape(22.dp))
             .background(Color(0xFF050608))
             .border(1.dp, PmColors.BorderStrong, RoundedCornerShape(22.dp))
-            .semantics { contentDescription = "Scroll wheel" }
+            .semantics { contentDescription = wheelDescription }
             .pointerInput(Unit) {
                 var flingJob: Job? = null
                 var settleJob: Job? = null

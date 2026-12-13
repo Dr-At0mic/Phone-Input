@@ -51,6 +51,8 @@ import app.phoneinput.protocol.Keys
 import app.phoneinput.protocol.Mods
 import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Typed text reaches the computer through a hidden "zero-width space" at the start of the field:
@@ -151,13 +153,13 @@ fun KeyboardScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, 
     // Landscape phone with the system keyboard up: only the field and one row of PC keys fit.
     val tight = maxHeight < 300.dp
     Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = if (tight) 2.dp else 4.dp, bottom = if (tight) 2.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(if (tight) 4.dp else 8.dp)) {
-        if (!tight) ScreenHeader("Keyboard", onBack = onBack) {
+        if (!tight) ScreenHeader(stringResource(Res.string.common_keyboard), onBack = onBack) {
             KeyChip(
-                if (live) "Live" else "On Enter",
+                if (live) stringResource(Res.string.input_live) else stringResource(Res.string.input_on_enter),
                 onClick = { settings.liveTyping.set(!live) },
                 active = live,
                 height = 36.dp,
-                description = if (live) "Typing mode: live, each key is sent as you type" else "Typing mode: the line is sent when you press Enter",
+                description = stringResource(if (live) Res.string.input_typing_live else Res.string.input_typing_enter),
             )
         }
         ControlGate(stream, Modifier.weight(1f).fillMaxWidth().rise(0)) {
@@ -174,7 +176,7 @@ fun KeyboardScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, 
                 ) {
                     val shown = field.text.removePrefix(SENTINEL)
                     if (shown.isEmpty()) {
-                        Text(if (live) "Type here: keys go to the computer as you type" else "Type a line, then press Enter to send it", color = PmColors.TextFaint, fontSize = 15.sp)
+                        Text(stringResource(if (live) Res.string.input_type_live_hint else Res.string.input_type_enter_hint), color = PmColors.TextFaint, fontSize = 15.sp)
                     }
                     BasicTextField(
                         value = field,
@@ -194,7 +196,7 @@ fun KeyboardScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, 
                 if (!tight) ShortcutRow()
                 if (!tight) BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     if (maxHeight >= 96.dp) {
-                        TouchpadSurface(settings, Modifier.fillMaxSize(), hint = if (maxHeight >= 160.dp) "Touchpad" else null)
+                        TouchpadSurface(settings, Modifier.fillMaxSize(), hint = if (maxHeight >= 160.dp) stringResource(Res.string.input_touchpad) else null)
                     }
                 }
                 if (fn && (!wide || tight)) {
@@ -207,24 +209,24 @@ fun KeyboardScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, 
                     KeyChip("Shift", { toggleMod(Mods.SHIFT) }, active = mods and Mods.SHIFT != 0)
                 }
                 val arrows: @Composable RowScope.() -> Unit = {
-                    KeyChip("", { key(Keys.LEFT) }, icon = PmIcons.ChevronLeft, description = "Left")
-                    KeyChip("", { key(Keys.UP) }, icon = PmIcons.ChevronUp, description = "Up")
-                    KeyChip("", { key(Keys.DOWN) }, icon = PmIcons.ChevronDown, description = "Down")
-                    KeyChip("", { key(Keys.RIGHT) }, icon = PmIcons.Chevron, description = "Right")
+                    KeyChip("", { key(Keys.LEFT) }, icon = PmIcons.ChevronLeft, description = stringResource(Res.string.kmf_left))
+                    KeyChip("", { key(Keys.UP) }, icon = PmIcons.ChevronUp, description = stringResource(Res.string.common_up))
+                    KeyChip("", { key(Keys.DOWN) }, icon = PmIcons.ChevronDown, description = stringResource(Res.string.common_down))
+                    KeyChip("", { key(Keys.RIGHT) }, icon = PmIcons.Chevron, description = stringResource(Res.string.kmf_right))
                 }
                 val nav: @Composable RowScope.() -> Unit = {
-                    KeyChip("Home", { key(Keys.HOME) })
-                    KeyChip("End", { key(Keys.END) })
-                    KeyChip("PgUp", { key(Keys.PAGE_UP) }, description = "Page up")
-                    KeyChip("PgDn", { key(Keys.PAGE_DOWN) }, description = "Page down")
+                    KeyChip("Home", { key(Keys.HOME) }, description = stringResource(Res.string.key_home))
+                    KeyChip("End", { key(Keys.END) }, description = stringResource(Res.string.key_end))
+                    KeyChip("PgUp", { key(Keys.PAGE_UP) }, description = stringResource(Res.string.key_page_up))
+                    KeyChip("PgDn", { key(Keys.PAGE_DOWN) }, description = stringResource(Res.string.key_page_down))
                 }
                 if (wide && !tight) {
                     KeyRow {
                         KeyChip("Esc", { key(Keys.ESCAPE) })
                         KeyChip("Tab", { key(Keys.TAB) })
                         (1..12).forEach { n -> KeyChip("F$n", { key(Keys.function(n)) }) }
-                        KeyChip("Del", { key(Keys.DELETE) }, description = "Delete")
-                        KeyChip("Bksp", { key(Keys.BACKSPACE) }, description = "Backspace")
+                        KeyChip("Del", { key(Keys.DELETE) }, description = stringResource(Res.string.key_delete))
+                        KeyChip("Bksp", { key(Keys.BACKSPACE) }, description = stringResource(Res.string.common_backspace))
                     }
                     KeyRow {
                         modKeys()
@@ -237,11 +239,11 @@ fun KeyboardScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, 
                         KeyChip("Esc", { key(Keys.ESCAPE) })
                         KeyChip("Tab", { key(Keys.TAB) })
                         modKeys()
-                        KeyChip("Fn", { fn = !fn }, active = fn, description = if (fn) "Hide F1 to F12" else "Show F1 to F12")
+                        KeyChip("Fn", { fn = !fn }, active = fn, description = stringResource(if (fn) Res.string.input_hide_fn else Res.string.input_show_fn))
                         arrows()
                         nav()
-                        KeyChip("Del", { key(Keys.DELETE) }, description = "Delete")
-                        KeyChip("Bksp", { key(Keys.BACKSPACE) }, description = "Backspace")
+                        KeyChip("Del", { key(Keys.DELETE) }, description = stringResource(Res.string.key_delete))
+                        KeyChip("Bksp", { key(Keys.BACKSPACE) }, description = stringResource(Res.string.common_backspace))
                         KeyChip("Enter", ::enter)
                     }
                 }

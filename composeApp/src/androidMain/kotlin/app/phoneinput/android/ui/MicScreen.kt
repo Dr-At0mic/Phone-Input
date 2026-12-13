@@ -68,6 +68,8 @@ import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.ui.theme.PmMono
 import app.phoneinput.ui.theme.PmMotion
 import kotlinx.coroutines.delay
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** "Quiet: mutes in …" shows for this many seconds before "Mute automatically" mutes. */
 private const val MUTE_WARNING_S = 10L
@@ -111,17 +113,17 @@ fun MicScreen(
     val micOn = stream.micOn
     val muted = stream.muted || !micOn
     val (statusText, statusColor) = when {
-        stream.link == LinkState.Connecting -> "Connecting" to PmColors.Warn
-        stream.link == LinkState.Reconnecting -> "Reconnecting" to PmColors.Warn
-        !micOn -> "Off" to PmColors.TextMuted
-        stream.link == LinkState.Standby -> "Standby" to PmColors.TextMuted
-        muted -> "Muted" to PmColors.Warn
-        else -> "Live" to PmColors.Accent
+        stream.link == LinkState.Connecting -> stringResource(Res.string.input_connecting) to PmColors.Warn
+        stream.link == LinkState.Reconnecting -> stringResource(Res.string.input_reconnecting) to PmColors.Warn
+        !micOn -> stringResource(Res.string.common_ns_off) to PmColors.TextMuted
+        stream.link == LinkState.Standby -> stringResource(Res.string.common_standby) to PmColors.TextMuted
+        muted -> stringResource(Res.string.key_muted) to PmColors.Warn
+        else -> stringResource(Res.string.input_live) to PmColors.Accent
     }
     val live = stream.link == LinkState.Live
 
     val header: @Composable () -> Unit = {
-        ScreenHeader("Mic") {
+        ScreenHeader(stringResource(Res.string.common_cap_mic)) {
             StatusChip(statusText, statusColor)
             Spacer(Modifier.width(10.dp))
             PmSwitch(checked = micOn, onCheckedChange = { settings.setMic(it) })
@@ -136,15 +138,18 @@ fun MicScreen(
             )
             Text(
                 when {
-                    !micOn -> "Microphone off · tap to turn it on"
-                    stream.link == LinkState.Standby -> "The computer is using another device"
-                    stream.speaker && !stream.speakerOn -> "Starting computer audio…"
-                    muted && unmuteIn != null -> "Muted${if (stream.autoMuted) " (quiet room)" else ""}: unmutes in ${Formats.duration(unmuteIn * 1000)}"
-                    muted && stream.autoMuted -> "Muted because the room was quiet · tap to unmute"
-                    muted -> "Muted: the computer hears silence"
-                    muteIn != null -> "Quiet: mutes in ${Formats.duration(muteIn * 1000)}"
-                    stream.speaker && !aec -> "The mic can pick up the computer's audio: mute it or turn on echo cancellation"
-                    else -> "dBFS · tap to mute"
+                    !micOn -> stringResource(Res.string.input_mic_off_tap)
+                    stream.link == LinkState.Standby -> stringResource(Res.string.input_other_device)
+                    stream.speaker && !stream.speakerOn -> stringResource(Res.string.input_starting_audio)
+                    muted && unmuteIn != null -> stringResource(
+                        if (stream.autoMuted) Res.string.key_muted_quiet_countdown else Res.string.key_muted_countdown,
+                        Formats.duration(unmuteIn * 1000),
+                    )
+                    muted && stream.autoMuted -> stringResource(Res.string.input_muted_quiet_tap)
+                    muted -> stringResource(Res.string.input_muted_silence)
+                    muteIn != null -> stringResource(Res.string.key_quiet_countdown, Formats.duration(muteIn * 1000))
+                    stream.speaker && !aec -> stringResource(Res.string.key_echo_warning)
+                    else -> stringResource(Res.string.key_dbfs_tap)
                 },
                 color = if (muted) PmColors.Warn else PmColors.TextFaint, fontSize = 13.sp, textAlign = TextAlign.Center,
             )
@@ -154,19 +159,19 @@ fun MicScreen(
         Column(m.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             stream.speakerMessage?.let { Banner(it, PmColors.Warn) }
             Row(Modifier.rise(2), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatTile("Latency", stream.rttMs?.takeIf { live }?.let { "$it ms" } ?: "—", Modifier.weight(1f))
-                StatTile("Quality", stream.codec?.let { "${it.label} 48k" } ?: "48 kHz", Modifier.weight(1f))
-                StatTile("Session", Formats.duration(now - stream.startedAtMs), Modifier.weight(1f))
+                StatTile(stringResource(Res.string.input_latency), stream.rttMs?.takeIf { live }?.let { stringResource(Res.string.common_ms, it) } ?: "—", Modifier.weight(1f))
+                StatTile(stringResource(Res.string.input_quality), stream.codec?.let { stringResource(Res.string.input_codec, it.label) } ?: "48 kHz", Modifier.weight(1f))
+                StatTile(stringResource(Res.string.input_session), Formats.duration(now - stream.startedAtMs), Modifier.weight(1f))
             }
-            SectionLabel("Which mic", Modifier.padding(start = 4.dp, top = 14.dp).rise(3))
+            SectionLabel(stringResource(Res.string.input_which_mic), Modifier.padding(start = 4.dp, top = 14.dp).rise(3))
             MicChips(micSource, { settings.setMicSource(it) }, Modifier.rise(3))
-            SectionLabel("Clean-up", Modifier.padding(start = 4.dp, top = 14.dp).rise(4))
+            SectionLabel(stringResource(Res.string.input_cleanup), Modifier.padding(start = 4.dp, top = 14.dp).rise(4))
             Column(
                 Modifier.rise(4).clip(RoundedCornerShape(22.dp)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(22.dp)),
             ) {
-                SwitchRow("Echo cancellation", aec, { settings.echoCancellation.set(it) }, subtitle = "Use it when the speaker is on")
+                SwitchRow(stringResource(Res.string.common_echo_cancellation), aec, { settings.echoCancellation.set(it) }, subtitle = stringResource(Res.string.key_speaker_subtitle))
                 app.phoneinput.ui.components.RowDivider()
-                SwitchRow("Auto gain", agc, { settings.autoGain.set(it) }, subtitle = "Keeps your voice level")
+                SwitchRow(stringResource(Res.string.key_auto_gain), agc, { settings.autoGain.set(it) }, subtitle = stringResource(Res.string.key_voice_subtitle))
             }
         }
     }
@@ -203,6 +208,11 @@ private fun MuteOrb(stream: StreamUiState, settings: AppSettings, modifier: Modi
     val container by animateColorAsState(when { !micOn -> PmColors.Surface3; muted -> PmColors.Warn; else -> PmColors.Accent }, PmMotion.color(), label = "orb")
     val content = when { !micOn -> PmColors.Text; muted -> PmColors.OnWarn; else -> PmColors.OnAccent }
     val src = remember { MutableInteractionSource() }
+    val micDescription = stringResource(when {
+        !micOn -> Res.string.key_turn_mic_on
+        muted -> Res.string.key_unmute_mic
+        else -> Res.string.key_mute_mic
+    })
     Box(modifier.size(260.dp), contentAlignment = Alignment.Center) {
         if (!muted && stream.link == LinkState.Live) PulseRings(accent, Modifier.size(200.dp), rings = 2, periodMs = 2200, maxScale = 1.3f)
         Box(Modifier.size(220.dp).graphicsLayer { val s = 0.82f + l * 0.22f; scaleX = s; scaleY = s }.clip(CircleShape).background(accent.copy(alpha = 0.08f)))
@@ -214,12 +224,12 @@ private fun MuteOrb(stream: StreamUiState, settings: AppSettings, modifier: Modi
                 .clip(CircleShape)
                 .background(container)
                 .clickable(src, ripple(), role = Role.Button) { if (!micOn) settings.setMic(true) else StreamController.setMuted(!stream.muted) }
-                .semantics { contentDescription = when { !micOn -> "Turn the microphone on"; muted -> "Unmute microphone"; else -> "Mute microphone" } },
+                .semantics { contentDescription = micDescription },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
         ) {
             Icon(if (muted) PmIcons.MicOff else PmIcons.Mic, contentDescription = null, tint = content, modifier = Modifier.size(38.dp))
-            Text(when { !micOn -> "Turn on"; muted -> "Unmute"; else -> "Mute" }, color = content, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(when { !micOn -> stringResource(Res.string.common_turn_on); muted -> stringResource(Res.string.common_unmute); else -> stringResource(Res.string.common_mute) }, color = content, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -247,7 +257,7 @@ private fun MicChips(current: MicSource, onPick: (MicSource) -> Unit, modifier: 
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(m.label, color = if (on) PmColors.Bg else PmColors.TextBody, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(m.localizedLabel(), color = if (on) PmColors.Bg else PmColors.TextBody, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

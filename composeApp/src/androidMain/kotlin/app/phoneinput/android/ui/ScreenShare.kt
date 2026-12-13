@@ -56,6 +56,8 @@ import app.phoneinput.ui.components.SwitchRow
 import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.ui.theme.PmRadius
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Screen sharing on the phone: the question when the computer asks to show this screen, and a strip
@@ -81,7 +83,7 @@ fun ScreenShareOverlay(stream: StreamUiState, modifier: Modifier = Modifier) {
 @Composable
 private fun AskSheet(stream: StreamUiState) {
     val context = LocalContext.current
-    val computer = computerName(stream, "this computer")
+    val computer = computerName(stream, stringResource(Res.string.screen_this_computer))
     var control by remember { mutableStateOf(true) }
     var remember by remember { mutableStateOf(false) }
     val basic = remember { app.phoneinput.android.screen.ScreenModes.useBasic(context) }
@@ -98,22 +100,22 @@ private fun AskSheet(stream: StreamUiState) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             IconTile(PmIcons.Screen, size = 48.dp, tint = PmColors.Iris, background = PmColors.IrisBg)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("Show this screen on $computer?", color = PmColors.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                Text("Everything on this screen will be visible there, notifications too.", color = PmColors.TextMuted, fontSize = 13.sp)
+                Text(stringResource(Res.string.screen_show_screen_prompt, computer), color = PmColors.Text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(Res.string.screen_screen_notifications_visible), color = PmColors.TextMuted, fontSize = 13.sp)
             }
         }
         SwitchRow(
-            title = "Let it use this phone",
-            subtitle = "Its mouse and keyboard tap and type here",
+            title = stringResource(Res.string.screen_let_use_phone),
+            subtitle = stringResource(Res.string.screen_mouse_keyboard_tap_type),
             checked = control,
             onCheckedChange = { control = it },
         )
         if (basic) {
             Text(
                 if (control && !controlReady) {
-                    "Android will ask to record the screen. To let the computer tap and type without USB debugging, turn on PhoneInput control (Screen page)."
+                    stringResource(Res.string.screen_record_screen_enable_control)
                 } else {
-                    "Android will ask to record the screen next."
+                    stringResource(Res.string.screen_record_screen_next)
                 },
                 color = PmColors.TextMuted,
                 fontSize = 12.sp,
@@ -130,12 +132,12 @@ private fun AskSheet(stream: StreamUiState) {
                 onCheckedChange = null,
                 colors = CheckboxDefaults.colors(checkedColor = PmColors.Iris, uncheckedColor = PmColors.BorderStrong, checkmarkColor = PmColors.OnIris),
             )
-            Text("Don't ask again for $computer", color = PmColors.TextBody, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp))
+            Text(stringResource(Res.string.screen_dont_ask_again_computer, computer), color = PmColors.TextBody, fontSize = 14.sp, modifier = Modifier.padding(start = 8.dp))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlineButton("Don't allow", onClick = { ScreenChannel.answer(allow = false, control = false) }, modifier = Modifier.weight(1f), height = 48.dp)
+            OutlineButton(stringResource(Res.string.common_dont_allow), onClick = { ScreenChannel.answer(allow = false, control = false) }, modifier = Modifier.weight(1f), height = 48.dp)
             AccentButton(
-                "Allow",
+                stringResource(Res.string.common_allow),
                 onClick = {
                     if (remember) stream.host?.let { AppSettings.get(context).setScreenTrusted(it.name, true) }
                     ScreenChannel.answer(allow = true, control = control, basic = basic)
@@ -164,7 +166,7 @@ fun ScreenShareStrip(stream: StreamUiState) {
 @Composable
 private fun SharedStrip(stream: StreamUiState) {
     val context = LocalContext.current
-    val computer = computerName(stream, "Your computer")
+    val computer = computerName(stream, stringResource(Res.string.screen_your_computer))
     // Basic mode without the Accessibility service: the computer's clicks can't do anything.
     val blocked = stream.basicSharing && stream.screenControl && !stream.basicControlReady && ControlService.available(context)
     val color = if (stream.screenPaused) PmColors.Warn else PmColors.Iris
@@ -181,12 +183,12 @@ private fun SharedStrip(stream: StreamUiState) {
         PulseDot(color, pulsing = !stream.screenPaused, size = 8.dp)
         Column(
             Modifier.weight(1f).then(
-                if (blocked) Modifier.clickable(role = Role.Button, onClickLabel = "Turn on PhoneInput control") { openAccessibilitySettings(context) } else Modifier,
+                if (blocked) Modifier.clickable(role = Role.Button, onClickLabel = stringResource(Res.string.screen_turn_on_phoneinput_control)) { openAccessibilitySettings(context) } else Modifier,
             ),
             verticalArrangement = Arrangement.spacedBy(1.dp),
         ) {
             Text(
-                if (stream.screenPaused) "Sharing paused" else "Screen shared",
+                if (stream.screenPaused) stringResource(Res.string.screen_sharing_paused) else stringResource(Res.string.screen_screen_shared),
                 color = PmColors.Text,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -201,9 +203,11 @@ private fun SharedStrip(stream: StreamUiState) {
             )
             Text(
                 when {
-                    blocked -> "Can't be controlled yet. Tap to fix"
-                    else -> (if (stream.screenControl) "Can control" else "View only") +
-                        (stream.screenCode?.let { " · ${it.chunked(3).joinToString("\u00A0")}" } ?: "")
+                    blocked -> stringResource(Res.string.screen_cant_control_tap_fix)
+                    else -> {
+                        val mode = stringResource(if (stream.screenControl) Res.string.screen_can_control else Res.string.common_view_only)
+                        stream.screenCode?.let { stringResource(Res.string.common_eyebrow, mode, it.chunked(3).joinToString("\u00A0")) } ?: mode
+                    }
                 },
                 color = if (blocked) PmColors.Warn else PmColors.TextMuted,
                 fontSize = 12.sp,
@@ -212,13 +216,13 @@ private fun SharedStrip(stream: StreamUiState) {
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        StripButton(if (stream.screenControl) PmIcons.Mouse else PmIcons.Lock, if (stream.screenControl) "Make view only" else "Allow control") {
+        StripButton(if (stream.screenControl) PmIcons.Mouse else PmIcons.Lock, if (stream.screenControl) stringResource(Res.string.screen_make_view_only) else stringResource(Res.string.screen_allow_control)) {
             ScreenChannel.setControl(!stream.screenControl)
         }
-        StripButton(if (stream.screenPaused) PmIcons.Play else PmIcons.Pause, if (stream.screenPaused) "Resume" else "Pause") {
+        StripButton(if (stream.screenPaused) PmIcons.Play else PmIcons.Pause, if (stream.screenPaused) stringResource(Res.string.common_resume) else stringResource(Res.string.common_pause)) {
             ScreenChannel.setPaused(!stream.screenPaused)
         }
-        StripButton(PmIcons.Stop, "Stop sharing", tint = PmColors.Danger) { ScreenChannel.stop() }
+        StripButton(PmIcons.Stop, stringResource(Res.string.screen_stop_sharing), tint = PmColors.Danger) { ScreenChannel.stop() }
     }
 }
 
@@ -260,7 +264,7 @@ fun ScreenStoppedNote(stream: StreamUiState) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(PmIcons.Alert, contentDescription = null, tint = PmColors.Danger, modifier = Modifier.size(18.dp))
-        Text("Screen sharing stopped: $message", color = PmColors.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
-        Icon(PmIcons.Close, contentDescription = "Dismiss", tint = PmColors.TextMuted, modifier = Modifier.size(16.dp))
+        Text(stringResource(Res.string.screen_screen_sharing_stopped, message), color = PmColors.Text, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Icon(PmIcons.Close, contentDescription = stringResource(Res.string.screen_dismiss), tint = PmColors.TextMuted, modifier = Modifier.size(16.dp))
     }
 }

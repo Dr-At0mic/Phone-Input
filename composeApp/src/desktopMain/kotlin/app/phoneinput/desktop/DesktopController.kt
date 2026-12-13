@@ -1,5 +1,7 @@
 package app.phoneinput.desktop
 
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.getString
 import app.phoneinput.desktop.input.InputInjector
 import app.phoneinput.desktop.input.InputRouter
 import app.phoneinput.desktop.input.LinuxUinput
@@ -302,14 +304,14 @@ class DesktopController : AutoCloseable {
                     if (p != null && p >= 1f) _state.update { it.copy(driverInstall = InstallState.WaitingForSetup) }
                 }
                 if (!completed) {
-                    InstallState.Failed("Setup was cancelled. Windows needs your permission to install the driver.")
+                    InstallState.Failed(getString(Res.string.driver_cancelled))
                 } else {
                     detectVirtualMic()
                     if (_state.value.virtualMic.ready) InstallState.Idle else InstallState.NeedsRestart
                 }
             } catch (e: Exception) {
                 Log.e("VB-CABLE install failed", e)
-                InstallState.Failed(e.message ?: "Couldn't install VB-CABLE.")
+                InstallState.Failed(e.message ?: getString(Res.string.driver_failed))
             }
             _state.update { it.copy(driverInstall = next) }
         }

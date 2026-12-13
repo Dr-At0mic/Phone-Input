@@ -58,6 +58,8 @@ import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.ui.theme.PmRadius
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 private val PanelShape = RoundedCornerShape(16.dp)
 
@@ -81,16 +83,16 @@ private fun PanelButton(icon: ImageVector, label: String, selected: Boolean = fa
 internal fun ZoomPanel(input: ViewerInput, modifier: Modifier = Modifier) {
     val v = input.view
     Column(modifier.panel(), horizontalAlignment = Alignment.CenterHorizontally) {
-        PanelButton(PmIcons.ZoomIn, "Zoom in", enabled = v.zoom < Viewport.MAX_ZOOM - 0.01f) { input.zoomBy(1.5f) }
+        PanelButton(PmIcons.ZoomIn, stringResource(Res.string.viewer_zoom_in), enabled = v.zoom < Viewport.MAX_ZOOM - 0.01f) { input.zoomBy(1.5f) }
         Box(
-            Modifier.size(44.dp, 32.dp).clickable(enabled = v.zoomed, role = Role.Button, onClickLabel = "Show the whole screen") { input.resetZoom() },
+            Modifier.size(44.dp, 32.dp).clickable(enabled = v.zoomed, role = Role.Button, onClickLabel = stringResource(Res.string.viewer_show_whole_screen)) { input.resetZoom() },
             contentAlignment = Alignment.Center,
         ) {
             val tenths = (v.zoom * 10).roundToInt()
-            Text(if (v.zoomed) "${tenths / 10}.${tenths % 10}×" else "1×", color = if (v.zoomed) PmColors.Iris else PmColors.TextMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(if (v.zoomed) stringResource(Res.string.viewer_zoom_ratio, tenths / 10, tenths % 10) else stringResource(Res.string.viewer_zoom_one), color = if (v.zoomed) PmColors.Iris else PmColors.TextMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
-        PanelButton(PmIcons.ZoomOut, "Zoom out", enabled = v.zoomed) { input.zoomBy(1 / 1.5f) }
-        PanelButton(PmIcons.ZoomArea, "Zoom into an area", selected = input.selecting) { input.selecting = !input.selecting }
+        PanelButton(PmIcons.ZoomOut, stringResource(Res.string.viewer_zoom_out), enabled = v.zoomed) { input.zoomBy(1 / 1.5f) }
+        PanelButton(PmIcons.ZoomArea, stringResource(Res.string.viewer_zoom_area), selected = input.selecting) { input.selecting = !input.selecting }
     }
 }
 
@@ -98,6 +100,7 @@ internal fun ZoomPanel(input: ViewerInput, modifier: Modifier = Modifier) {
 @Composable
 internal fun MiniMap(input: ViewerInput, modifier: Modifier = Modifier) {
     val v = input.view
+    val screenOverviewDescription = stringResource(Res.string.viewer_screen_overview)
     var recent by remember { mutableStateOf(false) }
     LaunchedEffect(v) {
         if (v.zoomed) {
@@ -111,7 +114,7 @@ internal fun MiniMap(input: ViewerInput, modifier: Modifier = Modifier) {
         Canvas(
             Modifier.size(w, w * (v.videoH / v.videoW).coerceIn(0.2f, 1f)).clip(RoundedCornerShape(8.dp))
                 .background(PmColors.Surface.copy(alpha = 0.8f)).border(1.dp, PmColors.BorderStrong, RoundedCornerShape(8.dp))
-                .semantics { contentDescription = "Overview of the computer's screen" }
+                .semantics { contentDescription = screenOverviewDescription }
                 .pointerInput(Unit) {
                     awaitEachGesture {
                         var p = awaitFirstDown().position
@@ -142,6 +145,7 @@ internal fun MiniMap(input: ViewerInput, modifier: Modifier = Modifier) {
 @Composable
 internal fun FloatingWheel(input: ViewerInput, settings: AppSettings, boxW: Float, boxH: Float, onClose: () -> Unit) {
     val density = LocalDensity.current
+    val moveScrollWheelDescription = stringResource(Res.string.viewer_move_scroll_wheel)
     // Saved as fractions, so it stays in place when the buttons are hidden or the size changes.
     var fx by rememberSaveable { mutableStateOf(0.86f) }
     var fy by rememberSaveable { mutableStateOf(0.5f) }
@@ -153,7 +157,7 @@ internal fun FloatingWheel(input: ViewerInput, settings: AppSettings, boxW: Floa
     ) {
         Row {
             Box(
-                Modifier.size(44.dp).semantics { contentDescription = "Move the scroll wheel" }
+                Modifier.size(44.dp).semantics { contentDescription = moveScrollWheelDescription }
                     .pointerInput(roomX, roomY) {
                         detectDragGestures { c, d ->
                             c.consume()
@@ -163,7 +167,7 @@ internal fun FloatingWheel(input: ViewerInput, settings: AppSettings, boxW: Floa
                     },
                 contentAlignment = Alignment.Center,
             ) { Icon(PmIcons.Move, contentDescription = null, tint = PmColors.TextMuted, modifier = Modifier.size(20.dp)) }
-            PanelButton(PmIcons.Close, "Close the scroll wheel", onClick = onClose)
+            PanelButton(PmIcons.Close, stringResource(Res.string.viewer_close_scroll_wheel), onClick = onClose)
         }
         ScrollStrip(
             settings,
@@ -176,28 +180,29 @@ internal fun FloatingWheel(input: ViewerInput, settings: AppSettings, boxW: Floa
 
 private data class Tip(val icon: ImageVector, val what: String, val how: String)
 
+@Composable
 private fun tips(mode: ViewerMode): List<Tip> = buildList {
     if (mode == ViewerMode.Touch) {
-        add(Tip(PmIcons.Crosshair, "Click", "Tap. Tap twice for a double click"))
-        add(Tip(PmIcons.RightClick, "Right click", "Touch and hold"))
-        add(Tip(PmIcons.Move, "Drag or select", "Move one finger"))
+        add(Tip(PmIcons.Crosshair, stringResource(Res.string.viewer_tip_click), stringResource(Res.string.viewer_tip_touch_double_click)))
+        add(Tip(PmIcons.RightClick, stringResource(Res.string.viewer_tip_right_click), stringResource(Res.string.viewer_tip_touch_hold)))
+        add(Tip(PmIcons.Move, stringResource(Res.string.viewer_tip_drag_select), stringResource(Res.string.viewer_tip_move_one_finger)))
     } else {
-        add(Tip(PmIcons.Mouse, "Move the pointer", "Slide one finger anywhere"))
-        add(Tip(PmIcons.Crosshair, "Click", "Tap. Tap with two fingers for a right click"))
-        add(Tip(PmIcons.Move, "Drag or select", "Tap, then touch again and move"))
+        add(Tip(PmIcons.Mouse, stringResource(Res.string.viewer_tip_move_pointer), stringResource(Res.string.viewer_tip_slide_anywhere)))
+        add(Tip(PmIcons.Crosshair, stringResource(Res.string.viewer_tip_click), stringResource(Res.string.viewer_tip_touch_right_click)))
+        add(Tip(PmIcons.Move, stringResource(Res.string.viewer_tip_drag_select), stringResource(Res.string.viewer_tip_tap_then_move)))
     }
-    add(Tip(PmIcons.Swap, "Scroll", "Slide two fingers, in any direction. Flick to keep going"))
-    add(Tip(PmIcons.ScrollWheel, "Scroll with one finger", "Open the wheel, place it by its grip, close it with ×"))
-    add(Tip(PmIcons.ZoomIn, "Zoom", "Pinch with two fingers, or use the + and − buttons"))
-    add(Tip(PmIcons.ZoomArea, "Zoom into one part", "Tap the area button, then draw a box around it"))
-    add(Tip(PmIcons.Expand, "Look around while zoomed", "Slide three fingers, or drag on the small map"))
+    add(Tip(PmIcons.Swap, stringResource(Res.string.viewer_tip_scroll), stringResource(Res.string.viewer_tip_two_finger_scroll)))
+    add(Tip(PmIcons.ScrollWheel, stringResource(Res.string.viewer_tip_scroll_one_finger), stringResource(Res.string.viewer_tip_wheel_usage)))
+    add(Tip(PmIcons.ZoomIn, stringResource(Res.string.viewer_tip_zoom), stringResource(Res.string.viewer_tip_pinch_zoom)))
+    add(Tip(PmIcons.ZoomArea, stringResource(Res.string.viewer_tip_zoom_part), stringResource(Res.string.viewer_tip_draw_box)))
+    add(Tip(PmIcons.Expand, stringResource(Res.string.viewer_tip_look_around), stringResource(Res.string.viewer_tip_pan_while_zoomed)))
 }
 
 /** How to use the computer from here; shown the first time and from the ? button. */
 @Composable
 internal fun GestureGuide(mode: ViewerMode, onClose: () -> Unit) {
     Box(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)).clickable(onClickLabel = "Close", onClick = onClose).padding(12.dp),
+        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)).clickable(onClickLabel = stringResource(Res.string.common_close), onClick = onClose).padding(12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -209,14 +214,14 @@ internal fun GestureGuide(mode: ViewerMode, onClose: () -> Unit) {
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("How to use the computer here", color = PmColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(Res.string.viewer_guide_title), color = PmColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        if (mode == ViewerMode.Touch) "Touch mode. For a pointer, switch to touchpad mode." else "Touchpad mode. To tap things directly, switch to touch mode.",
+                        if (mode == ViewerMode.Touch) stringResource(Res.string.viewer_guide_touch_subtitle) else stringResource(Res.string.viewer_guide_touchpad_subtitle),
                         color = PmColors.TextMuted,
                         fontSize = 12.sp,
                     )
                 }
-                AccentButton("Got it", onClick = onClose, height = 40.dp, container = PmColors.Iris, content = PmColors.OnIris)
+                AccentButton(stringResource(Res.string.viewer_got_it), onClick = onClose, height = 40.dp, container = PmColors.Iris, content = PmColors.OnIris)
             }
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 tips(mode).chunked(2).forEach { row ->
