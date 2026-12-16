@@ -3,6 +3,7 @@ package app.phoneinput.android
 import android.content.Context
 import android.content.SharedPreferences
 import android.media.MediaRecorder
+import app.phoneinput.R
 import app.phoneinput.audio.NoiseSuppression
 import app.phoneinput.audio.SpeechThreshold
 import app.phoneinput.protocol.HostOs
@@ -18,6 +19,14 @@ enum class MicSource(val key: String, val label: String, val description: String
     Voice("voice", "Voice", "Tuned for calls, with the phone's own processing", MediaRecorder.AudioSource.VOICE_COMMUNICATION),
     Camcorder("camcorder", "Camcorder mic", "Pointed the same way as the main camera", MediaRecorder.AudioSource.CAMCORDER),
     Unprocessed("raw", "Unprocessed", "Raw signal, no phone processing", MediaRecorder.AudioSource.UNPROCESSED);
+
+    /** The name for messages, in the phone's language. */
+    fun displayName(context: Context): String = context.getString(when (this) {
+        Default -> R.string.mic_source_default
+        Voice -> R.string.mic_source_voice
+        Camcorder -> R.string.mic_source_camcorder
+        Unprocessed -> R.string.mic_source_raw
+    })
 
     companion object {
         fun of(key: String?): MicSource = entries.firstOrNull { it.key == key } ?: Default
@@ -45,6 +54,9 @@ data class Host(
     val transport: Transport = Transport.WiFi,
 ) {
     val usb: Boolean get() = transport == Transport.Usb
+
+    /** The name to show. [name] stays the saved key, so the USB host's "USB cable" is only translated on screen. */
+    fun displayName(context: Context): String = if (usb) context.getString(R.string.usb_cable) else name
 
     val key: String get() = when (transport) {
         Transport.WiFi -> "$address:$port"

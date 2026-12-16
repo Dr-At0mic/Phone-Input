@@ -2,6 +2,10 @@
 <resources>
     <string name="control_service_label">PhoneInput control</string>
     <string name="control_service_description">Lets your computer tap, swipe and type on this phone while you show its screen there with PhoneInput, without USB debugging. It only acts during a screen-sharing session you allowed, and reads no screen content on its own.</string>
+    <string name="mic_source_camcorder">camcorder mic</string>
+    <string name="mic_source_default">default mic</string>
+    <string name="mic_source_raw">unprocessed</string>
+    <string name="mic_source_voice">voice</string>
     <string name="native_muted_channel">Muted reminders</string>
     <string name="native_muted_channel_description">Shown when you talk while the mic is muted</string>
     <string name="native_muted_title">You\'re muted</string>
@@ -51,6 +55,7 @@
     <string name="update_failed">Update failed.</string>
     <string name="bt_connect">Couldn\'t reach %1$s over Bluetooth. Make sure it\'s paired with this phone, its Bluetooth is on, and PhoneInput is open on it.</string>
     <string name="bt_connect_detail">Couldn\'t reach %1$s over Bluetooth (%2$s). Make sure it\'s paired with this phone, its Bluetooth is on, and PhoneInput is open on it.</string>
+    <string name="usb_cable">USB cable</string>
     <string name="usb_connect">Couldn\'t reach the computer over USB. Connect the cable, turn on USB debugging (Developer options), allow this computer, and keep PhoneInput open on it.</string>
     <string name="wifi_connect">%1$s (%2$s) didn\'t answer. Make sure PhoneInput is open on the computer and allowed through its firewall (UDP %3$s).</string>
     <string name="mic_open_failed">Couldn\'t open the %1$s.</string>

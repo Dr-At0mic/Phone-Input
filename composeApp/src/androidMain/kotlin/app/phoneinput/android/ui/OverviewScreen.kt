@@ -106,7 +106,7 @@ fun OverviewScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, 
                 ) {
                     Column(Modifier.rise(0), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         LinkEyebrow(stream)
-                        Text(stream.host?.name ?: stringResource(Res.string.connect_computer), color = PmColors.Text, fontSize = 32.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(hostLabel(stream.host), color = PmColors.Text, fontSize = 32.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     MicHero(stream, settings, onOpen, Modifier.rise(1))
                     SpeakerRow(stream, settings, Modifier.rise(2))
@@ -126,7 +126,7 @@ fun OverviewScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, 
             }
         } else {
             CollapsingPage(
-                title = stream.host?.name ?: stringResource(Res.string.connect_computer),
+                title = hostLabel(stream.host),
                 eyebrow = { LinkEyebrow(stream) },
                 actions = { if (!wide) BarIconButton(PmIcons.Sliders, stringResource(Res.string.common_settings), onSettings) },
             ) {

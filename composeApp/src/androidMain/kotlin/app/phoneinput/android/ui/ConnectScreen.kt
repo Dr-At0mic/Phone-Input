@@ -166,7 +166,7 @@ fun ConnectScreen(
         if (permissionDenied) Banner(stringResource(Res.string.connect_microphone_permission), PmColors.Warn)
         stream.lastError?.let { Banner(it, PmColors.Warn) }
         if (!idle) {
-            AccentButton(stringResource(Res.string.connect_connected_open, stream.host?.name ?: stringResource(Res.string.connect_computer)), onClick = onOpenLive, modifier = Modifier.fillMaxWidth())
+            AccentButton(stringResource(Res.string.connect_connected_open, hostLabel(stream.host)).tidyCjkSpaces(), onClick = onOpenLive, modifier = Modifier.fillMaxWidth())
         }
     }
     val actions: @Composable () -> Unit = {

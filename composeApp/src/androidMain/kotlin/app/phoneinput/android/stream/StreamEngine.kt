@@ -313,12 +313,12 @@ class StreamEngine(
                 }
 
                 if (rejected) {
-                    error = context.getString(R.string.busy, host.name)
+                    error = context.getString(R.string.busy, host.displayName(context))
                     endedByUser = false
                     break
                 }
                 if (hostEnded) {
-                    error = context.getString(R.string.session_ended, host.name)
+                    error = context.getString(R.string.session_ended, host.displayName(context))
                     endedByUser = false
                     break
                 }
@@ -343,7 +343,7 @@ class StreamEngine(
                     }
                     if (now - lostSince > giveUpAfter) {
                         error = when {
-                            everAcked -> context.getString(R.string.lost, host.name)
+                            everAcked -> context.getString(R.string.lost, host.displayName(context))
                             host.transport == Transport.Bluetooth -> linkError?.let {
                                 context.getString(R.string.bt_connect_detail, host.name, it)
                             } ?: context.getString(R.string.bt_connect, host.name)
@@ -507,7 +507,7 @@ class StreamEngine(
         )
         if (record.state != AudioRecord.STATE_INITIALIZED) {
             record.release()
-            throw IOException(context.getString(R.string.mic_open_failed, source.label.lowercase()))
+            throw IOException(context.getString(R.string.mic_open_failed, source.displayName(context)))
         }
         record.startRecording()
         return record

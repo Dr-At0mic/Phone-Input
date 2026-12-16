@@ -342,9 +342,26 @@ internal fun localizedTransport(transport: app.phoneinput.android.Transport): St
     app.phoneinput.android.Transport.Bluetooth -> Res.string.common_transport_bluetooth
 })
 
+/** The computer's name to show: the USB host's saved name ("USB cable") is translated, no host is "computer". */
+@Composable
+internal fun hostLabel(host: app.phoneinput.android.Host?): String = when {
+    host == null -> stringResource(Res.string.connect_computer)
+    host.usb -> stringResource(Res.string.common_usb_cable)
+    else -> host.name
+}
+
+private val CJK_GAP = Regex("(?<=[\\u3000-\\u9fff\\uff00-\\uffef]) +(?=[\\u3000-\\u9fff\\uff00-\\uffef])")
+
+/** Drops the spaces a translation puts around a name when the name itself is Chinese ("等待 电脑" → "等待电脑"). */
+internal fun String.tidyCjkSpaces(): String = replace(CJK_GAP, "")
+
 /** What the mouse / keyboard screens show while control isn't allowed (null: allowed). */
 @Composable
-fun controlBlock(stream: StreamUiState, nowMs: Long): Pair<String, String>? {
+fun controlBlock(stream: StreamUiState, nowMs: Long): Pair<String, String>? =
+    controlBlockText(stream, nowMs)?.let { (title, body) -> title.tidyCjkSpaces() to body.tidyCjkSpaces() }
+
+@Composable
+private fun controlBlockText(stream: StreamUiState, nowMs: Long): Pair<String, String>? {
     val host = stream.host?.takeIf { it.transport != app.phoneinput.android.Transport.Usb }?.name
         ?: stringResource(Res.string.settings_computer_fallback)
     return when (stream.inputAccess) {

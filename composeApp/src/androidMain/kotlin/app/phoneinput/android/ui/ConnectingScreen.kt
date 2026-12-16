@@ -107,7 +107,7 @@ fun ConnectingScreen(stream: StreamUiState, onOpen: () -> Unit) {
             )
         }
         Spacer(Modifier.height(8.dp))
-        val name = host?.name ?: stringResource(Res.string.connect_computer)
+        val name = hostLabel(host)
         val link = localizedTransport(transport)
         val sub = when {
             host?.usb == true -> name

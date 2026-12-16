@@ -224,7 +224,7 @@ private fun UsbDeviceRow(d: UsbDevice) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(color))
         Column {
-            Text(d.model, color = PmColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(d.model.ifEmpty { stringResource(Res.string.desktop_android_device) }, color = PmColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Text(text, color = color, fontSize = 12.sp)
         }
     }

@@ -630,7 +630,7 @@ internal fun WirelessSetup(state: DesktopState, controller: DesktopController) {
         stringResource(if (typed) Res.string.phone_wifi_steps_code else Res.string.phone_wifi_steps_qr),
     ) {
         when {
-            wireless != null -> Text(stringResource(Res.string.phone_wifi_connected, wireless.model), color = PmColors.Accent, fontSize = 13.sp)
+            wireless != null -> Text(stringResource(Res.string.phone_wifi_connected, wireless.model.ifEmpty { stringResource(Res.string.desktop_android_device) }), color = PmColors.Accent, fontSize = 13.sp)
             !usb.adbFound -> Text(stringResource(Res.string.phone_install_tools_first), color = PmColors.TextFaint, fontSize = 12.sp)
             typed -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Field(pairAddress, { pairAddress = it }, stringResource(Res.string.phone_address_example), Modifier.weight(1.6f))

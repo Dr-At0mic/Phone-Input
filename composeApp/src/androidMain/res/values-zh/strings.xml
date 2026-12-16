@@ -2,6 +2,10 @@
 <resources>
     <string name="control_service_label">PhoneInput 控制</string>
     <string name="control_service_description">使用 PhoneInput 向电脑共享手机屏幕时，允许电脑在手机上点击、滑动和输入，无需开启 USB 调试。仅在你允许的屏幕共享期间生效，不会自行读取屏幕内容。</string>
+    <string name="mic_source_camcorder">摄像头麦克风</string>
+    <string name="mic_source_default">默认麦克风</string>
+    <string name="mic_source_raw">未处理</string>
+    <string name="mic_source_voice">语音</string>
     <string name="native_muted_channel">静音提醒</string>
     <string name="native_muted_channel_description">麦克风静音时说话会显示此提醒</string>
     <string name="native_muted_title">麦克风已静音</string>
@@ -51,6 +55,7 @@
     <string name="update_failed">更新失败。</string>
     <string name="bt_connect">无法通过蓝牙连接到 %1$s。请确认电脑已与手机配对，并已开启蓝牙和 PhoneInput。</string>
     <string name="bt_connect_detail">无法通过蓝牙连接到 %1$s（%2$s）。请确认电脑已与手机配对，并已开启蓝牙和 PhoneInput。</string>
+    <string name="usb_cable">USB 数据线</string>
     <string name="usb_connect">无法通过 USB 连接电脑。请连接数据线，在开发者选项中开启 USB 调试并允许这台电脑调试，保持电脑上的 PhoneInput 开启。</string>
     <string name="wifi_connect">%1$s（%2$s）没有响应。请确认电脑已打开 PhoneInput，且防火墙允许其通过（UDP %3$s）。</string>
     <string name="mic_open_failed">无法打开麦克风（%1$s）。</string>

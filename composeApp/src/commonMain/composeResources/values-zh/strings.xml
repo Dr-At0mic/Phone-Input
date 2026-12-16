@@ -2,6 +2,8 @@
     <string name="common_db">%1$s dB</string>
     <string name="common_ms">%1$d 毫秒</string>
     <string name="common_percent">%1$s%</string>
+    <string name="common_usb_cable">USB 数据线</string>
+    <string name="desktop_android_device">Android 设备</string>
     <string name="input_codec">%1$s 48k</string>
 
     <string name="bar_paused">已暂停 · %1$s</string>

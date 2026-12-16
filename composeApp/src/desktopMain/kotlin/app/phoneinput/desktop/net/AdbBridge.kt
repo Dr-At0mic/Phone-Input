@@ -93,7 +93,7 @@ class AdbBridge(
                 reversed += d.serial
                 // Screen sharing (PC screen on the phone, Basic mode) over the cable too.
                 run(adb, "-s", d.serial, "reverse", "tcp:${ScreenWire.SCREEN_PORT}", "tcp:${ScreenWire.SCREEN_PORT}")
-                Log.i("USB ready for ${d.model} (${d.serial})")
+                Log.i("USB ready for ${d.model.ifEmpty { "Android device" }} (${d.serial})")
             } else {
                 Log.w("adb reverse failed for ${d.serial}")
             }
@@ -109,7 +109,7 @@ class AdbBridge(
             "unauthorized" -> UsbDevice.State.Unauthorized
             else -> UsbDevice.State.Offline
         }
-        val model = parts.firstOrNull { it.startsWith("model:") }?.removePrefix("model:")?.replace('_', ' ') ?: "Android device"
+        val model = parts.firstOrNull { it.startsWith("model:") }?.removePrefix("model:")?.replace('_', ' ').orEmpty() // empty: the UI shows "Android device" in the user's language
         return UsbDevice(parts[0], model, state)
     }
 

@@ -2,6 +2,8 @@
     <string name="common_db">%1$s dB</string>
     <string name="common_ms">%1$d ms</string>
     <string name="common_percent">%1$s%</string>
+    <string name="common_usb_cable">USB cable</string>
+    <string name="desktop_android_device">Android device</string>
     <string name="input_codec">%1$s 48k</string>
 
     <string name="bar_paused">Paused · %1$s</string>

@@ -175,7 +175,7 @@ class StreamService : Service() {
             SCREEN_ASK_ID,
             NotificationCompat.Builder(this, SCREEN_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_mic)
-                .setContentTitle(getString(R.string.native_screen_ask_title, host.name))
+                .setContentTitle(getString(R.string.native_screen_ask_title, host.displayName(this)))
                 .setContentText(getString(R.string.native_screen_ask_text))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
@@ -209,7 +209,7 @@ class StreamService : Service() {
             SCREEN_SHARED_ID,
             NotificationCompat.Builder(this, SCREEN_SHARED_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_mic)
-                .setContentTitle(getString(R.string.native_screen_shared_title, host.name))
+                .setContentTitle(getString(R.string.native_screen_shared_title, host.displayName(this)))
                 .setContentText(getString(if (StreamController.state.value.screenControl) R.string.native_screen_control_text else R.string.native_screen_view_text))
                 .setOngoing(true)
                 .setContentIntent(open)
@@ -381,7 +381,7 @@ class StreamService : Service() {
         val stop = PendingIntent.getService(this, 1, stopIntent(this), PendingIntent.FLAG_IMMUTABLE)
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_mic)
-            .setContentTitle(getString(R.string.native_connected_title, host.name))
+            .setContentTitle(getString(R.string.native_connected_title, host.displayName(this)))
             .setContentText(getString(R.string.native_connected_text))
             .setOngoing(true)
             .setContentIntent(open)
