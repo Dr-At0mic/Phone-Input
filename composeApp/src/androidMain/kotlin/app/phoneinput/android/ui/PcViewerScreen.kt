@@ -84,6 +84,8 @@ import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.ui.theme.PmMono
 import app.phoneinput.ui.theme.PmRadius
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The computer's screen on the phone, full screen in landscape. Touch mode: tap where you want to
@@ -92,7 +94,8 @@ import app.phoneinput.ui.theme.PmRadius
  */
 @Composable
 fun PcViewerScreen(host: Host, deviceName: String, stream: StreamUiState, onSpeaker: (Boolean) -> Unit, onClose: () -> Unit) {
-    val client = remember(host) { PcScreenClient(host, deviceName) }
+    val context = LocalContext.current.applicationContext
+    val client = remember(host) { PcScreenClient(host, deviceName, context) }
     DisposableEffect(client) {
         client.start()
         onDispose { client.close() }
@@ -136,11 +139,11 @@ private fun Waiting(st: PcScreenClient.UiState, host: Host, onClose: () -> Unit)
     ) {
         CircularProgressIndicator(color = PmColors.Iris, strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
         if (st.stage == PcScreenClient.Stage.Connecting) {
-            Text("Connecting to the computer…", color = PmColors.Text, fontSize = 18.sp)
+            Text(stringResource(Res.string.viewer_connecting), color = PmColors.Text, fontSize = 18.sp)
         } else {
-            Text("Allow on the computer", color = PmColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(Res.string.viewer_allow_on_computer), color = PmColors.Text, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "PhoneInput on the computer asks whether this phone may see its screen. Allow only if it shows this code:",
+                stringResource(Res.string.viewer_approval_explanation),
                 color = PmColors.TextMuted,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center,
@@ -156,7 +159,7 @@ private fun Waiting(st: PcScreenClient.UiState, host: Host, onClose: () -> Unit)
                     .border(1.dp, PmColors.IrisLine, RoundedCornerShape(PmRadius.Tile)).padding(horizontal = 20.dp, vertical = 10.dp),
             )
         }
-        OutlineButton("Cancel", onClick = onClose, height = 44.dp)
+        OutlineButton(stringResource(Res.string.common_cancel), onClick = onClose, height = 44.dp)
     }
 }
 
@@ -169,7 +172,7 @@ private fun Ended(message: String, onClose: () -> Unit) {
     ) {
         Icon(PmIcons.Monitor, contentDescription = null, tint = PmColors.TextMuted, modifier = Modifier.size(36.dp))
         Text(message, color = PmColors.Text, fontSize = 16.sp, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 480.dp))
-        OutlineButton("Close", onClick = onClose, height = 44.dp)
+        OutlineButton(stringResource(Res.string.common_close), onClick = onClose, height = 44.dp)
     }
 }
 
@@ -195,21 +198,21 @@ private fun Live(client: PcScreenClient, st: PcScreenClient.UiState, stream: Str
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-                    RailButton(PmIcons.Close, "Close", onClick = onClose)
+                    RailButton(PmIcons.Close, stringResource(Res.string.common_close), onClick = onClose)
                     val touch = input.mode == ViewerMode.Touch
-                    RailButton(if (touch) PmIcons.Mouse else PmIcons.Crosshair, if (touch) "Touchpad mode" else "Touch mode", enabled = st.control) {
+                    RailButton(if (touch) PmIcons.Mouse else PmIcons.Crosshair, if (touch) stringResource(Res.string.viewer_touchpad_mode) else stringResource(Res.string.viewer_touch_mode), enabled = st.control) {
                         input.mode = if (touch) ViewerMode.Touchpad else ViewerMode.Touch
                     }
-                    RailButton(PmIcons.Keyboard, "Keyboard", selected = keyboard, enabled = st.control) { keyboard = !keyboard }
-                    RailButton(PmIcons.ScrollWheel, "Scroll wheel", selected = wheel, enabled = st.control) { wheel = !wheel }
-                    RailButton(PmIcons.RightClick, "Right click next tap", selected = input.rightNext, enabled = st.control) { input.rightNext = !input.rightNext }
-                    RailButton(PmIcons.Help, "How to use it") { guide = true }
-                    RailButton(PmIcons.Speaker, if (stream.speaker) "Computer sound off" else "Computer sound on", selected = stream.speaker) { onSpeaker(!stream.speaker) }
+                    RailButton(PmIcons.Keyboard, stringResource(Res.string.common_keyboard), selected = keyboard, enabled = st.control) { keyboard = !keyboard }
+                    RailButton(PmIcons.ScrollWheel, stringResource(Res.string.common_scroll_wheel), selected = wheel, enabled = st.control) { wheel = !wheel }
+                    RailButton(PmIcons.RightClick, stringResource(Res.string.viewer_right_click_next_tap), selected = input.rightNext, enabled = st.control) { input.rightNext = !input.rightNext }
+                    RailButton(PmIcons.Help, stringResource(Res.string.viewer_how_to_use)) { guide = true }
+                    RailButton(PmIcons.Speaker, if (stream.speaker) stringResource(Res.string.viewer_computer_sound_off) else stringResource(Res.string.viewer_computer_sound_on), selected = stream.speaker) { onSpeaker(!stream.speaker) }
                     if (st.displays.size > 1) {
-                        RailButton(PmIcons.Monitor, "Next display") { client.send(ControlMsg.SelectDisplay((st.display + 1) % st.displays.size)) }
+                        RailButton(PmIcons.Monitor, stringResource(Res.string.viewer_next_display)) { client.send(ControlMsg.SelectDisplay((st.display + 1) % st.displays.size)) }
                     }
                 }
-                RailButton(PmIcons.ChevronLeft, "Hide buttons") { railOpen = false }
+                RailButton(PmIcons.ChevronLeft, stringResource(Res.string.viewer_hide_buttons)) { railOpen = false }
             }
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
@@ -276,15 +279,15 @@ private fun Live(client: PcScreenClient, st: PcScreenClient.UiState, stream: Str
             if (!railOpen) {
                 Box(
                     Modifier.align(Alignment.CenterStart).size(28.dp, 64.dp).clip(RoundedCornerShape(topEnd = 14.dp, bottomEnd = 14.dp))
-                        .background(PmColors.Surface.copy(alpha = 0.85f)).clickable(role = Role.Button, onClickLabel = "Show buttons") { railOpen = true },
+                        .background(PmColors.Surface.copy(alpha = 0.85f)).clickable(role = Role.Button, onClickLabel = stringResource(Res.string.viewer_show_buttons)) { railOpen = true },
                     contentAlignment = Alignment.Center,
-                ) { Icon(PmIcons.Chevron, contentDescription = "Show buttons", tint = PmColors.Text, modifier = Modifier.size(18.dp)) }
+                ) { Icon(PmIcons.Chevron, contentDescription = stringResource(Res.string.viewer_show_buttons), tint = PmColors.Text, modifier = Modifier.size(18.dp)) }
             }
             val hint = when {
-                input.selecting -> "Draw a box around the part to zoom into"
-                input.rightNext -> "The next tap is a right click"
-                st.paused -> "Paused on the computer"
-                !st.control -> "View only"
+                input.selecting -> stringResource(Res.string.viewer_hint_draw_zoom_box)
+                input.rightNext -> stringResource(Res.string.viewer_hint_next_right_click)
+                st.paused -> stringResource(Res.string.viewer_hint_paused)
+                !st.control -> stringResource(Res.string.common_view_only)
                 else -> null
             }
             if (hint != null) {

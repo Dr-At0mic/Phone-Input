@@ -191,7 +191,7 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
     fun connectFromLink(raw: String) {
         val info = PairingUri.parse(raw)
         if (info == null) {
-            StreamController.reportError("That QR code isn't from PhoneInput.")
+            StreamController.reportError(context.getString(app.phoneinput.R.string.native_qr_invalid))
             return
         }
         if (!StreamController.isStreaming) {

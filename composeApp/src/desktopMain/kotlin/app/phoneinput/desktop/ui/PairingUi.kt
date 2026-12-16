@@ -50,10 +50,12 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** Dark-on-white QR code with a quiet zone, drawn as vector cells so it stays sharp at any size. */
 @Composable
-fun QrCode(content: String, size: Dp, modifier: Modifier = Modifier, label: String = "QR code: scan it with PhoneInput on your phone to connect") {
+fun QrCode(content: String, size: Dp, modifier: Modifier = Modifier, label: String = stringResource(Res.string.desktop_qr_label)) {
     val matrix = remember(content) {
         QRCodeWriter().encode(
             content,
@@ -85,14 +87,14 @@ fun QrCode(content: String, size: Dp, modifier: Modifier = Modifier, label: Stri
 @Composable
 fun QrCard(state: DesktopState, modifier: Modifier = Modifier) {
     PmCard(modifier) {
-        Text("Scan to connect", color = PmColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
+        Text(stringResource(Res.string.desktop_scan_connect), color = PmColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
         val uri = state.pairingUri
         if (uri == null) {
-            Text("Connect this computer to Wi-Fi to show a QR code.", color = PmColors.Warn, fontSize = 13.sp)
+            Text(stringResource(Res.string.desktop_wifi_qr), color = PmColors.Warn, fontSize = 13.sp)
         } else {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { QrCode(uri, 184.dp) }
             Text(
-                "In PhoneInput on your phone, tap Scan the QR code and point the camera here.",
+                stringResource(Res.string.desktop_qr_instructions),
                 color = PmColors.TextMuted,
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
@@ -126,20 +128,20 @@ fun QrOverlay(state: DesktopState, onClose: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Scan with PhoneInput", color = PmColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
+            Text(stringResource(Res.string.desktop_scan_phoneinput), color = PmColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
             Box(Modifier.size(380.dp), contentAlignment = Alignment.Center) {
                 app.phoneinput.ui.components.PulseRings(PmColors.Accent, Modifier.size(300.dp), rings = 2, periodMs = 3000, maxScale = 1.3f)
                 QrCode(uri, 300.dp)
             }
             Text(state.hostName, color = PmColors.TextFaint, fontSize = 13.sp, fontFamily = app.phoneinput.ui.theme.PmMono)
             Text(
-                "Open PhoneInput on your phone or tablet, tap Scan the QR code, and point the camera at this code. It connects to ${state.hostName} right away.",
+                stringResource(Res.string.desktop_qr_overlay_instructions, state.hostName),
                 color = PmColors.TextMuted,
                 fontSize = 14.sp,
                 lineHeight = 21.sp,
                 textAlign = TextAlign.Center,
             )
-            OutlineButton("Close", onClick = onClose, height = 44.dp)
+            OutlineButton(stringResource(Res.string.common_close), onClick = onClose, height = 44.dp)
         }
     }
 }
@@ -167,11 +169,11 @@ fun WirelessOverlay(state: DesktopState, controller: app.phoneinput.desktop.Desk
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text("Wireless setup", color = PmColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
-            Text("Do this once per phone. Then its screen opens here with full control, without a cable.", color = PmColors.TextMuted, fontSize = 13.sp, textAlign = TextAlign.Center)
-            if (!state.usb.adbFound) OutlineButton(if (state.usb.installing) "Installing…" else "Install Android tools (15 MB)", onClick = controller::installAdb, height = 38.dp)
+            Text(stringResource(Res.string.desktop_wireless_setup), color = PmColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
+            Text(stringResource(Res.string.desktop_wireless_hint), color = PmColors.TextMuted, fontSize = 13.sp, textAlign = TextAlign.Center)
+            if (!state.usb.adbFound) OutlineButton(if (state.usb.installing) stringResource(Res.string.phone_installing) else stringResource(Res.string.desktop_install_tools), onClick = controller::installAdb, height = 38.dp)
             WirelessSetup(state, controller)
-            OutlineButton("Close", onClick = onClose, height = 44.dp)
+            OutlineButton(stringResource(Res.string.common_close), onClick = onClose, height = 44.dp)
         }
     }
 }
@@ -182,26 +184,26 @@ fun UsbCard(usb: UsbStatus, onInstallAdb: () -> Unit, modifier: Modifier = Modif
     PmCard(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(PmIcons.Usb, contentDescription = null, tint = PmColors.Text, modifier = Modifier.size(18.dp))
-            Text("USB", color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
+            Text(stringResource(Res.string.common_transport_usb), color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
         }
         val cable = usb.devices.filter { !it.wireless }
         when {
             usb.installing -> {
-                Text("Downloading Android platform-tools from Google…", color = PmColors.Text, fontSize = 13.sp)
+                Text(stringResource(Res.string.desktop_tools_download), color = PmColors.Text, fontSize = 13.sp)
                 LinearProgressIndicator(Modifier.fillMaxWidth(), color = PmColors.Accent, trackColor = PmColors.Border)
             }
             !usb.adbFound -> {
                 Text(
-                    "USB connections use Android's adb tool, which isn't on this computer yet.",
+                    stringResource(Res.string.desktop_adb_missing),
                     color = PmColors.TextMuted,
                     fontSize = 13.sp,
                     lineHeight = 19.sp,
                 )
                 usb.error?.let { Text(it, color = PmColors.Danger, fontSize = 13.sp) }
-                AccentButton("Set up USB", onClick = onInstallAdb, height = 38.dp)
-                Text("Downloads Google's platform-tools (about 7 MB).", color = PmColors.TextMuted, fontSize = 12.sp)
+                AccentButton(stringResource(Res.string.desktop_setup_usb), onClick = onInstallAdb, height = 38.dp)
+                Text(stringResource(Res.string.desktop_platform_tools), color = PmColors.TextMuted, fontSize = 12.sp)
             }
-            cable.isEmpty() -> UsbHint("Plug in your phone with a cable and turn on USB debugging (Settings › Developer options).")
+            cable.isEmpty() -> UsbHint(stringResource(Res.string.desktop_plug_in))
             else -> cable.forEach { UsbDeviceRow(it) }
         }
     }
@@ -215,9 +217,9 @@ private fun UsbHint(text: String) {
 @Composable
 private fun UsbDeviceRow(d: UsbDevice) {
     val (text, color) = when (d.state) {
-        UsbDevice.State.Ready -> "Ready: choose USB in the phone app" to PmColors.Accent
-        UsbDevice.State.Unauthorized -> "Tap Allow on the phone's USB debugging prompt" to PmColors.Warn
-        UsbDevice.State.Offline -> "Not responding, replug the cable" to PmColors.Warn
+        UsbDevice.State.Ready -> stringResource(Res.string.desktop_usb_ready) to PmColors.Accent
+        UsbDevice.State.Unauthorized -> stringResource(Res.string.desktop_usb_allow) to PmColors.Warn
+        UsbDevice.State.Offline -> stringResource(Res.string.desktop_replug) to PmColors.Warn
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(color))
@@ -234,20 +236,20 @@ fun BluetoothCard(bt: BluetoothStatus, modifier: Modifier = Modifier) {
     PmCard(modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Icon(PmIcons.Bluetooth, contentDescription = null, tint = PmColors.Text, modifier = Modifier.size(18.dp))
-            Text("Bluetooth", color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
+            Text(stringResource(Res.string.common_transport_bluetooth), color = PmColors.Text, fontSize = 16.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
         }
         when {
-            !bt.supported -> UsbHint("Bluetooth connections aren't supported on this system.")
+            !bt.supported -> UsbHint(stringResource(Res.string.desktop_unsupported))
             bt.listening -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     app.phoneinput.ui.components.PulseDot(PmColors.Accent, pulsing = true, size = 8.dp)
-                    Text("Ready: choose Bluetooth in the phone app", color = PmColors.Accent, fontSize = 12.sp)
+                    Text(stringResource(Res.string.desktop_bt_ready), color = PmColors.Accent, fontSize = 12.sp)
                 }
-                UsbHint("Pair the phone with this computer first (in the computer's or the phone's Bluetooth settings).")
+                UsbHint(stringResource(Res.string.desktop_pair_first))
             }
             else -> {
-                Text(bt.error ?: "Starting…", color = PmColors.Warn, fontSize = 13.sp, lineHeight = 19.sp)
-                UsbHint("PhoneInput keeps checking; turn Bluetooth on and it becomes ready by itself.")
+                Text(bt.error ?: stringResource(Res.string.common_starting), color = PmColors.Warn, fontSize = 13.sp, lineHeight = 19.sp)
+                UsbHint(stringResource(Res.string.desktop_bt_hint))
             }
         }
     }

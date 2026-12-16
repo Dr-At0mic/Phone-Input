@@ -1,7 +1,6 @@
 package app.phoneinput.desktop.ui
 
 import app.phoneinput.protocol.InputAccess
-
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -95,16 +94,26 @@ import app.phoneinput.ui.components.rise
 import app.phoneinput.ui.theme.PmDisplay
 import app.phoneinput.ui.theme.PmMotion
 import app.phoneinput.ui.theme.PmRadius
+import app.phoneinput.desktop.audio.VirtualMicStatus
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+private fun VirtualMicStatus.displayName(): String = when {
+    this == VirtualMicStatus.Checking -> stringResource(Res.string.update_checking)
+    !ready && helpUrl != null -> stringResource(Res.string.desktop_driver_missing)
+    else -> deviceName
+}
 
 /** Small status pill shown in the title bar. */
 @Composable
 fun TitleStatus(state: DesktopState) {
     val active = state.active
     val (text, color) = when {
-        active != null && state.muted -> "Muted · ${active.name}" to PmColors.Warn
-        active != null -> "Live · ${active.name}" to PmColors.Accent
-        !state.virtualMic.ready -> state.virtualMic.deviceName to PmColors.Warn
-        else -> "Waiting for a device" to PmColors.TextMuted
+        active != null && state.muted -> stringResource(Res.string.desktop_muted_name, active.name) to PmColors.Warn
+        active != null -> stringResource(Res.string.desktop_live_name, active.name) to PmColors.Accent
+        !state.virtualMic.ready -> state.virtualMic.displayName() to PmColors.Warn
+        else -> stringResource(Res.string.desktop_waiting) to PmColors.TextMuted
     }
     Row(
         Modifier.clip(CircleShape).background(color.copy(alpha = 0.12f)).border(1.dp, color.copy(alpha = 0.28f), CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
@@ -157,12 +166,12 @@ private fun Sidebar(state: DesktopState, controller: DesktopController, onShowQr
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Row(Modifier.padding(start = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel("Phones", Modifier.weight(1f))
-                if (state.connected.size > 1) Text("Ctrl+1…${state.connected.size.coerceAtMost(9)} to switch", color = PmColors.TextFaint, fontSize = 11.sp, fontFamily = PmMono)
+                SectionLabel(stringResource(Res.string.desktop_phones), Modifier.weight(1f))
+                if (state.connected.size > 1) Text(stringResource(Res.string.desktop_switch_shortcut, state.connected.size.coerceAtMost(9)), color = PmColors.TextFaint, fontSize = 11.sp, fontFamily = PmMono)
             }
             if (state.connected.isEmpty()) {
                 Text(
-                    "No devices connected yet.",
+                    stringResource(Res.string.desktop_no_devices),
                     color = PmColors.TextMuted,
                     fontSize = 13.sp,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
@@ -174,8 +183,8 @@ private fun Sidebar(state: DesktopState, controller: DesktopController, onShowQr
             val recent = state.devices.filter { !it.connected }
             if (recent.isNotEmpty()) {
                 Row(Modifier.padding(start = 6.dp, end = 6.dp, top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel("Recent", Modifier.weight(1f))
-                    TextLink("Clear", onClick = controller::clearRecent)
+                    SectionLabel(stringResource(Res.string.desktop_recent), Modifier.weight(1f))
+                    TextLink(stringResource(Res.string.desktop_clear), onClick = controller::clearRecent)
                 }
                 recent.forEach { RecentRow(it, onForget = { controller.forgetRecent(it.sessionId) }) }
             }
@@ -214,22 +223,22 @@ private fun DeviceRow(device: StreamServer.Device, index: Int, level: Float?, mu
             Text(device.name, color = PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
-                    device.active && muted -> Text("Active · muted", color = PmColors.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    device.active -> Text("Active mic", color = PmColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    else -> Text("Standby", color = PmColors.TextMuted, fontSize = 12.sp)
+                    device.active && muted -> Text(stringResource(Res.string.desktop_active_muted), color = PmColors.Warn, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    device.active -> Text(stringResource(Res.string.desktop_active_mic), color = PmColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    else -> Text(stringResource(Res.string.common_standby), color = PmColors.TextMuted, fontSize = 12.sp)
                 }
                 when (device.transport) {
                     app.phoneinput.desktop.net.Transport.Usb ->
-                        Icon(PmIcons.Usb, contentDescription = "USB", tint = PmColors.TextMuted, modifier = Modifier.size(12.dp))
+                        Icon(PmIcons.Usb, contentDescription = stringResource(Res.string.common_transport_usb), tint = PmColors.TextMuted, modifier = Modifier.size(12.dp))
                     app.phoneinput.desktop.net.Transport.Bluetooth ->
-                        Icon(PmIcons.Bluetooth, contentDescription = "Bluetooth", tint = PmColors.TextMuted, modifier = Modifier.size(12.dp))
+                        Icon(PmIcons.Bluetooth, contentDescription = stringResource(Res.string.common_transport_bluetooth), tint = PmColors.TextMuted, modifier = Modifier.size(12.dp))
                     app.phoneinput.desktop.net.Transport.WiFi -> Unit
                 }
                 if (device.control == InputAccess.Allowed) {
-                    Icon(PmIcons.Mouse, contentDescription = "Controls the mouse and keyboard", tint = PmColors.Iris, modifier = Modifier.size(12.dp))
+                    Icon(PmIcons.Mouse, contentDescription = stringResource(Res.string.desktop_controls), tint = PmColors.Iris, modifier = Modifier.size(12.dp))
                 }
                 if (device.speaker) {
-                    Icon(PmIcons.Speaker, contentDescription = "Playing this computer's audio", tint = PmColors.Accent, modifier = Modifier.size(12.dp))
+                    Icon(PmIcons.Speaker, contentDescription = stringResource(Res.string.desktop_playing), tint = PmColors.Accent, modifier = Modifier.size(12.dp))
                 }
                 MiniMeter(level, active = device.active, modifier = Modifier.weight(1f))
             }
@@ -269,7 +278,7 @@ private fun RecentRow(device: StreamServer.Device, onForget: () -> Unit) {
             Text(device.name, color = PmColors.TextMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(device.address, color = PmColors.TextMuted.copy(alpha = 0.75f), fontSize = 11.sp, fontFamily = PmMono)
         }
-        RoundIconButton(PmIcons.Close, "Remove ${device.name} from Recent", onForget, 32.dp, Color.Transparent, PmColors.TextMuted, iconSize = 14.dp)
+        RoundIconButton(PmIcons.Close, stringResource(Res.string.desktop_forget, device.name), onForget, 32.dp, Color.Transparent, PmColors.TextMuted, iconSize = 14.dp)
     }
 }
 
@@ -279,38 +288,40 @@ private fun ThisComputer(state: DesktopState, controller: DesktopController, onS
         Modifier.fillMaxWidth().padding(top = 12.dp).clip(RoundedCornerShape(PmRadius.Tile)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(PmRadius.Tile)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        SectionLabel("This computer")
+        SectionLabel(stringResource(Res.string.desktop_this_computer))
         Text(state.hostName, color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, maxLines = 1, overflow = TextOverflow.Ellipsis)
         state.addresses.forEach { Text("$it:${PhoneInputProtocol.AUDIO_PORT}", color = PmColors.TextMuted, fontSize = 12.sp, fontFamily = PmMono) }
-        if (state.addresses.isEmpty()) Text("Not on a network", color = PmColors.Warn, fontSize = 12.sp)
+        if (state.addresses.isEmpty()) Text(stringResource(Res.string.desktop_not_network), color = PmColors.Warn, fontSize = 12.sp)
         val usbReady = state.usb.devices.count { !it.wireless && it.state == app.phoneinput.desktop.net.UsbDevice.State.Ready }
         Text(
             when {
-                !state.usb.adbFound -> "USB: not set up"
-                usbReady > 0 -> "USB: $usbReady device${if (usbReady > 1) "s" else ""} ready"
-                else -> "USB: no cable connected"
+                !state.usb.adbFound -> stringResource(Res.string.desktop_usb_setup)
+                usbReady > 0 -> stringResource(if (usbReady > 1) Res.string.desktop_usb_many else Res.string.desktop_usb_one, usbReady)
+                else -> stringResource(Res.string.desktop_usb_none)
             },
             color = if (usbReady > 0) PmColors.Accent else PmColors.TextMuted,
             fontSize = 12.sp,
         )
         if (state.bluetooth.supported) {
             Text(
-                if (state.bluetooth.listening) "Bluetooth: ready" else "Bluetooth: off",
+                if (state.bluetooth.listening) stringResource(Res.string.desktop_bluetooth_on) else stringResource(Res.string.desktop_bluetooth_off),
                 color = if (state.bluetooth.listening) PmColors.Accent else PmColors.TextMuted,
                 fontSize = 12.sp,
             )
         }
-        if (state.pairingUri != null) TextLink("Show QR code", onClick = onShowQr)
+        if (state.pairingUri != null) TextLink(stringResource(Res.string.desktop_show_qr), onClick = onShowQr)
         Text(
-            "PhoneInput ${controller.appVersion ?: "dev"} · " +
-                if (StorePackage.isPackaged) "Updates from the Microsoft Store" else state.update.summary(),
+            stringResource(
+                Res.string.desktop_version, controller.appVersion ?: stringResource(Res.string.settings_dev),
+                if (StorePackage.isPackaged) stringResource(Res.string.desktop_store) else state.update.summary(),
+            ),
             color = if (state.update is UpdateState.Failed) PmColors.Warn else PmColors.TextMuted,
             fontSize = 12.sp,
         )
         if (StorePackage.isPackaged) {
-            TextLink("Check for updates", onClick = StorePackage::openStorePage)
+            TextLink(stringResource(Res.string.desktop_check_updates), onClick = StorePackage::openStorePage)
         } else if (state.update !is UpdateState.Disabled) {
-            TextLink("Check for updates", onClick = controller::checkForUpdates)
+            TextLink(stringResource(Res.string.desktop_check_updates), onClick = controller::checkForUpdates)
         }
     }
 }
@@ -326,7 +337,7 @@ private fun MainPane(state: DesktopState, controller: DesktopController, onWirel
         if (hidden == null || hidden != state.dismissedUpdate) {
             UpdateBanner(
                 state = update,
-                installLabel = "Restart to update",
+                installLabel = stringResource(Res.string.desktop_restart),
                 onDownload = controller::downloadUpdate,
                 onInstall = controller::installUpdate,
                 onOpenPage = controller::openUrl,
@@ -338,7 +349,7 @@ private fun MainPane(state: DesktopState, controller: DesktopController, onWirel
         state.controlRequests.forEach { key(it.sessionId) { Box(Modifier.rise(0)) { ControlRequest(it, controller) } } }
         if (state.inputUnavailable) InputSetup(state, controller)
         ControlCard(state, controller)
-        if (state.outputError) Banner("Couldn't play into ${state.virtualMic.deviceName}. Retrying…", PmColors.Warn)
+        if (state.outputError) Banner(stringResource(Res.string.desktop_output_error, state.virtualMic.displayName()), PmColors.Warn)
         if (state.active == null) {
             EmptyState(state, controller)
         } else {
@@ -371,9 +382,9 @@ private fun EmptyState(state: DesktopState, controller: DesktopController) {
     ) {
         Box(Modifier.rise(0)) { ConnectIllustration() }
         Column(Modifier.rise(1), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Connect a phone or tablet", color = PmColors.Text, fontSize = 32.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, letterSpacing = (-0.6).sp)
+            Text(stringResource(Res.string.desktop_connect_phone_tablet), color = PmColors.Text, fontSize = 32.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, letterSpacing = (-0.6).sp)
             Text(
-                "PhoneInput turns it into a microphone for this computer. Several devices can stay connected; pick the one to use from the list.",
+                stringResource(Res.string.desktop_intro),
                 color = PmColors.TextMuted,
                 fontSize = 14.sp,
                 lineHeight = 21.sp,
@@ -383,9 +394,9 @@ private fun EmptyState(state: DesktopState, controller: DesktopController) {
         }
         BoxWithConstraints(Modifier.widthIn(max = 900.dp).fillMaxWidth().rise(2)) {
             val steps: List<@Composable (Modifier) -> Unit> = listOf(
-                { m -> Step(m, 1, "Open PhoneInput", "Install the Android app and open it on your phone or tablet.") },
-                { m -> Step(m, 2, "Scan the QR code", "Tap Scan the QR code in the app and point it at this screen. It connects right away.") },
-                { m -> Step(m, 3, "Or pick from the list", "On the same Wi-Fi, ${state.hostName} appears in the app. With a cable choose USB; if paired, Bluetooth.") },
+                { m -> Step(m, 1, stringResource(Res.string.desktop_open), stringResource(Res.string.desktop_install)) },
+                { m -> Step(m, 2, stringResource(Res.string.connect_scan_qr), stringResource(Res.string.desktop_scan_hint)) },
+                { m -> Step(m, 3, stringResource(Res.string.desktop_list), stringResource(Res.string.desktop_list_hint, state.hostName)) },
             )
             if (maxWidth >= 720.dp) {
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -412,7 +423,7 @@ private fun EmptyState(state: DesktopState, controller: DesktopController) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(PmIcons.Check, contentDescription = null, tint = PmColors.Accent, modifier = Modifier.size(16.dp))
-                Text("Apps will hear it as “${state.virtualMic.deviceName}”", color = PmColors.AccentSoft, fontSize = 13.sp)
+                Text(stringResource(Res.string.desktop_output_as, state.virtualMic.displayName()), color = PmColors.AccentSoft, fontSize = 13.sp)
             }
         }
     }
@@ -467,6 +478,8 @@ private fun Step(modifier: Modifier, number: Int, title: String, body: String) {
 private fun ActiveCard(state: DesktopState, controller: DesktopController) {
     val active = state.active ?: return
     val tint = if (state.muted) PmColors.Warn else PmColors.Accent
+    val status = stringResource(if (state.muted) Res.string.input_muted else Res.string.desktop_live)
+    val transport = if (active.transport == app.phoneinput.desktop.net.Transport.Bluetooth) stringResource(Res.string.common_transport_bluetooth) else active.transport.label
     val bg by animateColorAsState(if (state.muted) PmColors.Surface else PmColors.LiveBg, PmMotion.color(), label = "heroBg")
     val line by animateColorAsState(if (state.muted) PmColors.WarnLine else PmColors.AccentLine, PmMotion.color(), label = "heroLine")
     Column(
@@ -479,9 +492,9 @@ private fun ActiveCard(state: DesktopState, controller: DesktopController) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PulseDot(tint, pulsing = !state.muted)
                     Text(
-                        (if (state.muted) "Muted" else "Live") + " · " + active.transport.label + " · " + active.codec.label,
+                        stringResource(Res.string.common_status, status, transport, active.codec.label),
                         color = tint, fontSize = 12.sp, fontFamily = PmMono, letterSpacing = 1.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { stateDescription = if (state.muted) "Muted" else "Live" },
+                        modifier = Modifier.semantics { stateDescription = status },
                     )
                 }
                 Text(
@@ -490,7 +503,7 @@ private fun ActiveCard(state: DesktopState, controller: DesktopController) {
                 )
             }
             AccentButton(
-                text = if (state.muted) "Unmute" else "Mute",
+                text = if (state.muted) stringResource(Res.string.common_unmute) else stringResource(Res.string.common_mute),
                 onClick = { controller.setMuted(!state.muted) },
                 icon = if (state.muted) PmIcons.Mic else PmIcons.MicOff,
                 container = if (state.muted) PmColors.Warn else PmColors.Surface2,
@@ -498,28 +511,28 @@ private fun ActiveCard(state: DesktopState, controller: DesktopController) {
                 height = 44.dp,
             )
             OutlineButton(
-                "Disconnect", onClick = { controller.disconnect(active.sessionId) }, height = 44.dp,
+                stringResource(Res.string.common_disconnect), onClick = { controller.disconnect(active.sessionId) }, height = 44.dp,
                 contentColor = PmColors.Danger, borderColor = PmColors.DangerLine,
             )
         }
         LevelMeter(state.levels, barCount = 72, active = !state.muted, modifier = Modifier.fillMaxWidth().height(96.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            HeroStat("Level", Formats.dbfs(state.rmsDb), Modifier.weight(1f))
-            HeroStat("Peak", Formats.db(state.peakDb) + " dB", Modifier.weight(1f))
-            HeroStat("Buffer", "${state.bufferMs} ms", Modifier.weight(1f))
-            HeroStat("Loss", "${"%.1f".format(state.lossPercent)}%", Modifier.weight(1f))
+            HeroStat(stringResource(Res.string.desktop_level), Formats.dbfs(state.rmsDb), Modifier.weight(1f))
+            HeroStat(stringResource(Res.string.desktop_peak), stringResource(Res.string.common_db, Formats.db(state.peakDb)), Modifier.weight(1f))
+            HeroStat(stringResource(Res.string.desktop_buffer), stringResource(Res.string.common_ms, state.bufferMs), Modifier.weight(1f))
+            HeroStat(stringResource(Res.string.desktop_loss), stringResource(Res.string.common_percent, "%.1f".format(state.lossPercent)), Modifier.weight(1f))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (active.transport == app.phoneinput.desktop.net.Transport.WiFi) active.address else active.transport.label,
+                if (active.transport == app.phoneinput.desktop.net.Transport.WiFi) active.address else transport,
                 color = PmColors.TextFaint, fontSize = 12.sp, fontFamily = PmMono, modifier = Modifier.weight(1f),
             )
-            Text("Ctrl+M mutes", color = PmColors.TextFaint, fontSize = 12.sp, fontFamily = PmMono)
+            Text(stringResource(Res.string.desktop_mute_keys), color = PmColors.TextFaint, fontSize = 12.sp, fontFamily = PmMono)
         }
         if (state.connected.size > 1) {
             Box(Modifier.fillMaxWidth().height(1.dp).background(PmColors.Border))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Switch to", color = PmColors.TextMuted, fontSize = 13.sp)
+                Text(stringResource(Res.string.desktop_switch), color = PmColors.TextMuted, fontSize = 13.sp)
                 state.connected.filter { !it.active }.take(4).forEach { d ->
                     SwitchChip(d.name, onClick = { controller.select(d.sessionId) })
                 }
@@ -555,19 +568,19 @@ private fun ScreenCard(state: DesktopState, controller: DesktopController, onWir
     ) {
         IconTile(PmIcons.Screen, size = 40.dp, tint = PmColors.Iris, background = PmColors.IrisBg)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Phone screen", color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(Res.string.desktop_phone_screen), color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                if (open != null) "${open.phoneName}'s screen is open in its own window."
-                else "See ${active.name}'s screen here and use it with this mouse and keyboard. For full control, use a USB cable or Wireless setup.",
+                if (open != null) stringResource(Res.string.desktop_separate_window, open.phoneName)
+                else stringResource(Res.string.desktop_screen_hint, active.name),
                 color = PmColors.TextMuted,
                 fontSize = 12.sp,
             )
         }
         if (open != null) {
-            OutlineButton("Stop", onClick = controller::closeScreen, height = 40.dp, contentColor = PmColors.Danger, borderColor = PmColors.DangerLine)
+            OutlineButton(stringResource(Res.string.phone_stop), onClick = controller::closeScreen, height = 40.dp, contentColor = PmColors.Danger, borderColor = PmColors.DangerLine)
         } else {
-            OutlineButton("Wireless setup", onClick = onWireless, icon = PmIcons.Wifi, height = 40.dp)
-            AccentButton("Open phone screen", onClick = { controller.openScreen(active.sessionId) }, icon = PmIcons.Screen, height = 40.dp, container = PmColors.Iris, content = PmColors.OnIris)
+            OutlineButton(stringResource(Res.string.desktop_wireless_setup), onClick = onWireless, icon = PmIcons.Wifi, height = 40.dp)
+            AccentButton(stringResource(Res.string.desktop_open_screen), onClick = { controller.openScreen(active.sessionId) }, icon = PmIcons.Screen, height = 40.dp, container = PmColors.Iris, content = PmColors.OnIris)
         }
     }
 }
@@ -589,11 +602,11 @@ private fun ControlRequest(device: StreamServer.Device, controller: DesktopContr
             IconTile(PmIcons.Mouse, size = 40.dp, tint = PmColors.Iris, background = PmColors.Bg.copy(alpha = 0.5f))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("${device.name} wants to control this computer's mouse and keyboard", color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text("Allow only phones you own. It's remembered for this phone; you can stop it any time.", color = PmColors.IrisSoft.copy(alpha = 0.8f), fontSize = 12.sp)
+            Text(stringResource(Res.string.desktop_control_request, device.name), color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(Res.string.desktop_control_hint), color = PmColors.IrisSoft.copy(alpha = 0.8f), fontSize = 12.sp)
         }
-        OutlineButton("Don't allow", onClick = { controller.setControl(device.sessionId, false) }, height = 40.dp, borderColor = PmColors.IrisLine)
-        AccentButton("Allow", onClick = { controller.setControl(device.sessionId, true) }, height = 40.dp, container = PmColors.Iris, content = PmColors.OnIris)
+        OutlineButton(stringResource(Res.string.common_dont_allow), onClick = { controller.setControl(device.sessionId, false) }, height = 40.dp, borderColor = PmColors.IrisLine)
+        AccentButton(stringResource(Res.string.common_allow), onClick = { controller.setControl(device.sessionId, true) }, height = 40.dp, container = PmColors.Iris, content = PmColors.OnIris)
     }
 }
 
@@ -612,15 +625,15 @@ private fun InputSetup(state: DesktopState, controller: DesktopController) {
     ) {
         Icon(PmIcons.Alert, contentDescription = null, tint = PmColors.Warn, modifier = Modifier.size(20.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("A phone wants to use the mouse and keyboard", color = PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(Res.string.desktop_input_request), color = PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Text(
-                "PhoneInput needs permission to create a virtual mouse and keyboard (/dev/uinput). This is asked once.",
+                stringResource(Res.string.desktop_input_hint),
                 color = PmColors.TextMuted,
                 fontSize = 12.sp,
             )
         }
         AccentButton(
-            if (state.enablingInput) "Enabling…" else "Enable",
+            if (state.enablingInput) stringResource(Res.string.desktop_enabling) else stringResource(Res.string.desktop_enable),
             onClick = controller::enableInput,
             enabled = !state.enablingInput,
             height = 38.dp,
@@ -642,7 +655,7 @@ private fun ControlCard(state: DesktopState, controller: DesktopController) {
         PulseDot(PmColors.Iris, pulsing = true, size = 8.dp)
         Icon(PmIcons.Mouse, contentDescription = null, tint = PmColors.Iris, modifier = Modifier.size(20.dp))
         Text(
-            "Mouse & keyboard: " + controlling.joinToString { it.name },
+            stringResource(Res.string.desktop_controlling, controlling.joinToString { it.name }),
             color = PmColors.Text,
             fontSize = 14.sp,
             maxLines = 1,
@@ -650,7 +663,7 @@ private fun ControlCard(state: DesktopState, controller: DesktopController) {
             modifier = Modifier.weight(1f),
         )
         controlling.forEach { d ->
-            OutlineButton(if (controlling.size > 1) "Stop ${d.name}" else "Stop", onClick = { controller.setControl(d.sessionId, false) }, height = 36.dp, contentColor = PmColors.IrisSoft, borderColor = PmColors.IrisLine)
+            OutlineButton(if (controlling.size > 1) stringResource(Res.string.desktop_stop_device, d.name) else stringResource(Res.string.phone_stop), onClick = { controller.setControl(d.sessionId, false) }, height = 36.dp, contentColor = PmColors.IrisSoft, borderColor = PmColors.IrisLine)
         }
     }
 }
@@ -675,9 +688,13 @@ private fun SwitchChip(name: String, onClick: () -> Unit) {
 private fun OutputCard(state: DesktopState, controller: DesktopController, modifier: Modifier) {
     val vm = state.virtualMic
     PmCard(modifier) {
-        Text("Output", color = PmColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay)
+        Text(stringResource(Res.string.desktop_output), color = PmColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay)
         Text(
-            if (vm.ready) "Pick this as the microphone in Discord, Zoom, OBS or your recorder." else vm.help ?: "",
+            when {
+                vm.ready -> stringResource(Res.string.desktop_pick_mic)
+                vm.helpUrl != null -> stringResource(Res.string.desktop_driver_help)
+                else -> vm.help.orEmpty()
+            },
             color = PmColors.TextMuted,
             fontSize = 14.sp,
             lineHeight = 21.sp,
@@ -689,12 +706,12 @@ private fun OutputCard(state: DesktopState, controller: DesktopController, modif
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Icon(if (vm.ready) PmIcons.Mic else PmIcons.Alert, contentDescription = null, tint = if (vm.ready) PmColors.Accent else PmColors.Warn, modifier = Modifier.size(18.dp))
-            Text(vm.deviceName, color = PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(vm.displayName(), color = PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         }
         if (!vm.ready && state.canInstallDriver) {
             DriverInstall(state, controller)
         } else {
-            TextLink("Open sound settings", onClick = controller::openSoundSettings)
+            TextLink(stringResource(Res.string.desktop_sound_settings), onClick = controller::openSoundSettings)
         }
     }
 }
@@ -703,7 +720,7 @@ private fun OutputCard(state: DesktopState, controller: DesktopController, modif
 private fun DriverInstall(state: DesktopState, controller: DesktopController) {
     when (val install = state.driverInstall) {
         is InstallState.Downloading -> {
-            Text("Downloading VB-CABLE…", color = PmColors.Text, fontSize = 14.sp)
+            Text(stringResource(Res.string.desktop_driver_download), color = PmColors.Text, fontSize = 14.sp)
             if (install.progress != null) {
                 LinearProgressIndicator(progress = { install.progress }, modifier = Modifier.fillMaxWidth(), color = PmColors.Accent, trackColor = PmColors.Border)
             } else {
@@ -712,7 +729,7 @@ private fun DriverInstall(state: DesktopState, controller: DesktopController) {
         }
         InstallState.WaitingForSetup -> {
             Text(
-                "Finish in the VB-CABLE window: click “Install Driver”, then close it when it says it's done.",
+                stringResource(Res.string.desktop_driver_prompt),
                 color = PmColors.Text,
                 fontSize = 14.sp,
                 lineHeight = 21.sp,
@@ -720,21 +737,21 @@ private fun DriverInstall(state: DesktopState, controller: DesktopController) {
             LinearProgressIndicator(Modifier.fillMaxWidth(), color = PmColors.Accent, trackColor = PmColors.Border)
         }
         InstallState.NeedsRestart -> {
-            Banner("VB-CABLE is installed. Restart your computer to finish, then open PhoneInput again.", PmColors.Warn)
-            TextLink("Check again", onClick = controller::recheckVirtualMic)
+            Banner(stringResource(Res.string.desktop_driver_restart), PmColors.Warn)
+            TextLink(stringResource(Res.string.desktop_check_again), onClick = controller::recheckVirtualMic)
         }
         is InstallState.Failed, InstallState.Idle -> {
             if (install is InstallState.Failed) Banner(install.message, PmColors.Danger)
-            AccentButton(text = if (install is InstallState.Failed) "Try again" else "Install VB-CABLE", onClick = controller::installDriver, height = 40.dp)
+            AccentButton(text = if (install is InstallState.Failed) stringResource(Res.string.phone_try_again) else stringResource(Res.string.desktop_install_driver), onClick = controller::installDriver, height = 40.dp)
             Text(
-                "Downloads the free VB-CABLE driver (donationware by VB-Audio) and opens its installer. Windows will ask for permission.",
+                stringResource(Res.string.desktop_driver_hint),
                 color = PmColors.TextMuted,
                 fontSize = 12.sp,
                 lineHeight = 18.sp,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                TextLink("Check again", onClick = controller::recheckVirtualMic)
-                state.virtualMic.helpUrl?.let { url -> TextLink("About VB-CABLE", onClick = { controller.openUrl(url) }) }
+                TextLink(stringResource(Res.string.desktop_check_again), onClick = controller::recheckVirtualMic)
+                state.virtualMic.helpUrl?.let { url -> TextLink(stringResource(Res.string.desktop_driver_info), onClick = { controller.openUrl(url) }) }
             }
         }
     }
@@ -743,10 +760,11 @@ private fun DriverInstall(state: DesktopState, controller: DesktopController) {
 @Composable
 private fun SoundCard(state: DesktopState, controller: DesktopController, modifier: Modifier) {
     PmCard(modifier) {
-        Text("Sound", color = PmColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay)
+        Text(stringResource(Res.string.desktop_sound), color = PmColors.Text, fontSize = 18.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay)
+        val gainLabel = stringResource(Res.string.desktop_gain)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(Modifier.fillMaxWidth()) {
-                Text("Gain", color = PmColors.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text(gainLabel, color = PmColors.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
                 Text(Formats.signedDb(state.gainDb), color = PmColors.TextMuted, fontSize = 14.sp, fontFamily = PmMono)
             }
             Slider(
@@ -754,21 +772,21 @@ private fun SoundCard(state: DesktopState, controller: DesktopController, modifi
                 onValueChange = { controller.setGain(it.roundToInt().toFloat()) },
                 valueRange = -12f..24f,
                 modifier = Modifier.semantics {
-                    contentDescription = "Gain"
+                    contentDescription = gainLabel
                     stateDescription = Formats.signedDb(state.gainDb)
                 },
                 colors = SliderDefaults.colors(thumbColor = PmColors.Accent, activeTrackColor = PmColors.Accent, inactiveTrackColor = PmColors.BorderStrong),
             )
         }
         SwitchRow(
-            title = "Listen on this computer",
-            subtitle = "Play the active device through your speakers",
+            title = stringResource(Res.string.desktop_monitor),
+            subtitle = stringResource(Res.string.desktop_monitor_hint),
             checked = state.monitor,
             onCheckedChange = controller::setMonitor,
             minHeight = 44.dp,
             padding = PaddingValues(0.dp),
         )
-        Text("Noise suppression is set on each phone (Settings › Noise suppression).", color = PmColors.TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
+        Text(stringResource(Res.string.desktop_noise_hint), color = PmColors.TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
     }
 }
 

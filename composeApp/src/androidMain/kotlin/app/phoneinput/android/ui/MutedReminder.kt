@@ -43,6 +43,8 @@ import app.phoneinput.ui.components.BarIconButton
 import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
 import kotlinx.coroutines.delay
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * "You're muted" card that drops in over any connected screen while the mic hears the user
@@ -80,18 +82,18 @@ fun MutedTalkReminder(stream: StreamUiState, modifier: Modifier = Modifier) {
         ) {
             Icon(PmIcons.MicOff, contentDescription = null, tint = PmColors.Warn, modifier = Modifier.size(22.dp))
             Column(Modifier.weight(1f)) {
-                Text("You're muted", color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text("Are you talking? The computer can't hear you.", color = PmColors.TextBody, fontSize = 13.sp)
+                Text(stringResource(Res.string.input_muted_reminder_title), color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(Res.string.input_muted_reminder_body), color = PmColors.TextBody, fontSize = 13.sp)
             }
             AccentButton(
-                "Unmute",
+                stringResource(Res.string.common_unmute),
                 onClick = { StreamController.setMuted(false) },
                 container = PmColors.Warn,
                 content = PmColors.OnWarn,
                 height = 40.dp,
                 horizontalPadding = 14.dp,
             )
-            BarIconButton(PmIcons.Close, "Hide reminder", onClick = { StreamController.dismissMutedTalk() }, size = 40.dp)
+            BarIconButton(PmIcons.Close, stringResource(Res.string.input_hide_reminder), onClick = { StreamController.dismissMutedTalk() }, size = 40.dp)
         }
     }
 }

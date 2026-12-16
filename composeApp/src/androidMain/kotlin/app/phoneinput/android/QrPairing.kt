@@ -35,11 +35,11 @@ object QrPairing {
         GmsBarcodeScanning.getClient(context, options).startScan()
             .addOnSuccessListener { code ->
                 val raw = code.rawValue
-                if (raw == null) onError("That QR code is empty.") else onResult(raw)
+                if (raw == null) onError(context.getString(app.phoneinput.R.string.native_qr_empty)) else onResult(raw)
             }
             .addOnFailureListener { e ->
                 Log.w(TAG, "QR scanner failed", e)
-                onError("Couldn't open the QR scanner (${e.message ?: "Google Play services needed"}). Add the computer by its address instead.")
+                onError(context.getString(app.phoneinput.R.string.native_qr_scanner_error, e.message ?: context.getString(app.phoneinput.R.string.native_google_play_services_needed)))
             }
     }
 

@@ -81,7 +81,7 @@ object AppUpdates {
 
     fun install(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
-            Toast.makeText(context, "Allow PhoneInput to install updates, then tap Install again.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(R.string.install_permission), Toast.LENGTH_LONG).show()
             context.startActivity(
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -127,11 +127,11 @@ class UpdateInstallReceiver : BroadcastReceiver() {
             PackageInstaller.STATUS_SUCCESS -> Unit // Android replaces and restarts the app
             PackageInstaller.STATUS_FAILURE_ABORTED -> AppUpdates.installFailed(null)
             PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> AppUpdates.installFailed(
-                "This update can't replace the installed app (different signature). Uninstall PhoneInput, then install the new version.",
+                context.getString(R.string.different_signature),
             )
-            PackageInstaller.STATUS_FAILURE_STORAGE -> AppUpdates.installFailed("Not enough storage to install the update.")
+            PackageInstaller.STATUS_FAILURE_STORAGE -> AppUpdates.installFailed(context.getString(R.string.update_storage))
             else -> AppUpdates.installFailed(
-                intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)?.let { "Update failed: $it" } ?: "Update failed.",
+                intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)?.let { context.getString(R.string.update_error, it) } ?: context.getString(R.string.update_failed),
             )
         }
     }
@@ -146,8 +146,8 @@ class UpdatedReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Updates", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Shown when PhoneInput has been updated"
+            NotificationChannel(CHANNEL_ID, context.getString(R.string.updates), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.getString(R.string.update_notice)
             },
         )
         val version = context.packageManager.getPackageInfo(context.packageName, 0).versionName
@@ -159,8 +159,8 @@ class UpdatedReceiver : BroadcastReceiver() {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_mic)
-            .setContentTitle("PhoneInput updated to $version")
-            .setContentText("Tap to open it.")
+            .setContentTitle(context.getString(R.string.updated, version))
+            .setContentText(context.getString(R.string.open_app))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

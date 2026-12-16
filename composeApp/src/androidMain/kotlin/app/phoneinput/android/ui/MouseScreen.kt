@@ -81,8 +81,10 @@ import app.phoneinput.ui.components.SegmentedControl
 import app.phoneinput.ui.components.rise
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.delay
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
-enum class MouseMode(val label: String) { Touchpad("Touchpad"), Air("Air mouse"), Presenter("Presenter") }
+enum class MouseMode { Touchpad, Air, Presenter }
 
 fun hasGyroscope(context: Context): Boolean =
     (context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager)?.getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null
@@ -103,15 +105,15 @@ fun MouseScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, onK
         val compact = maxHeight < 560.dp
         val landscape = wide && maxWidth > maxHeight
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (!compact) ScreenHeader("Mouse") {
-                if (canFull) BarIconButton(PmIcons.Expand, "Full screen touchpad", { fullscreen = true })
-                if (!wide) BarIconButton(PmIcons.Keyboard, "Keyboard", onKeyboard)
+            if (!compact) ScreenHeader(stringResource(Res.string.common_mouse)) {
+                if (canFull) BarIconButton(PmIcons.Expand, stringResource(Res.string.input_fullscreen_touchpad), { fullscreen = true })
+                if (!wide) BarIconButton(PmIcons.Keyboard, stringResource(Res.string.common_keyboard), onKeyboard)
             }
             Row(Modifier.rise(0), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ModeSwitch(modes, mode, { mode = it }, Modifier.weight(1f))
-                if (compact && canFull) KeyChip("", { fullscreen = true }, icon = PmIcons.Expand, description = "Full screen touchpad")
+                if (compact && canFull) KeyChip("", { fullscreen = true }, icon = PmIcons.Expand, description = stringResource(Res.string.input_fullscreen_touchpad))
                 if (!wide && compact) {
-                    KeyChip("", onKeyboard, icon = PmIcons.Keyboard, description = "Keyboard")
+                    KeyChip("", onKeyboard, icon = PmIcons.Keyboard, description = stringResource(Res.string.common_keyboard))
                 }
             }
             ControlGate(stream, Modifier.weight(1f).fillMaxWidth().rise(1)) {
@@ -135,7 +137,7 @@ fun MouseScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, onK
 
 @Composable
 fun ModeSwitch(modes: List<MouseMode>, current: MouseMode, onPick: (MouseMode) -> Unit, modifier: Modifier = Modifier) {
-    SegmentedControl(modes.map { it.label }, modes.indexOf(current), { onPick(modes[it]) }, modifier, iris = true, height = 40.dp)
+    SegmentedControl(modes.map { stringResource(when (it) { MouseMode.Touchpad -> Res.string.input_touchpad; MouseMode.Air -> Res.string.input_air_mouse; MouseMode.Presenter -> Res.string.input_presenter }) }, modes.indexOf(current), { onPick(modes[it]) }, modifier, iris = true, height = 40.dp)
 }
 
 /** Holds a mouse button while pressed (so it can be combined with the touchpad for dragging). */
@@ -144,6 +146,7 @@ fun MouseButtonKey(label: String, button: Int, modifier: Modifier = Modifier, he
     val view = LocalView.current
     val haptics by settings.clickHaptics.state.collectAsState()
     var pressed by remember { mutableStateOf(false) }
+    val clickDescription = stringResource(Res.string.input_click, label)
     BoxWithConstraints(
         modifier
             .height(height)
@@ -151,7 +154,7 @@ fun MouseButtonKey(label: String, button: Int, modifier: Modifier = Modifier, he
             .clip(RoundedCornerShape(20.dp))
             .background(if (pressed) PmColors.IrisBg else PmColors.Surface)
             .border(1.dp, if (pressed) PmColors.Iris else PmColors.BorderStrong, RoundedCornerShape(20.dp))
-            .semantics { contentDescription = "$label click" }
+            .semantics { contentDescription = clickDescription }
             .pointerInput(button) {
                 awaitEachGesture {
                     awaitFirstDown().consume()
@@ -189,9 +192,9 @@ private fun TouchpadMode(
     DisposableEffect(Unit) { onDispose { if (dragLock) InputChannel.button(MouseButton.LEFT, false) } }
     val buttons: @Composable (Modifier) -> Unit = { m ->
         Row(m, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MouseButtonKey("Left", MouseButton.LEFT, Modifier.weight(1f), settings = settings)
-            MouseButtonKey("Middle", MouseButton.MIDDLE, Modifier.weight(0.85f), settings = settings)
-            MouseButtonKey("Right", MouseButton.RIGHT, Modifier.weight(1f), settings = settings)
+            MouseButtonKey(stringResource(Res.string.common_left), MouseButton.LEFT, Modifier.weight(1f), settings = settings)
+            MouseButtonKey(stringResource(Res.string.common_middle), MouseButton.MIDDLE, Modifier.weight(0.85f), settings = settings)
+            MouseButtonKey(stringResource(Res.string.common_right), MouseButton.RIGHT, Modifier.weight(1f), settings = settings)
         }
     }
     fun toggleDragLock() {
@@ -207,7 +210,7 @@ private fun TouchpadMode(
                 TouchpadSurface(
                     settings,
                     Modifier.fillMaxSize(),
-                    hint = if (compact) null else "Move · tap to click · two fingers to scroll\nDouble-tap and move to drag",
+                    hint = if (compact) null else stringResource(Res.string.input_touchpad_drag_hint),
                     dragLock = dragLock,
                 )
                 ScrollStrip(
@@ -222,13 +225,13 @@ private fun TouchpadMode(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 buttons(Modifier.weight(1f))
                 KeyChip(
-                    if (compact || narrow) "" else "Drag lock",
+                    if (compact || narrow) "" else stringResource(Res.string.input_drag_lock),
                     onClick = ::toggleDragLock,
                     modifier = if (compact || narrow) Modifier.widthIn(min = 56.dp) else Modifier,
                     active = dragLock,
                     icon = PmIcons.Move,
                     height = 56.dp,
-                    description = if (dragLock) "Drag lock on: left button held" else "Drag lock",
+                    description = stringResource(if (dragLock) Res.string.input_drag_lock_on else Res.string.input_drag_lock),
                 )
             }
             }
@@ -242,19 +245,19 @@ private fun TouchpadMode(
 private fun PcKeysColumn(modifier: Modifier) {
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            KeyChip("Esc", { InputChannel.tap(Keys.ESCAPE) }, Modifier.weight(1f))
-            KeyChip("Tab", { InputChannel.tap(Keys.TAB) }, Modifier.weight(1f))
+            KeyChip(stringResource(Res.string.mouse_escape), { InputChannel.tap(Keys.ESCAPE) }, Modifier.weight(1f), description = stringResource(Res.string.mouse_escape))
+            KeyChip(stringResource(Res.string.mouse_tab), { InputChannel.tap(Keys.TAB) }, Modifier.weight(1f), description = stringResource(Res.string.mouse_tab))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            KeyChip("", { InputChannel.tap(Keys.UP) }, Modifier.weight(1f), icon = PmIcons.ChevronUp, description = "Up")
+            KeyChip("", { InputChannel.tap(Keys.UP) }, Modifier.weight(1f), icon = PmIcons.ChevronUp, description = stringResource(Res.string.common_up))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            KeyChip("", { InputChannel.tap(Keys.LEFT) }, Modifier.weight(1f), icon = PmIcons.ChevronLeft, description = "Left")
-            KeyChip("", { InputChannel.tap(Keys.DOWN) }, Modifier.weight(1f), icon = PmIcons.ChevronDown, description = "Down")
-            KeyChip("", { InputChannel.tap(Keys.RIGHT) }, Modifier.weight(1f), icon = PmIcons.Chevron, description = "Right")
+            KeyChip("", { InputChannel.tap(Keys.LEFT) }, Modifier.weight(1f), icon = PmIcons.ChevronLeft, description = stringResource(Res.string.kmf_left))
+            KeyChip("", { InputChannel.tap(Keys.DOWN) }, Modifier.weight(1f), icon = PmIcons.ChevronDown, description = stringResource(Res.string.common_down))
+            KeyChip("", { InputChannel.tap(Keys.RIGHT) }, Modifier.weight(1f), icon = PmIcons.Chevron, description = stringResource(Res.string.kmf_right))
         }
-        KeyChip("Enter", { InputChannel.tap(Keys.ENTER) }, Modifier.fillMaxWidth())
-        KeyChip("Bksp", { InputChannel.tap(Keys.BACKSPACE) }, Modifier.fillMaxWidth(), description = "Backspace")
+        KeyChip(stringResource(Res.string.mouse_enter), { InputChannel.tap(Keys.ENTER) }, Modifier.fillMaxWidth(), description = stringResource(Res.string.mouse_enter))
+        KeyChip(stringResource(Res.string.common_backspace), { InputChannel.tap(Keys.BACKSPACE) }, Modifier.fillMaxWidth(), description = stringResource(Res.string.common_backspace))
     }
 }
 
@@ -339,7 +342,7 @@ private fun HoldToPoint(air: AirPointer, label: String, modifier: Modifier, onDo
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Icon(PmIcons.Crosshair, contentDescription = null, tint = if (held) PmColors.OnIris else PmColors.Iris, modifier = Modifier.size(36.dp))
-            Text(if (held) "Pointing…" else label, color = if (held) PmColors.OnIris else PmColors.IrisSoft, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Text(if (held) stringResource(Res.string.input_pointing) else label, color = if (held) PmColors.OnIris else PmColors.IrisSoft, fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
     }
 }
@@ -354,18 +357,18 @@ private fun AirMouseMode(settings: AppSettings, compact: Boolean) {
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         if (!compact) {
-            Text("Point the top of the phone at the screen. Hold the circle and turn the phone to move the pointer.", color = PmColors.TextMuted, fontSize = 14.sp, textAlign = TextAlign.Center)
+            Text(stringResource(Res.string.input_air_instructions), color = PmColors.TextMuted, fontSize = 14.sp, textAlign = TextAlign.Center)
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val d = minOf(maxWidth, maxHeight, 240.dp)
-            HoldToPoint(air, "Hold to move", Modifier.size(d))
+            HoldToPoint(air, stringResource(Res.string.input_hold_to_move), Modifier.size(d))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MouseButtonKey("Left", MouseButton.LEFT, Modifier.weight(1f), settings = settings)
-            MouseButtonKey("Right", MouseButton.RIGHT, Modifier.weight(1f), settings = settings)
+            MouseButtonKey(stringResource(Res.string.common_left), MouseButton.LEFT, Modifier.weight(1f), settings = settings)
+            MouseButtonKey(stringResource(Res.string.common_right), MouseButton.RIGHT, Modifier.weight(1f), settings = settings)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Sensitivity", color = PmColors.TextMuted, fontSize = 13.sp, modifier = Modifier.width(84.dp))
+            Text(stringResource(Res.string.input_sensitivity), color = PmColors.TextMuted, fontSize = 13.sp, modifier = Modifier.width(84.dp))
             Slider(
                 value = sens,
                 onValueChange = withEdgeFeel(sens, settings.airSensitivity.range, settings.airSensitivity::set),
@@ -404,12 +407,12 @@ private fun PresenterMode(settings: AppSettings, compact: Boolean) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(Modifier.fillMaxWidth().height(if (compact) 96.dp else 150.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            BigKey("Previous", PmIcons.Prev, Modifier.weight(1f).fillMaxHeight()) { InputChannel.tap(Keys.PAGE_UP) }
-            BigKey("Next", PmIcons.Next, Modifier.weight(1.4f).fillMaxHeight(), accent = true) { InputChannel.tap(Keys.PAGE_DOWN) }
+            BigKey(stringResource(Res.string.input_previous), PmIcons.Prev, Modifier.weight(1f).fillMaxHeight()) { InputChannel.tap(Keys.PAGE_UP) }
+            BigKey(stringResource(Res.string.input_next), PmIcons.Next, Modifier.weight(1.4f).fillMaxHeight(), accent = true) { InputChannel.tap(Keys.PAGE_DOWN) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             KeyChip(
-                if (startedAt == 0L) "Start show" else "End show",
+                stringResource(if (startedAt == 0L) Res.string.input_start_show else Res.string.input_end_show),
                 onClick = {
                     if (startedAt == 0L) {
                         InputChannel.tap(Keys.function(5))
@@ -424,7 +427,7 @@ private fun PresenterMode(settings: AppSettings, compact: Boolean) {
                 icon = if (startedAt == 0L) PmIcons.Play else PmIcons.Stop,
                 height = 52.dp,
             )
-            KeyChip("Black screen", { InputChannel.tap(Keys.letter('b')) }, Modifier.weight(1f), icon = PmIcons.Screen, height = 52.dp)
+            KeyChip(stringResource(Res.string.input_black_screen), { InputChannel.tap(Keys.letter('b')) }, Modifier.weight(1f), icon = PmIcons.Screen, height = 52.dp)
         }
         if (startedAt != 0L) {
             Text(
@@ -441,22 +444,22 @@ private fun PresenterMode(settings: AppSettings, compact: Boolean) {
             // PowerPoint: Ctrl+L turns the pointer into a laser; the phone's motion moves it.
             HoldToPoint(
                 air,
-                "Hold for laser",
+                stringResource(Res.string.input_hold_for_laser),
                 Modifier.fillMaxWidth().heightIn(min = 88.dp).height(if (compact) 88.dp else 120.dp),
                 onDown = { InputChannel.tap(Keys.letter('l'), Mods.CTRL) },
                 onUp = { InputChannel.tap(Keys.letter('l'), Mods.CTRL) },
             )
         }
-        Text("Media", color = PmColors.TextMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
+        Text(stringResource(Res.string.input_media), color = PmColors.TextMuted, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 4.dp, top = 4.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            KeyChip("", { InputChannel.tap(Keys.PREVIOUS_TRACK) }, Modifier.weight(1f), icon = PmIcons.Prev, description = "Previous track", height = 52.dp)
-            KeyChip("", { InputChannel.tap(Keys.PLAY_PAUSE) }, Modifier.weight(1f), icon = PmIcons.Play, description = "Play or pause", height = 52.dp)
-            KeyChip("", { InputChannel.tap(Keys.NEXT_TRACK) }, Modifier.weight(1f), icon = PmIcons.Next, description = "Next track", height = 52.dp)
+            KeyChip("", { InputChannel.tap(Keys.PREVIOUS_TRACK) }, Modifier.weight(1f), icon = PmIcons.Prev, description = stringResource(Res.string.input_previous_track), height = 52.dp)
+            KeyChip("", { InputChannel.tap(Keys.PLAY_PAUSE) }, Modifier.weight(1f), icon = PmIcons.Play, description = stringResource(Res.string.input_play_pause), height = 52.dp)
+            KeyChip("", { InputChannel.tap(Keys.NEXT_TRACK) }, Modifier.weight(1f), icon = PmIcons.Next, description = stringResource(Res.string.input_next_track), height = 52.dp)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            KeyChip("", { InputChannel.tap(Keys.VOLUME_DOWN) }, Modifier.weight(1f), icon = PmIcons.Minus, description = "Volume down", height = 52.dp)
-            KeyChip("Mute", { InputChannel.tap(Keys.MUTE) }, Modifier.weight(1f), height = 52.dp)
-            KeyChip("", { InputChannel.tap(Keys.VOLUME_UP) }, Modifier.weight(1f), icon = PmIcons.Plus, description = "Volume up", height = 52.dp)
+            KeyChip("", { InputChannel.tap(Keys.VOLUME_DOWN) }, Modifier.weight(1f), icon = PmIcons.Minus, description = stringResource(Res.string.common_volume_down), height = 52.dp)
+            KeyChip(stringResource(Res.string.common_mute), { InputChannel.tap(Keys.MUTE) }, Modifier.weight(1f), height = 52.dp)
+            KeyChip("", { InputChannel.tap(Keys.VOLUME_UP) }, Modifier.weight(1f), icon = PmIcons.Plus, description = stringResource(Res.string.common_volume_up), height = 52.dp)
         }
         Spacer(Modifier.height(4.dp))
     }
@@ -530,17 +533,17 @@ private fun FullscreenPad(
             TouchpadSurface(
                 settings,
                 Modifier.fillMaxSize(),
-                hint = "Move · tap to click · two fingers to scroll\nBack to leave full screen",
+                hint = stringResource(Res.string.input_back_fullscreen),
                 dragLock = dragLock,
             )
             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     KeyChip(
-                        "Buttons", { showButtons = !showButtons }, active = showButtons, icon = PmIcons.Mouse,
-                        description = if (showButtons) "Hide mouse buttons" else "Show mouse buttons",
+                        stringResource(Res.string.input_buttons), { showButtons = !showButtons }, active = showButtons, icon = PmIcons.Mouse,
+                        description = stringResource(if (showButtons) Res.string.input_hide_mouse_buttons else Res.string.input_show_mouse_buttons),
                     )
                     Spacer(Modifier.weight(1f))
-                    KeyChip("Keyboard", onKeyboard, icon = PmIcons.Keyboard)
+                    KeyChip(stringResource(Res.string.common_keyboard), onKeyboard, icon = PmIcons.Keyboard)
                 }
                 androidx.compose.animation.AnimatedVisibility(
                     showButtons,
@@ -548,12 +551,12 @@ private fun FullscreenPad(
                     exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.shrinkVertically(),
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        MouseButtonKey("Left", MouseButton.LEFT, Modifier.weight(1f), height = 52.dp, settings = settings)
-                        MouseButtonKey("Middle", MouseButton.MIDDLE, Modifier.weight(0.85f), height = 52.dp, settings = settings)
-                        MouseButtonKey("Right", MouseButton.RIGHT, Modifier.weight(1f), height = 52.dp, settings = settings)
+                        MouseButtonKey(stringResource(Res.string.common_left), MouseButton.LEFT, Modifier.weight(1f), height = 52.dp, settings = settings)
+                        MouseButtonKey(stringResource(Res.string.common_middle), MouseButton.MIDDLE, Modifier.weight(0.85f), height = 52.dp, settings = settings)
+                        MouseButtonKey(stringResource(Res.string.common_right), MouseButton.RIGHT, Modifier.weight(1f), height = 52.dp, settings = settings)
                         KeyChip(
                             "", onDragLock, Modifier.widthIn(min = 56.dp), active = dragLock, icon = PmIcons.Move, height = 52.dp,
-                            description = if (dragLock) "Drag lock on: left button held" else "Drag lock",
+                            description = stringResource(if (dragLock) Res.string.input_drag_lock_on else Res.string.input_drag_lock),
                         )
                     }
                 }

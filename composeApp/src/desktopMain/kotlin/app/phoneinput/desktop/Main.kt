@@ -37,18 +37,21 @@ import app.phoneinput.desktop.win.StorePackage
 import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.update.UpdateState
 import app.phoneinput.ui.theme.PhoneInputTheme
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 import java.awt.Dimension
 import java.awt.SystemTray
 import javax.swing.JOptionPane
 import kotlin.system.exitProcess
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 fun main(args: Array<String>) {
     val controller = DesktopController()
     if (!controller.bindPorts()) {
         JOptionPane.showMessageDialog(
             null,
-            "PhoneInput is already running. Look for its icon in the system tray.\n\n" +
-                "If it isn't there, another program is using ports 5823–5825.",
+            runBlocking { getString(Res.string.tray_running) },
             "PhoneInput",
             JOptionPane.INFORMATION_MESSAGE,
         )
@@ -80,10 +83,10 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
         Tray(
             icon = appIcon,
             tooltip = when {
-                active == null -> "PhoneInput: waiting for a device"
-                state.muted -> "PhoneInput: ${active.name} (muted)"
-                state.connected.any { it.control == app.phoneinput.protocol.InputAccess.Allowed } -> "PhoneInput: ${active.name} (live, controlling the mouse)"
-                else -> "PhoneInput: ${active.name} (live)"
+                active == null -> stringResource(Res.string.tray_waiting)
+                state.muted -> stringResource(Res.string.tray_muted, active.name)
+                state.connected.any { it.control == app.phoneinput.protocol.InputAccess.Allowed } -> stringResource(Res.string.tray_controlling, active.name)
+                else -> stringResource(Res.string.tray_live, active.name)
             },
             onAction = { windowVisible = true },
             menu = {
@@ -94,25 +97,25 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
                 if (state.connected.isNotEmpty()) Separator()
                 // Who controls the mouse and keyboard, with a one-click stop.
                 state.connected.filter { it.control == app.phoneinput.protocol.InputAccess.Allowed }.forEach { d ->
-                    Item("Stop ${d.name} controlling the mouse", onClick = { controller.setControl(d.sessionId, false) })
+                    Item(stringResource(Res.string.tray_stop_control, d.name), onClick = { controller.setControl(d.sessionId, false) })
                 }
                 state.shareSessions.forEach { sh ->
-                    Item("Stop sharing this screen with ${sh.phoneName}", onClick = { controller.stopShare(sh.id) })
+                    Item(stringResource(Res.string.tray_stop_share, sh.phoneName), onClick = { controller.stopShare(sh.id) })
                 }
-                Item(if (state.muted) "Unmute" else "Mute", onClick = { controller.setMuted(!state.muted) })
-                Item("Show PhoneInput", onClick = { windowVisible = true })
+                Item(if (state.muted) stringResource(Res.string.common_unmute) else stringResource(Res.string.common_mute), onClick = { controller.setMuted(!state.muted) })
+                Item(stringResource(Res.string.tray_show), onClick = { windowVisible = true })
                 if (state.update !is UpdateState.Disabled) {
-                    CheckboxItem("Update automatically", checked = state.autoUpdate, onCheckedChange = controller::setAutoUpdate)
+                    CheckboxItem(stringResource(Res.string.common_auto_update), checked = state.autoUpdate, onCheckedChange = controller::setAutoUpdate)
                 } else if (StorePackage.isPackaged) {
-                    Item("Check for updates", onClick = StorePackage::openStorePage)
+                    Item(stringResource(Res.string.desktop_check_updates), onClick = StorePackage::openStorePage)
                 }
                 if (Autostart.supported) {
-                    CheckboxItem("Start with Windows", checked = state.startWithWindows, onCheckedChange = controller::setStartWithWindows)
+                    CheckboxItem(stringResource(Res.string.tray_start), checked = state.startWithWindows, onCheckedChange = controller::setStartWithWindows)
                 } else if (StorePackage.isPackaged) {
-                    Item("Start with Windows…", onClick = StorePackage::openStartupSettings)
+                    Item(stringResource(Res.string.tray_start_settings), onClick = StorePackage::openStartupSettings)
                 }
                 Separator()
-                Item("Quit", onClick = quit)
+                Item(stringResource(Res.string.tray_quit), onClick = quit)
             },
         )
     }

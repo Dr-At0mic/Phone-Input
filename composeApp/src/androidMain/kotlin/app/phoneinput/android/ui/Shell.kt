@@ -78,14 +78,17 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.verticalScroll
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.StringResource
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** Screens reachable while connected. */
-enum class Dest(val label: String, val icon: ImageVector) {
-    Overview("Overview", PmIcons.Grid),
-    Mic("Mic", PmIcons.Mic),
-    Mouse("Mouse", PmIcons.Mouse),
-    Keyboard("Keyboard", PmIcons.Keyboard),
-    Screen("Screen", PmIcons.Screen),
+enum class Dest(val label: StringResource, val icon: ImageVector) {
+    Overview(Res.string.settings_dest_overview, PmIcons.Grid),
+    Mic(Res.string.common_cap_mic, PmIcons.Mic),
+    Mouse(Res.string.common_mouse, PmIcons.Mouse),
+    Keyboard(Res.string.common_keyboard, PmIcons.Keyboard),
+    Screen(Res.string.common_dest_screen, PmIcons.Screen),
 }
 
 /** Phones in portrait get a bottom bar; landscape and tablets get a rail on the left. */
@@ -146,7 +149,7 @@ private fun BottomBar(current: Dest, stream: StreamUiState, onSelect: (Dest) -> 
             Dest.entries.forEach { d ->
                 val selected = d == current
                 // The selected item is as wide as its label needs; the others share what's left.
-                DockItem(d.label, d.icon, selected, if (d == Dest.Mic) micDot(stream) else null, if (selected) Modifier else Modifier.weight(1f)) { onSelect(d) }
+                DockItem(stringResource(d.label), d.icon, selected, if (d == Dest.Mic) micDot(stream) else null, if (selected) Modifier else Modifier.weight(1f)) { onSelect(d) }
             }
         }
     }
@@ -189,10 +192,10 @@ private fun NavRail(current: Dest, stream: StreamUiState, onSelect: (Dest) -> Un
         verticalArrangement = Arrangement.spacedBy(if (compact) 2.dp else 8.dp),
     ) {
         Dest.entries.forEach { d ->
-            NavItem(d.label, d.icon, d == current, if (d == Dest.Mic) micDot(stream) else null, Modifier.width(if (compact) 56.dp else 64.dp), showLabel = !compact) { onSelect(d) }
+            NavItem(stringResource(d.label), d.icon, d == current, if (d == Dest.Mic) micDot(stream) else null, Modifier.width(if (compact) 56.dp else 64.dp), showLabel = !compact) { onSelect(d) }
         }
         Spacer(Modifier.weight(1f))
-        NavItem("Settings", PmIcons.Sliders, false, null, Modifier.width(if (compact) 56.dp else 64.dp), showLabel = !compact, onClick = onSettings)
+        NavItem(stringResource(Res.string.common_settings), PmIcons.Sliders, false, null, Modifier.width(if (compact) 56.dp else 64.dp), showLabel = !compact, onClick = onSettings)
     }
     Box(Modifier.width(1.dp).fillMaxHeight().background(PmColors.Surface2))
 }
@@ -243,7 +246,7 @@ fun ScreenHeader(
     trailing: @Composable () -> Unit = {},
 ) {
     Row(modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) BarIconButton(PmIcons.Back, "Back", onBack)
+        if (onBack != null) BarIconButton(PmIcons.Back, stringResource(Res.string.common_back), onBack)
         Text(
             title,
             color = PmColors.Text,
@@ -261,11 +264,11 @@ fun ScreenHeader(
 
 @Composable
 fun linkStatus(stream: StreamUiState): Pair<String, Color> = when (stream.link) {
-    LinkState.Connecting -> "Connecting…" to PmColors.Warn
-    LinkState.Reconnecting -> "Reconnecting…" to PmColors.Warn
-    LinkState.Standby -> "Connected" to PmColors.Accent
-    LinkState.Live -> "Connected" to PmColors.Accent
-    LinkState.Idle -> "Not connected" to PmColors.TextMuted
+    LinkState.Connecting -> stringResource(Res.string.common_connecting) to PmColors.Warn
+    LinkState.Reconnecting -> stringResource(Res.string.common_reconnecting) to PmColors.Warn
+    LinkState.Standby -> stringResource(Res.string.common_connected) to PmColors.Accent
+    LinkState.Live -> stringResource(Res.string.common_connected) to PmColors.Accent
+    LinkState.Idle -> stringResource(Res.string.settings_not_connected) to PmColors.TextMuted
 }
 
 @Composable
@@ -308,44 +311,53 @@ fun KeyChip(
 }
 
 /** Common shortcuts, shown on Overview and Keyboard. */
-data class Shortcut(val label: String, val run: () -> Unit)
+data class Shortcut(val label: StringResource, val run: () -> Unit)
 
 val Shortcuts: List<Shortcut> = listOf(
-    Shortcut("Copy") { InputChannel.tap(Keys.letter('c'), Mods.CTRL) },
-    Shortcut("Paste") { InputChannel.tap(Keys.letter('v'), Mods.CTRL) },
-    Shortcut("Undo") { InputChannel.tap(Keys.letter('z'), Mods.CTRL) },
-    Shortcut("Switch app") { InputChannel.action(InputAction.SwitchApp) },
-    Shortcut("Show desktop") { InputChannel.action(InputAction.ShowDesktop) },
-    Shortcut("Lock") { InputChannel.action(InputAction.LockScreen) },
-    Shortcut("Play/Pause") { InputChannel.tap(Keys.PLAY_PAUSE) },
-    Shortcut("Vol −") { InputChannel.tap(Keys.VOLUME_DOWN) },
-    Shortcut("Vol +") { InputChannel.tap(Keys.VOLUME_UP) },
+    Shortcut(Res.string.common_copy) { InputChannel.tap(Keys.letter('c'), Mods.CTRL) },
+    Shortcut(Res.string.common_paste) { InputChannel.tap(Keys.letter('v'), Mods.CTRL) },
+    Shortcut(Res.string.settings_undo) { InputChannel.tap(Keys.letter('z'), Mods.CTRL) },
+    Shortcut(Res.string.common_switch_app) { InputChannel.action(InputAction.SwitchApp) },
+    Shortcut(Res.string.settings_show_desktop) { InputChannel.action(InputAction.ShowDesktop) },
+    Shortcut(Res.string.settings_lock) { InputChannel.action(InputAction.LockScreen) },
+    Shortcut(Res.string.settings_play_pause) { InputChannel.tap(Keys.PLAY_PAUSE) },
+    Shortcut(Res.string.settings_volume_down) { InputChannel.tap(Keys.VOLUME_DOWN) },
+    Shortcut(Res.string.settings_volume_up) { InputChannel.tap(Keys.VOLUME_UP) },
 )
 
 @Composable
 fun ShortcutRow(modifier: Modifier = Modifier, items: List<Shortcut> = Shortcuts) {
     Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items.forEach { KeyChip(it.label, it.run, height = 40.dp) }
+        items.forEach { KeyChip(stringResource(it.label), it.run, height = 40.dp) }
     }
 }
 
 /** How long to wait for any answer before deciding the computer's PhoneInput is too old. */
 private const val UNSUPPORTED_AFTER_MS = 3_000L
 
+@Composable
+internal fun localizedTransport(transport: app.phoneinput.android.Transport): String = stringResource(when (transport) {
+    app.phoneinput.android.Transport.WiFi -> Res.string.common_transport_wifi
+    app.phoneinput.android.Transport.Usb -> Res.string.common_transport_usb
+    app.phoneinput.android.Transport.Bluetooth -> Res.string.common_transport_bluetooth
+})
+
 /** What the mouse / keyboard screens show while control isn't allowed (null: allowed). */
+@Composable
 fun controlBlock(stream: StreamUiState, nowMs: Long): Pair<String, String>? {
-    val host = stream.host?.takeIf { it.transport != app.phoneinput.android.Transport.Usb }?.name ?: "the computer"
+    val host = stream.host?.takeIf { it.transport != app.phoneinput.android.Transport.Usb }?.name
+        ?: stringResource(Res.string.settings_computer_fallback)
     return when (stream.inputAccess) {
         InputAccess.Allowed -> null
-        InputAccess.Pending -> "Waiting for $host" to "Click Allow on $host to let this phone use its mouse and keyboard."
-        InputAccess.Denied -> "Not allowed" to "$host said no. Ask again, then click Allow on the computer."
-        InputAccess.Unavailable -> "Not available yet" to stream.inputMessage.ifBlank { "$host can't take mouse and keyboard input right now." }
-        InputAccess.Unsupported -> "Update PhoneInput on $host" to "The PhoneInput there is too old for mouse and keyboard."
+        InputAccess.Pending -> stringResource(Res.string.settings_waiting_for_host, host) to stringResource(Res.string.settings_pending_body, host)
+        InputAccess.Denied -> stringResource(Res.string.settings_not_allowed) to stringResource(Res.string.settings_denied_body, host)
+        InputAccess.Unavailable -> stringResource(Res.string.settings_not_available_yet) to stream.inputMessage.ifBlank { stringResource(Res.string.settings_unavailable_body, host) }
+        InputAccess.Unsupported -> stringResource(Res.string.settings_update_host, host) to stringResource(Res.string.settings_unsupported_body)
         null -> when {
-            stream.link != LinkState.Live && stream.link != LinkState.Standby -> "Connecting…" to "Mouse and keyboard work once the phone is connected."
+            stream.link != LinkState.Live && stream.link != LinkState.Standby -> stringResource(Res.string.common_connecting) to stringResource(Res.string.settings_connected_control_body)
             stream.inputAskedAtMs != 0L && nowMs - stream.inputAskedAtMs > UNSUPPORTED_AFTER_MS ->
-                "Update PhoneInput on $host" to "The PhoneInput there doesn't answer mouse and keyboard requests; it's too old."
-            else -> "Asking $host…" to "Click Allow on the computer when it asks."
+                stringResource(Res.string.settings_update_host, host) to stringResource(Res.string.settings_old_control_body)
+            else -> stringResource(Res.string.settings_asking_host, host) to stringResource(Res.string.settings_asking_body)
         }
     }
 }
@@ -384,7 +396,7 @@ fun ControlGate(stream: StreamUiState, modifier: Modifier = Modifier, content: @
                     Text(block.first, color = PmColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, textAlign = TextAlign.Center)
                     Text(block.second, color = PmColors.TextMuted, fontSize = 14.sp, textAlign = TextAlign.Center)
                     if (stream.inputAccess == InputAccess.Denied || stream.inputAccess == InputAccess.Unavailable) {
-                        AccentButton("Ask again", onClick = InputChannel::ask, modifier = Modifier.padding(top = 6.dp), container = PmColors.Iris, content = PmColors.OnIris, height = 48.dp)
+                        AccentButton(stringResource(Res.string.settings_ask_again), onClick = InputChannel::ask, modifier = Modifier.padding(top = 6.dp), container = PmColors.Iris, content = PmColors.OnIris, height = 48.dp)
                     }
                 }
             }
@@ -440,7 +452,7 @@ fun CollapsingPage(
                 .padding(start = if (onBack != null) 4.dp else horizontalPadding, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (onBack != null) BarIconButton(PmIcons.Back, "Back", onBack)
+            if (onBack != null) BarIconButton(PmIcons.Back, stringResource(Res.string.common_back), onBack)
             Text(
                 title, color = PmColors.Text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, fontFamily = PmDisplay, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).padding(start = 4.dp).graphicsLayer { alpha = mini },
@@ -455,10 +467,11 @@ fun CollapsingPage(
 fun LinkEyebrow(stream: StreamUiState) {
     val (t, c) = linkStatus(stream)
     val transport = stream.host?.transport ?: app.phoneinput.android.Transport.WiFi
-    val text = buildString {
-        append(t); append(" · "); append(transport.label)
-        if (stream.link == LinkState.Live) stream.rttMs?.let { append(" · $it ms") }
-    }.uppercase()
+    val text = if (stream.link == LinkState.Live && stream.rttMs != null) {
+        stringResource(Res.string.settings_eyebrow_live, t, localizedTransport(transport), stream.rttMs).uppercase()
+    } else {
+        stringResource(Res.string.common_eyebrow, t, localizedTransport(transport)).uppercase()
+    }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         app.phoneinput.ui.components.PulseDot(c, pulsing = c == PmColors.Accent)
         Text(text, color = c, fontSize = 12.sp, fontFamily = app.phoneinput.ui.theme.PmMono, letterSpacing = 1.2.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
