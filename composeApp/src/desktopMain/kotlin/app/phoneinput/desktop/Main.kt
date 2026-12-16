@@ -6,6 +6,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,6 +48,7 @@ import app.phoneinput.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 
 fun main(args: Array<String>) {
+    DesktopLocale.init()
     val controller = DesktopController()
     if (!controller.bindPorts()) {
         JOptionPane.showMessageDialog(
@@ -67,6 +69,8 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
     DisposableEffect(Unit) { onDispose { controller.close() } }
 
     val state by controller.state.collectAsState()
+    // Text is loaded for the current language; a new language redraws everything under key(language).
+    val language by DesktopLocale.language.collectAsState()
     val traySupported = remember { SystemTray.isSupported() }
     // Started at sign-in: stay in the tray until the user opens the window.
     var windowVisible by remember { mutableStateOf(!(startInTray && traySupported)) }
@@ -78,7 +82,7 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
         exitApplication()
     }
 
-    if (traySupported) {
+    if (traySupported) key(language) {
         val active = state.active
         Tray(
             icon = appIcon,
@@ -109,6 +113,16 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
                 } else if (StorePackage.isPackaged) {
                     Item(stringResource(Res.string.desktop_check_updates), onClick = StorePackage::openStorePage)
                 }
+                Menu(stringResource(Res.string.common_language)) {
+                    app.phoneinput.ui.AppLanguage.entries.forEach { option ->
+                        // The tray's AWT menu has no radio items; a checked item marks the current one.
+                        CheckboxItem(
+                            if (option == app.phoneinput.ui.AppLanguage.System) stringResource(Res.string.common_language_system) else option.nativeName,
+                            checked = option == language,
+                            onCheckedChange = { DesktopLocale.set(option) },
+                        )
+                    }
+                }
                 if (Autostart.supported) {
                     CheckboxItem(stringResource(Res.string.tray_start), checked = state.startWithWindows, onCheckedChange = controller::setStartWithWindows)
                 } else if (StorePackage.isPackaged) {
@@ -120,8 +134,10 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
         )
     }
 
-    state.screen?.let { PhoneWindow(it, state, controller) }
-    SharingBar(state, controller)
+    key(language) {
+        state.screen?.let { PhoneWindow(it, state, controller) }
+        SharingBar(state, controller)
+    }
 
     Window(
         onCloseRequest = quit,
@@ -152,7 +168,7 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
     ) {
         window.minimumSize = Dimension(640, 520)
         val chrome = remember { WindowChrome(this) }
-        PhoneInputTheme {
+        key(language) { PhoneInputTheme {
             WindowFrame(
                 chrome = chrome,
                 onHideToTray = if (traySupported) ({ windowVisible = false }) else null,
@@ -166,6 +182,6 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
             ) {
                 DesktopRoot(state, controller)
             }
-        }
+        } }
     }
 }

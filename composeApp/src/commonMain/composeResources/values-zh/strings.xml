@@ -1,9 +1,12 @@
 <resources>
     <string name="common_db">%1$s dB</string>
+    <string name="common_language">语言</string>
+    <string name="common_language_system">跟随系统</string>
     <string name="common_ms">%1$d 毫秒</string>
     <string name="common_percent">%1$s%</string>
     <string name="common_usb_cable">USB 数据线</string>
     <string name="desktop_android_device">Android 设备</string>
+    <string name="desktop_language_follow_computer">跟随电脑语言（%1$s）</string>
     <string name="input_codec">%1$s 48k</string>
 
     <string name="bar_paused">已暂停 · %1$s</string>
@@ -328,6 +331,11 @@
     <string name="kmf_left">左</string>
     <string name="kmf_right">右</string>
 
+    <string name="language_chinese_simplified">简体中文</string>
+    <string name="language_chinese_traditional">繁体中文</string>
+    <string name="language_english">英语</string>
+    <string name="language_portuguese_brazil">葡萄牙语（巴西）</string>
+    <string name="language_spanish">西班牙语</string>
     <string name="mouse_enter">回车</string>
     <string name="mouse_escape">退出</string>
     <string name="mouse_tab">制表</string>
@@ -527,6 +535,7 @@
     <string name="settings_keep_screen_on">保持屏幕常亮</string>
     <string name="settings_keep_screen_summary">关闭屏幕后仍会继续串流</string>
     <string name="settings_key_haptics">按下电脑按键时振动</string>
+    <string name="settings_language_follow_phone">跟随手机语言（%1$s）</string>
     <string name="settings_live_typing">实时输入</string>
     <string name="settings_live_typing_off">按下回车时发送整行内容</string>
     <string name="settings_live_typing_on">输入时将每个按键发送到电脑</string>

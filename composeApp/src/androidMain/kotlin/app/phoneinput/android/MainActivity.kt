@@ -62,6 +62,10 @@ import app.phoneinput.ui.theme.PhoneInputTheme
 import app.phoneinput.ui.theme.PmColors
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     /** A phoneinput://connect link this activity was opened with (e.g. from the camera app). */
     private val pendingLink = MutableStateFlow<String?>(null)
 

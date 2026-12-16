@@ -25,9 +25,11 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
+        android:name="app.phoneinput.android.PhoneInputApp"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="PhoneInput"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.PhoneInput">
 

@@ -36,6 +36,10 @@ import app.phoneinput.protocol.HostOs
  * with the screen off or the app in the background.
  */
 class StreamService : Service() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(app.phoneinput.android.AppLocale.wrap(newBase))
+    }
+
     private var engine: StreamEngine? = null
     private val main = Handler(Looper.getMainLooper())
 

@@ -2,11 +2,13 @@ Use your Android phone as a microphone, speaker, mouse and keyboard for your Win
 
 ## What's new
 
-**PhoneInput now speaks Simplified Chinese (简体中文).** The phone app and the computer app follow your system language; nothing changes if it's English. Thanks to [@Dylan-1107](https://github.com/Dylan-1107) for the translation.
+**Pick your language.** PhoneInput now has a Language setting, and three new languages: **Español**, **Português (Brasil)** and **繁體中文** (Traditional Chinese), alongside English and 简体中文.
 
-- Every screen, button, notification and error message on Android, Windows and Linux is translated.
-- Some low-level technical error details stay in English.
-- Traditional Chinese systems also get the Simplified Chinese text for now.
+- **System default** follows your phone's or computer's language (on the computer, a change shows after PhoneInput restarts).
+- Or pick a language by hand: **Settings › Language** on the phone, and **Language** under *This computer* (or in the tray menu) on the computer. It switches right away, no restart.
+- On Android 13 and newer it's the same setting as Android's own per-app language (Settings › Apps › PhoneInput › Language).
+- Taiwan systems now get Traditional Chinese; mainland Chinese systems keep Simplified Chinese.
+- The new translations are first drafts. If you speak one of these languages, corrections are very welcome.
 
 Please [report any problems](https://github.com/Dr-At0mic/Phone-Input/issues). Not included yet: clipboard sync. Screen sharing doesn't work over Bluetooth.
 

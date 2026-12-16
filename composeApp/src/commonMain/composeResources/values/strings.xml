@@ -1,9 +1,12 @@
 <resources>
     <string name="common_db">%1$s dB</string>
+    <string name="common_language">Language</string>
+    <string name="common_language_system">System default</string>
     <string name="common_ms">%1$d ms</string>
     <string name="common_percent">%1$s%</string>
     <string name="common_usb_cable">USB cable</string>
     <string name="desktop_android_device">Android device</string>
+    <string name="desktop_language_follow_computer">Follows this computer's language (%1$s)</string>
     <string name="input_codec">%1$s 48k</string>
 
     <string name="bar_paused">Paused · %1$s</string>
@@ -328,6 +331,11 @@
     <string name="kmf_left">Left</string>
     <string name="kmf_right">Right</string>
 
+    <string name="language_chinese_simplified">Chinese (Simplified)</string>
+    <string name="language_chinese_traditional">Chinese (Traditional)</string>
+    <string name="language_english">English</string>
+    <string name="language_portuguese_brazil">Portuguese (Brazil)</string>
+    <string name="language_spanish">Spanish</string>
     <string name="mouse_enter">Enter</string>
     <string name="mouse_escape">Escape</string>
     <string name="mouse_tab">Tab</string>
@@ -527,6 +535,7 @@
     <string name="settings_keep_screen_on">Keep screen on</string>
     <string name="settings_keep_screen_summary">Streaming continues with the screen off</string>
     <string name="settings_key_haptics">Vibrate on PC keys</string>
+    <string name="settings_language_follow_phone">Follows the phone's language (%1$s)</string>
     <string name="settings_live_typing">Live typing</string>
     <string name="settings_live_typing_off">The line is sent when you press Enter</string>
     <string name="settings_live_typing_on">Each key goes to the computer as you type</string>

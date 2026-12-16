@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.phoneinput.android.AppSettings
+import app.phoneinput.ui.AppLanguage
 import app.phoneinput.android.MicSource
 import app.phoneinput.BuildConfig
 import app.phoneinput.android.update.AppUpdates
@@ -84,6 +85,8 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
     val context = LocalContext.current
     var nsPickerOpen by remember { mutableStateOf(false) }
     var micPickerOpen by remember { mutableStateOf(false) }
+    var languagePickerOpen by remember { mutableStateOf(false) }
+    val language = remember { app.phoneinput.android.AppLocale.current(context) }
 
     CollapsingPage(stringResource(Res.string.common_settings), onBack = onBack) {
       Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
@@ -162,6 +165,10 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
             SwitchRow(stringResource(Res.string.settings_ui_haptics), uiHaptics, settings.uiHaptics::set, subtitle = stringResource(Res.string.settings_ui_haptics_summary))
         }
 
+        Group(stringResource(Res.string.common_language), 5) {
+            NavRow(stringResource(Res.string.common_language), subtitle = language.label(), onClick = { languagePickerOpen = true })
+        }
+
         Group(stringResource(Res.string.settings_help), 5) {
             NavRow(stringResource(Res.string.settings_user_guide), subtitle = stringResource(Res.string.settings_guide_summary), onClick = onGuide)
             RowDivider()
@@ -220,6 +227,47 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
             micPickerOpen = false
         }, onDismiss = { micPickerOpen = false })
     }
+
+    if (languagePickerOpen) {
+        ChoiceDialog(
+            stringResource(Res.string.common_language), AppLanguage.entries, language,
+            { it.label() },
+            { option ->
+                if (option == AppLanguage.System) {
+                    val system = app.phoneinput.android.AppLocale.systemLocale
+                    stringResource(Res.string.settings_language_follow_phone, system.getDisplayName(system))
+                } else {
+                    option.localizedName()
+                }
+            },
+            onPick = { picked ->
+                languagePickerOpen = false
+                context.findActivity()?.let { app.phoneinput.android.AppLocale.set(it, picked) }
+            },
+            onDismiss = { languagePickerOpen = false },
+        )
+    }
+}
+
+/** The picker's label: the language's own name, or "System default". */
+@Composable
+internal fun AppLanguage.label(): String = if (this == AppLanguage.System) stringResource(Res.string.common_language_system) else nativeName
+
+/** The language's name in the current UI language ("Spanish", "西班牙语"). */
+@Composable
+internal fun AppLanguage.localizedName(): String = stringResource(when (this) {
+    AppLanguage.System -> Res.string.common_language_system
+    AppLanguage.English -> Res.string.language_english
+    AppLanguage.Spanish -> Res.string.language_spanish
+    AppLanguage.PortugueseBrazil -> Res.string.language_portuguese_brazil
+    AppLanguage.ChineseSimplified -> Res.string.language_chinese_simplified
+    AppLanguage.ChineseTraditional -> Res.string.language_chinese_traditional
+})
+
+private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable

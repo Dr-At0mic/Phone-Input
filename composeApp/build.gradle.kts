@@ -9,7 +9,7 @@ plugins {
 }
 
 /** App version for the APK and desktop installers; CI passes the tag (v1.2.3 → 1.2.3) with -PappVersion. */
-val appVersion = (findProperty("appVersion") as String?)?.removePrefix("v") ?: "1.4.2"
+val appVersion = (findProperty("appVersion") as String?)?.removePrefix("v") ?: "1.5.0"
 
 /** JavaCPP platform of the machine building the desktop app (installers are built on each OS). */
 val nativePlatform: String = run {
@@ -106,6 +106,13 @@ android {
     }
     buildFeatures {
         buildConfig = true
+    }
+    // The in-app language picker can switch to a language the phone isn't set to, so the Play bundle
+    // must ship every translation instead of splitting them by the phone's language.
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
     // Two Android builds from the same code: "github" is the APK on GitHub Releases (updates itself
     // from there), "play" is the bundle for Google Play (Play delivers updates; no self-updater and no

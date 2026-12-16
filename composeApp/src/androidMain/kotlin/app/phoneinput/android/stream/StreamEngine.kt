@@ -197,7 +197,7 @@ class StreamEngine(
                 }
 
                 val n = if (record != null) record.read(frame, 0, frame.size, AudioRecord.READ_BLOCKING) else frame.size
-                if (n < 0) throw IOException(context.getString(R.string.mic_read, n))
+                if (n < 0) throw IOException(context.getString(R.string.mic_read, n.toString()))
                 if (n == 0) continue
                 val now = SystemClock.elapsedRealtime()
                 if (record != null) FakeMic.overwrite(context, frame, n, now)
@@ -348,7 +348,7 @@ class StreamEngine(
                                 context.getString(R.string.bt_connect_detail, host.name, it)
                             } ?: context.getString(R.string.bt_connect, host.name)
                             host.usb -> context.getString(R.string.usb_connect)
-                            else -> context.getString(R.string.wifi_connect, host.name, host.address, host.port)
+                            else -> context.getString(R.string.wifi_connect, host.name, host.address, host.port.toString())
                         }
                         endedByUser = false
                         break

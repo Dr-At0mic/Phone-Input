@@ -28,12 +28,16 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,6 +61,8 @@ import androidx.compose.ui.unit.sp
 import app.phoneinput.audio.AudioLevels
 import app.phoneinput.audio.Formats
 import app.phoneinput.desktop.DesktopController
+import app.phoneinput.desktop.DesktopLocale
+import app.phoneinput.ui.AppLanguage
 import app.phoneinput.desktop.DesktopState
 import app.phoneinput.desktop.audio.InstallState
 import app.phoneinput.ui.components.UpdateBanner
@@ -310,6 +316,7 @@ private fun ThisComputer(state: DesktopState, controller: DesktopController, onS
             )
         }
         if (state.pairingUri != null) TextLink(stringResource(Res.string.desktop_show_qr), onClick = onShowQr)
+        LanguagePicker()
         Text(
             stringResource(
                 Res.string.desktop_version, controller.appVersion ?: stringResource(Res.string.settings_dev),
@@ -789,6 +796,39 @@ private fun SoundCard(state: DesktopState, controller: DesktopController, modifi
         Text(stringResource(Res.string.desktop_noise_hint), color = PmColors.TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
     }
 }
+
+/** "Language: …" with a menu: the computer's language (automatic) or a fixed one. Switches at once. */
+@Composable
+private fun LanguagePicker() {
+    val language by DesktopLocale.language.collectAsState()
+    var open by remember { mutableStateOf(false) }
+    Box {
+        TextLink(stringResource(Res.string.settings_ns_value, stringResource(Res.string.common_language), language.pickerLabel()), onClick = { open = true })
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = PmColors.Surface2) {
+            AppLanguage.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(option.pickerLabel(), color = PmColors.Text, fontSize = 14.sp, fontWeight = if (option == language) FontWeight.Bold else FontWeight.Normal)
+                            if (option == AppLanguage.System) {
+                                val system = DesktopLocale.systemLocale
+                                Text(stringResource(Res.string.desktop_language_follow_computer, system.getDisplayName(system)), color = PmColors.TextMuted, fontSize = 12.sp)
+                            }
+                        }
+                    },
+                    leadingIcon = { RadioButton(selected = option == language, onClick = null) },
+                    onClick = {
+                        open = false
+                        DesktopLocale.set(option)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppLanguage.pickerLabel(): String = if (this == AppLanguage.System) stringResource(Res.string.common_language_system) else nativeName
 
 @Composable
 private fun TextLink(text: String, onClick: () -> Unit) {
