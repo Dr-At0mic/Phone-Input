@@ -1,8 +1,18 @@
 # PhoneInput
 
-Use your Android phone as a microphone, speaker, mouse and keyboard for your Windows or Linux (beta) computer, over Wi-Fi, USB or Bluetooth.
+**Use your Android phone as a PC microphone**, plus a speaker, mouse, keyboard and second screen, for your Windows or Linux (beta) computer, over Wi-Fi, USB or Bluetooth.
 
-**New here? Read the [user guide](USER_GUIDE.md).** You need the app on both the phone and the computer.
+A free, open-source alternative to WO Mic, AudioRelay and DroidCam's audio: no ads, no account, no time limits.
+
+[**Download the latest release**](https://github.com/Dr-At0mic/Phone-Input/releases/latest) (Android APK, Windows EXE/MSI, Linux DEB/RPM) · **New here? Read the [user guide](USER_GUIDE.md).** You need the app on both the phone and the computer.
+
+**Why PhoneInput**
+
+- **Mic and speaker in one**: your phone's mic shows up as a virtual microphone in Discord, Zoom, Teams, OBS and games, and it can play the computer's sound back.
+- **All three links**: Wi-Fi, USB and Bluetooth (most free alternatives skip Bluetooth).
+- **Clean audio**: built-in noise suppression (Off / Light / Strong), echo cancellation, auto gain, Opus compression and an adaptive jitter buffer.
+- **More than a mic**: touchpad, air mouse, presentation remote, keyboard, and screen sharing both ways.
+- **5 languages**: English, Español, Português (Brasil), 简体中文, 繁體中文.
 
 https://github.com/user-attachments/assets/7dff6e40-04e6-46e1-a393-43e5d807e170
 
