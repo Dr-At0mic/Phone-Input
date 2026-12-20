@@ -21,13 +21,24 @@ import kotlin.time.TimeSource
  */
 class JitterBuffer(
     /** Minimum depth before playback starts (and the whole target when not [adaptive]). */
-    private val targetFrames: Int = 3,
+    private var targetFrames: Int = 3,
     /** Hard latency cap: older frames beyond this are dropped. */
     private val maxFrames: Int = 40,
     private val adaptive: Boolean = true,
     private val clockMs: () -> Long = monotonicMs(),
 ) {
     data class Stats(val played: Long, val concealed: Long, val dropped: Long)
+
+    /** Most the adaptive target may grow to; [BufferMode] lowers it to trade smoothness for delay. */
+    private var maxTarget = MAX_TARGET
+
+    /** Applies a delay / smoothness trade-off; the buffer adapts within it from the next frame on. */
+    @Synchronized
+    fun setMode(mode: BufferMode) {
+        targetFrames = mode.minFrames
+        maxTarget = mode.maxFrames
+        target = target.coerceIn(targetFrames, minOf(maxTarget, maxFrames / 2))
+    }
 
     /** Holds at most [maxFrames] entries, so finding the oldest by scanning is cheap. */
     private val frames = HashMap<Int, ShortArray>()
@@ -136,7 +147,7 @@ class JitterBuffer(
             if (o > hi) hi = o
         }
         val spreadFrames = ((hi - lo) + PhoneInputProtocol.FRAME_MS - 1) / PhoneInputProtocol.FRAME_MS
-        target = (spreadFrames.toInt() + 1).coerceIn(targetFrames, minOf(MAX_TARGET, maxFrames / 2))
+        target = (spreadFrames.toInt() + 1).coerceIn(targetFrames, minOf(maxTarget, maxFrames / 2))
     }
 
     /** Drops one frame per second while the buffer never got close to empty: it's holding more latency than needed. */
@@ -178,5 +189,42 @@ class JitterBuffer(
         const val MAX_TARGET = 25
         const val TRIM_WINDOW_MS = 1_000L
         const val FADE_FRAMES = 4
+    }
+}
+
+/**
+ * How much the [JitterBuffer] may hold, as minimum and maximum depth in 10 ms frames. Low delay
+ * suits calls on a good link and accepts the odd crackle; Stable waits longer before playing so
+ * uneven Wi-Fi or Bluetooth doesn't break up.
+ */
+enum class BufferMode(val id: String, val minFrames: Int, val maxFrames: Int) {
+    LowDelay("low", 2, 8),
+    Balanced("balanced", 3, 25),
+    Stable("stable", 8, 25);
+
+    companion object {
+        fun of(id: String?): BufferMode = entries.firstOrNull { it.id == id } ?: Balanced
+    }
+}
+
+/**
+ * A plain rating of the audio link from what each side measures: [lossPercent] is audio replaced
+ * or dropped by the buffer, [rttMs] the phone's ping round trip, [bufferMs] what the buffer holds.
+ */
+enum class LinkQuality {
+    Good, Fair, Poor;
+
+    companion object {
+        fun of(lossPercent: Float, rttMs: Int?, bufferMs: Int): LinkQuality = when {
+            lossPercent >= 3f || (rttMs ?: 0) >= 250 -> Poor
+            lossPercent >= 0.5f || (rttMs ?: 0) >= 100 || bufferMs >= 150 -> Fair
+            else -> Good
+        }
+
+        /** Rough one-way delay from speaking into the phone to the computer's virtual mic. */
+        fun delayMs(rttMs: Int?, bufferMs: Int): Int? = rttMs?.let { it / 2 + bufferMs + PIPELINE_MS }
+
+        /** Capture and output buffering on top of the network and jitter buffer. */
+        private const val PIPELINE_MS = 20
     }
 }

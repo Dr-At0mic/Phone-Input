@@ -10,6 +10,7 @@
     <string name="native_muted_channel_description">Se muestra cuando hablas con el micrófono silenciado</string>
     <string name="native_muted_title">Estás silenciado</string>
     <string name="native_muted_text">¿Estás hablando? El ordenador no te oye.</string>
+    <string name="native_qr_camera_needed">Permite usar la cámara para escanear el código QR, o añade el ordenador por su dirección.</string>
     <string name="native_unmute">Activar sonido</string>
     <string name="native_screen_ask_channel">Pantalla compartida</string>
     <string name="native_screen_ask_channel_description">Cuando un ordenador pide mostrar la pantalla de este teléfono</string>
@@ -35,6 +36,8 @@
     <string name="native_qr_invalid">Ese código QR no es de PhoneInput.</string>
     <string name="busy">%1$s no puede aceptar más dispositivos ahora mismo.</string>
     <string name="session_ended">%1$s terminó la sesión.</string>
+    <string name="session_ended_usb">El ordenador terminó la sesión.</string>
+    <string name="busy_usb">El ordenador no puede aceptar más dispositivos ahora.</string>
     <string name="lost">Se perdió la conexión con %1$s.</string>
     <string name="mic_permission">PhoneInput necesita permiso de micrófono.</string>
     <string name="stream_stopped">La transmisión se detuvo inesperadamente.</string>

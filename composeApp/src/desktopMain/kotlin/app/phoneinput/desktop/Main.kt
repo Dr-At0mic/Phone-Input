@@ -21,7 +21,6 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Tray
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.application
@@ -71,9 +70,8 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
     val state by controller.state.collectAsState()
     // Text is loaded for the current language; a new language redraws everything under key(language).
     val language by DesktopLocale.language.collectAsState()
-    val traySupported = remember { SystemTray.isSupported() }
     // Started at sign-in: stay in the tray until the user opens the window.
-    var windowVisible by remember { mutableStateOf(!(startInTray && traySupported)) }
+    var windowVisible by remember { mutableStateOf(!(startInTray && SystemTray.isSupported())) }
     val appIcon = rememberVectorPainter(PmIcons.AppMark)
     val windowState = rememberWindowState(width = 1120.dp, height = 740.dp, position = WindowPosition(Alignment.Center))
 
@@ -82,57 +80,55 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
         exitApplication()
     }
 
-    if (traySupported) key(language) {
-        val active = state.active
-        Tray(
-            icon = appIcon,
-            tooltip = when {
-                active == null -> stringResource(Res.string.tray_waiting)
-                state.muted -> stringResource(Res.string.tray_muted, active.name)
-                state.connected.any { it.control == app.phoneinput.protocol.InputAccess.Allowed } -> stringResource(Res.string.tray_controlling, active.name)
-                else -> stringResource(Res.string.tray_live, active.name)
-            },
-            onAction = { windowVisible = true },
-            menu = {
-                // Quick device switching straight from the tray.
-                state.connected.forEach { d ->
-                    CheckboxItem(d.name, checked = d.active, onCheckedChange = { controller.select(d.sessionId) })
+    val active = state.active
+    val trayShown = appTray(
+        icon = appIcon,
+        tooltip = key(language) { when {
+            active == null -> stringResource(Res.string.tray_waiting)
+            state.muted -> stringResource(Res.string.tray_muted, active.name)
+            state.connected.any { it.control == app.phoneinput.protocol.InputAccess.Allowed } -> stringResource(Res.string.tray_controlling, active.name)
+            else -> stringResource(Res.string.tray_live, active.name)
+        } },
+        onAction = { windowVisible = true },
+        menu = { key(language) {
+            // Quick device switching straight from the tray.
+            state.connected.forEach { d ->
+                CheckboxItem(d.name, checked = d.active, onCheckedChange = { controller.select(d.sessionId) })
+            }
+            if (state.connected.isNotEmpty()) Separator()
+            // Who controls the mouse and keyboard, with a one-click stop.
+            state.connected.filter { it.control == app.phoneinput.protocol.InputAccess.Allowed }.forEach { d ->
+                Item(stringResource(Res.string.tray_stop_control, d.name), onClick = { controller.setControl(d.sessionId, false) })
+            }
+            state.shareSessions.forEach { sh ->
+                Item(stringResource(Res.string.tray_stop_share, sh.phoneName), onClick = { controller.stopShare(sh.id) })
+            }
+            Item(if (state.muted) stringResource(Res.string.common_unmute) else stringResource(Res.string.common_mute), onClick = { controller.setMuted(!state.muted) })
+            Item(stringResource(Res.string.tray_show), onClick = { windowVisible = true })
+            if (state.update !is UpdateState.Disabled) {
+                CheckboxItem(stringResource(Res.string.common_auto_update), checked = state.autoUpdate, onCheckedChange = controller::setAutoUpdate)
+            } else if (StorePackage.isPackaged) {
+                Item(stringResource(Res.string.desktop_check_updates), onClick = StorePackage::openStorePage)
+            }
+            Menu(stringResource(Res.string.common_language)) {
+                app.phoneinput.ui.AppLanguage.entries.forEach { option ->
+                    // The tray's AWT menu has no radio items; a checked item marks the current one.
+                    CheckboxItem(
+                        if (option == app.phoneinput.ui.AppLanguage.System) stringResource(Res.string.common_language_system) else option.nativeName,
+                        checked = option == language,
+                        onCheckedChange = { DesktopLocale.set(option) },
+                    )
                 }
-                if (state.connected.isNotEmpty()) Separator()
-                // Who controls the mouse and keyboard, with a one-click stop.
-                state.connected.filter { it.control == app.phoneinput.protocol.InputAccess.Allowed }.forEach { d ->
-                    Item(stringResource(Res.string.tray_stop_control, d.name), onClick = { controller.setControl(d.sessionId, false) })
-                }
-                state.shareSessions.forEach { sh ->
-                    Item(stringResource(Res.string.tray_stop_share, sh.phoneName), onClick = { controller.stopShare(sh.id) })
-                }
-                Item(if (state.muted) stringResource(Res.string.common_unmute) else stringResource(Res.string.common_mute), onClick = { controller.setMuted(!state.muted) })
-                Item(stringResource(Res.string.tray_show), onClick = { windowVisible = true })
-                if (state.update !is UpdateState.Disabled) {
-                    CheckboxItem(stringResource(Res.string.common_auto_update), checked = state.autoUpdate, onCheckedChange = controller::setAutoUpdate)
-                } else if (StorePackage.isPackaged) {
-                    Item(stringResource(Res.string.desktop_check_updates), onClick = StorePackage::openStorePage)
-                }
-                Menu(stringResource(Res.string.common_language)) {
-                    app.phoneinput.ui.AppLanguage.entries.forEach { option ->
-                        // The tray's AWT menu has no radio items; a checked item marks the current one.
-                        CheckboxItem(
-                            if (option == app.phoneinput.ui.AppLanguage.System) stringResource(Res.string.common_language_system) else option.nativeName,
-                            checked = option == language,
-                            onCheckedChange = { DesktopLocale.set(option) },
-                        )
-                    }
-                }
-                if (Autostart.supported) {
-                    CheckboxItem(stringResource(Res.string.tray_start), checked = state.startWithWindows, onCheckedChange = controller::setStartWithWindows)
-                } else if (StorePackage.isPackaged) {
-                    Item(stringResource(Res.string.tray_start_settings), onClick = StorePackage::openStartupSettings)
-                }
-                Separator()
-                Item(stringResource(Res.string.tray_quit), onClick = quit)
-            },
-        )
-    }
+            }
+            if (Autostart.supported) {
+                CheckboxItem(stringResource(Res.string.tray_start), checked = state.startWithWindows, onCheckedChange = controller::setStartWithWindows)
+            } else if (StorePackage.isPackaged) {
+                Item(stringResource(Res.string.tray_start_settings), onClick = StorePackage::openStartupSettings)
+            }
+            Separator()
+            Item(stringResource(Res.string.tray_quit), onClick = quit)
+        } },
+    )
 
     key(language) {
         state.screen?.let { PhoneWindow(it, state, controller) }
@@ -171,7 +167,7 @@ private fun runApp(controller: DesktopController, startInTray: Boolean) = applic
         key(language) { PhoneInputTheme {
             WindowFrame(
                 chrome = chrome,
-                onHideToTray = if (traySupported) ({ windowVisible = false }) else null,
+                onHideToTray = if (trayShown) ({ windowVisible = false }) else null,
                 onClose = quit,
                 titleContent = {
                     Icon(PmIcons.AppMark, contentDescription = null, tint = Color.Unspecified, modifier = Modifier.size(22.dp))

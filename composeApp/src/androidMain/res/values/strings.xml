@@ -10,6 +10,7 @@
     <string name="native_muted_channel_description">Shown when you talk while the mic is muted</string>
     <string name="native_muted_title">You\'re muted</string>
     <string name="native_muted_text">Are you talking? The computer can\'t hear you.</string>
+    <string name="native_qr_camera_needed">Allow the camera to scan the QR code, or add the computer by its address instead.</string>
     <string name="native_unmute">Unmute</string>
     <string name="native_screen_ask_channel">Screen sharing</string>
     <string name="native_screen_ask_channel_description">When a computer asks to show this phone\'s screen</string>
@@ -35,6 +36,8 @@
     <string name="native_qr_invalid">That QR code isn\'t from PhoneInput.</string>
     <string name="busy">%1$s can\'t take more devices right now.</string>
     <string name="session_ended">%1$s ended the session.</string>
+    <string name="session_ended_usb">The computer ended the session.</string>
+    <string name="busy_usb">The computer can\'t take more devices right now.</string>
     <string name="lost">Lost connection to %1$s.</string>
     <string name="mic_permission">PhoneInput needs microphone permission.</string>
     <string name="stream_stopped">Streaming stopped unexpectedly.</string>

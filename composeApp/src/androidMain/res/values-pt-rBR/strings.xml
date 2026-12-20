@@ -10,6 +10,7 @@
     <string name="native_muted_channel_description">Exibido quando você fala com o microfone no mudo</string>
     <string name="native_muted_title">Você está no mudo</string>
     <string name="native_muted_text">Você está falando? O computador não está ouvindo você.</string>
+    <string name="native_qr_camera_needed">Permita a câmera para ler o código QR ou adicione o computador pelo endereço.</string>
     <string name="native_unmute">Ativar som</string>
     <string name="native_screen_ask_channel">Compartilhamento de tela</string>
     <string name="native_screen_ask_channel_description">Quando um computador pede para mostrar a tela deste celular</string>
@@ -35,6 +36,8 @@
     <string name="native_qr_invalid">Esse código QR não é do PhoneInput.</string>
     <string name="busy">%1$s não pode receber mais dispositivos agora.</string>
     <string name="session_ended">%1$s encerrou a sessão.</string>
+    <string name="session_ended_usb">O computador encerrou a sessão.</string>
+    <string name="busy_usb">O computador não pode aceitar mais dispositivos agora.</string>
     <string name="lost">A conexão com %1$s foi perdida.</string>
     <string name="mic_permission">O PhoneInput precisa da permissão do microfone.</string>
     <string name="stream_stopped">A transmissão parou inesperadamente.</string>

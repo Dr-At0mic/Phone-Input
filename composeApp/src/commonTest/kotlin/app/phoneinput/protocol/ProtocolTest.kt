@@ -45,6 +45,19 @@ class ProtocolTest {
     }
 
     @Test
+    fun linkStatsRideOnPingAndPongAndOlderPacketsHaveNone() {
+        val ping = Packet.Ping(9, 123L, 42)
+        assertEquals(ping, roundTrip(ping))
+        val pong = Packet.Pong(9, 123L, bufferMs = 60, lossPermille = 15)
+        assertEquals(pong, roundTrip(pong))
+        // Builds before link stats end Ping/Pong after the timestamp.
+        assertNull(assertIs<Packet.Ping>(roundTrip(Packet.Ping(9, 123L))).rttMs)
+        val old = assertIs<Packet.Pong>(roundTrip(Packet.Pong(9, 123L)))
+        assertNull(old.bufferMs)
+        assertNull(old.lossPermille)
+    }
+
+    @Test
     fun opusPayloadSurvives() {
         val data = ByteArray(97) { (it * 7).toByte() }
         val decoded = assertIs<Packet.OpusAudio>(roundTrip(Packet.OpusAudio(4, 99, data)))

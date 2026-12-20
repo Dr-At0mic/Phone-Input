@@ -65,6 +65,10 @@ import app.phoneinput.desktop.DesktopLocale
 import app.phoneinput.ui.AppLanguage
 import app.phoneinput.desktop.DesktopState
 import app.phoneinput.desktop.audio.InstallState
+import app.phoneinput.audio.LinkQuality
+import app.phoneinput.ui.components.BufferModePicker
+import app.phoneinput.ui.components.LinkKind
+import app.phoneinput.ui.components.LinkQualityLine
 import app.phoneinput.ui.components.UpdateBanner
 import app.phoneinput.ui.components.summary
 import app.phoneinput.update.UpdateState
@@ -100,6 +104,7 @@ import app.phoneinput.ui.components.rise
 import app.phoneinput.ui.theme.PmDisplay
 import app.phoneinput.ui.theme.PmMotion
 import app.phoneinput.ui.theme.PmRadius
+import app.phoneinput.desktop.audio.MicTarget
 import app.phoneinput.desktop.audio.VirtualMicStatus
 import app.phoneinput.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
@@ -238,6 +243,8 @@ private fun DeviceRow(device: StreamServer.Device, index: Int, level: Float?, mu
                         Icon(PmIcons.Usb, contentDescription = stringResource(Res.string.common_transport_usb), tint = PmColors.TextMuted, modifier = Modifier.size(12.dp))
                     app.phoneinput.desktop.net.Transport.Bluetooth ->
                         Icon(PmIcons.Bluetooth, contentDescription = stringResource(Res.string.common_transport_bluetooth), tint = PmColors.TextMuted, modifier = Modifier.size(12.dp))
+                    app.phoneinput.desktop.net.Transport.Browser ->
+                        Icon(PmIcons.Link, contentDescription = stringResource(Res.string.common_transport_browser), tint = PmColors.TextMuted, modifier = Modifier.size(12.dp))
                     app.phoneinput.desktop.net.Transport.WiFi -> Unit
                 }
                 if (device.control == InputAccess.Allowed) {
@@ -430,8 +437,16 @@ private fun EmptyState(state: DesktopState, controller: DesktopController) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(PmIcons.Check, contentDescription = null, tint = PmColors.Accent, modifier = Modifier.size(16.dp))
-                Text(stringResource(Res.string.desktop_output_as, state.virtualMic.displayName()), color = PmColors.AccentSoft, fontSize = 13.sp)
+                // A plain playback device isn't a recording device itself: say where the voice goes instead.
+                val plain = state.virtualMic.target is app.phoneinput.desktop.audio.MicTarget.Device
+                Text(
+                    if (plain) stringResource(Res.string.desktop_output_to, state.virtualMic.deviceName)
+                    else stringResource(Res.string.desktop_output_as, state.virtualMic.displayName()),
+                    color = PmColors.AccentSoft, fontSize = 13.sp,
+                )
             }
+            // Keeps the output choice reachable before any phone connects.
+            if (state.canInstallDriver) Box(Modifier.rise(5)) { MicTargetPicker(state, controller) }
         }
     }
 }
@@ -486,7 +501,11 @@ private fun ActiveCard(state: DesktopState, controller: DesktopController) {
     val active = state.active ?: return
     val tint = if (state.muted) PmColors.Warn else PmColors.Accent
     val status = stringResource(if (state.muted) Res.string.input_muted else Res.string.desktop_live)
-    val transport = if (active.transport == app.phoneinput.desktop.net.Transport.Bluetooth) stringResource(Res.string.common_transport_bluetooth) else active.transport.label
+    val transport = when (active.transport) {
+        app.phoneinput.desktop.net.Transport.Bluetooth -> stringResource(Res.string.common_transport_bluetooth)
+        app.phoneinput.desktop.net.Transport.Browser -> stringResource(Res.string.common_transport_browser)
+        else -> active.transport.label
+    }
     val bg by animateColorAsState(if (state.muted) PmColors.Surface else PmColors.LiveBg, PmMotion.color(), label = "heroBg")
     val line by animateColorAsState(if (state.muted) PmColors.WarnLine else PmColors.AccentLine, PmMotion.color(), label = "heroLine")
     Column(
@@ -528,6 +547,24 @@ private fun ActiveCard(state: DesktopState, controller: DesktopController) {
             HeroStat(stringResource(Res.string.desktop_peak), stringResource(Res.string.common_db, Formats.db(state.peakDb)), Modifier.weight(1f))
             HeroStat(stringResource(Res.string.desktop_buffer), stringResource(Res.string.common_ms, state.bufferMs), Modifier.weight(1f))
             HeroStat(stringResource(Res.string.desktop_loss), stringResource(Res.string.common_percent, "%.1f".format(state.lossPercent)), Modifier.weight(1f))
+            HeroStat(
+                stringResource(Res.string.link_delay),
+                LinkQuality.delayMs(state.rttMs, state.bufferMs)?.let { stringResource(Res.string.link_delay_value, it) } ?: "—",
+                Modifier.weight(1f),
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            LinkQualityLine(
+                LinkQuality.of(state.lossPercent, state.rttMs, state.bufferMs),
+                when (active.transport) {
+                    app.phoneinput.desktop.net.Transport.WiFi, app.phoneinput.desktop.net.Transport.Browser -> LinkKind.WiFi
+                    app.phoneinput.desktop.net.Transport.Usb -> LinkKind.Usb
+                    app.phoneinput.desktop.net.Transport.Bluetooth -> LinkKind.Bluetooth
+                },
+                Modifier.weight(1f),
+            )
+            Text(stringResource(Res.string.buffer_mode), color = PmColors.TextMuted, fontSize = 12.sp)
+            BufferModePicker(state.bufferMode, controller::setBufferMode)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -560,11 +597,12 @@ private fun HeroStat(label: String, value: String, modifier: Modifier) {
     }
 }
 
-/** A phone asks to control the mouse and keyboard. */
 /** Shows the active phone's screen in its own window, where this computer's mouse and keyboard control it. */
 @Composable
 private fun ScreenCard(state: DesktopState, controller: DesktopController, onWireless: () -> Unit) {
     val active = state.active ?: return
+    // A phone browser (no app) can only send its mic.
+    if (active.transport == app.phoneinput.desktop.net.Transport.Browser) return
     val open = state.screen
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(PmRadius.Tile)).background(PmColors.Surface)
@@ -715,7 +753,14 @@ private fun OutputCard(state: DesktopState, controller: DesktopController, modif
             Icon(if (vm.ready) PmIcons.Mic else PmIcons.Alert, contentDescription = null, tint = if (vm.ready) PmColors.Accent else PmColors.Warn, modifier = Modifier.size(18.dp))
             Text(vm.displayName(), color = PmColors.Text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         }
-        if (!vm.ready && state.canInstallDriver) {
+        if (state.canInstallDriver) MicTargetPicker(state, controller)
+        val target = vm.target
+        if (vm.ready && target is MicTarget.Device) {
+            Text(stringResource(Res.string.desktop_mic_target_device_hint, target.name), color = PmColors.TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
+        }
+        if (!vm.ready && target != null && target != MicTarget.VbCable) {
+            Banner(stringResource(Res.string.desktop_mic_target_not_found, target.label()), PmColors.Warn)
+        } else if (!vm.ready && state.canInstallDriver) {
             DriverInstall(state, controller)
         } else {
             TextLink(stringResource(Res.string.desktop_sound_settings), onClick = controller::openSoundSettings)
@@ -786,6 +831,14 @@ private fun SoundCard(state: DesktopState, controller: DesktopController, modifi
             )
         }
         SwitchRow(
+            title = stringResource(Res.string.desktop_denoise),
+            subtitle = stringResource(if (state.denoiseUnavailable) Res.string.desktop_denoise_unavailable else Res.string.desktop_denoise_hint),
+            checked = state.denoise,
+            onCheckedChange = controller::setDenoise,
+            minHeight = 44.dp,
+            padding = PaddingValues(0.dp),
+        )
+        SwitchRow(
             title = stringResource(Res.string.desktop_monitor),
             subtitle = stringResource(Res.string.desktop_monitor_hint),
             checked = state.monitor,
@@ -795,6 +848,60 @@ private fun SoundCard(state: DesktopState, controller: DesktopController, modifi
         )
         Text(stringResource(Res.string.desktop_noise_hint), color = PmColors.TextMuted, fontSize = 12.sp, lineHeight = 18.sp)
     }
+}
+
+/**
+ * Windows: "Send the voice to: …" with a menu of virtual cables (Automatic, PhoneInput's driver, VB-CABLE,
+ * Virtual Audio Cable) and every other playback device, for setups like Voicemeeter.
+ */
+@Composable
+private fun MicTargetPicker(state: DesktopState, controller: DesktopController) {
+    var open by remember { mutableStateOf(false) }
+    val chosen = state.micTarget
+    val current = if (chosen == null) {
+        val using = state.virtualMic.target?.takeIf { state.virtualMic.ready }
+        if (using != null) stringResource(Res.string.desktop_mic_target_auto_using, using.label()) else stringResource(Res.string.desktop_mic_target_auto)
+    } else {
+        chosen.label()
+    }
+    Box {
+        TextLink(stringResource(Res.string.settings_ns_value, stringResource(Res.string.desktop_mic_target), current), onClick = { open = true })
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = PmColors.Surface2) {
+            val options: List<MicTarget?> = listOf(null) + MicTarget.known + MicTarget.others(state.playbackDevices).map { MicTarget.Device(it) }
+            options.forEach { option ->
+                val installed = option == null || state.playbackDevices.any(option::matches)
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(
+                                if (option == null) stringResource(Res.string.desktop_mic_target_auto) else option.label(),
+                                color = PmColors.Text, fontSize = 14.sp, fontWeight = if (option == chosen) FontWeight.Bold else FontWeight.Normal,
+                            )
+                            val sub = when {
+                                option == null -> stringResource(Res.string.desktop_mic_target_auto_hint)
+                                !installed -> stringResource(Res.string.desktop_mic_target_missing)
+                                else -> option.recordName?.let { stringResource(Res.string.desktop_output_as, it) }
+                            }
+                            if (sub != null) Text(sub, color = PmColors.TextMuted, fontSize = 12.sp)
+                        }
+                    },
+                    leadingIcon = { RadioButton(selected = option == chosen, onClick = null) },
+                    onClick = {
+                        open = false
+                        controller.setMicTarget(option)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MicTarget.label(): String = when (this) {
+    MicTarget.PhoneInputDriver -> stringResource(Res.string.desktop_mic_target_phoneinput)
+    MicTarget.VbCable -> "VB-CABLE"
+    MicTarget.VirtualAudioCable -> "Virtual Audio Cable"
+    is MicTarget.Device -> name
 }
 
 /** "Language: …" with a menu: the computer's language (automatic) or a fixed one. Switches at once. */

@@ -79,10 +79,10 @@ fun UnbufferedTouches() {
     val view = LocalView.current
     DisposableEffect(view) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            view.requestUnbufferedDispatch(InputDevice.SOURCE_TOUCHSCREEN)
+            view.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_POINTER) // touchscreens are pointer-class sources
         }
         onDispose {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) view.requestUnbufferedDispatch(0)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) view.requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_NONE)
         }
     }
 }

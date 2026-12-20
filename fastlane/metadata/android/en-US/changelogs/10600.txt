@@ -1,0 +1,6 @@
+• Audio quality: Standard, High or Uncompressed.
+• Connection stats: delay, loss and buffer, with advice when the connection is uneven.
+• A warning when battery saving could cut the mic, with a one-tap fix.
+• Traditional Chinese for Hong Kong and Macau on System default.
+• Fixed numbers and buttons that were cut off on the Mic screen.
+Update the computer app to 1.6.0 too.

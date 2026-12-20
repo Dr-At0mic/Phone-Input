@@ -23,6 +23,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <!-- Self-update from GitHub releases (Android confirms the first install). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Lets "Run in the background" open Android's one-tap dialog (GitHub build; Play uses the settings list). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <application
         android:name="app.phoneinput.android.PhoneInputApp"
@@ -71,13 +73,6 @@
                 android:name="android.accessibilityservice"
                 android:resource="@xml/control_service" />
         </service>
-
-        <!-- The QR scanner library locks its invisible delegate activity to portrait; Android 16 ignores
-             that on large screens and Play flags it, so drop the restriction. -->
-        <activity
-            android:name="com.google.mlkit.vision.codescanner.internal.GmsBarcodeScanningDelegateActivity"
-            android:screenOrientation="unspecified"
-            tools:replace="android:screenOrientation" />
 
         <receiver
             android:name="app.phoneinput.android.update.UpdateInstallReceiver"

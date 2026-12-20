@@ -29,6 +29,8 @@ Pick one way to connect:
 | **USB** (steadiest) | Turn on *USB debugging* on the phone (Settings › About phone › tap *Build number* 7 times › Developer options). Plug in the cable, then on the phone tap **USB › Connect over USB**. |
 | **Bluetooth** | Pair the phone with the computer in the system settings first, then pick the computer under **Bluetooth**. |
 
+**No app on the phone?** On the computer open **Show QR code › No app (browser)** and scan the code with the phone's camera, on the same Wi-Fi. The browser warns that the connection isn't private, because your computer made its own certificate: tap **Advanced › Proceed** (iPhone: **Show Details › visit this website**). Then tap **Start the mic** and allow the microphone. Keep the page open with the screen on. This is for the microphone only; the mouse, keyboard and speaker need the app. **iPhone support is beta.**
+
 Once connected, the phone shows **Overview**, your control hub: switches for the microphone and speaker, buttons for the mouse and keyboard, quick shortcuts, and **Disconnect**.
 
 ## 3. Microphone
@@ -37,7 +39,10 @@ Once connected, the phone shows **Overview**, your control hub: switches for the
 - In your call or recording app (Zoom, Teams, Discord, OBS…), pick this microphone:
   - **Windows:** *CABLE Output (VB-Audio Virtual Cable)*
   - **Linux:** *PhoneInput Microphone*
-- Choose which of the phone's microphones to use and how much background noise to remove in **Settings › Audio**.
+- Choose which of the phone's microphones to use and how much background noise to remove in **Settings › Audio**. **Audio quality** there has Standard, High and Uncompressed.
+- Still noisy? Turn on **Noise removal on this computer** in the computer app, with the phone's noise suppression set to Off or Light.
+- Sound breaks up? On the computer, set **Audio buffer** to **Stable**. For the shortest delay on a good connection, choose **Low delay**.
+- If the phone says battery saving may stop PhoneInput, tap **Allow** so the mic keeps working with the screen off.
 
 ## 4. Speaker
 
@@ -107,6 +112,7 @@ The **scroll wheel** (the ridged strip beside the touchpad) also clicks softly f
 | Problem | Try |
 |---|---|
 | The computer doesn't appear on Wi-Fi | Same network? Allow UDP ports **5823** and **5824** in the computer's firewall, or use **Scan the QR code** or USB. |
+| The browser mic page doesn't open | Same Wi-Fi? Allow TCP port **5827** in the computer's firewall. |
 | "Update PhoneInput on the computer" | The computer app is older than the phone app. Install the latest from Releases. |
 | "Waiting for …" on Mouse / Keyboard | Click **Allow** in the PhoneInput window on the computer. |
 | "Not allowed" | You clicked *Don't allow*. Tap **Ask again** on the phone and click **Allow** on the computer. |

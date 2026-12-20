@@ -32,6 +32,9 @@ object DesktopLocale {
     }
 
     private fun apply(language: AppLanguage) {
-        Locale.setDefault(if (language == AppLanguage.System) systemLocale else Locale.forLanguageTag(language.tag))
+        Locale.setDefault(
+            if (language == AppLanguage.System) Locale.forLanguageTag(AppLanguage.systemResourceTag(systemLocale.toLanguageTag()))
+            else Locale.forLanguageTag(language.tag),
+        )
     }
 }

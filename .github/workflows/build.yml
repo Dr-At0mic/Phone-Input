@@ -60,12 +60,13 @@ jobs:
           echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
       # GitHub APK (self-updating) and the Google Play bundle (no self-updater), same signing key.
+      # The F-Droid APK is only built to catch breakage: F-Droid builds and signs its own from source.
       - name: Build release APK and Play bundle
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew :composeApp:assembleGithubRelease :composeApp:bundlePlayRelease ${{ env.APP_VERSION_ARG }} --stacktrace
+        run: ./gradlew :composeApp:assembleGithubRelease :composeApp:bundlePlayRelease :composeApp:assembleFdroidRelease ${{ env.APP_VERSION_ARG }} --stacktrace
       - name: Rename
         run: |
           version=$(echo "${APP_VERSION#v}" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || echo dev)
@@ -113,6 +114,10 @@ jobs:
     name: Windows MSI + EXE + Store MSIX
     needs: test
     runs-on: windows-latest
+    # Job-level so the signing steps' `if` can see whether they're set (a step's own env isn't visible there).
+    env:
+      HAS_SIGNING_CERT: ${{ secrets.WINDOWS_CERT_PFX_BASE64 != '' }}
+      HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
@@ -136,6 +141,44 @@ jobs:
           cp composeApp/build/compose/binaries/main/exe/*.exe "dist/PhoneInput-$version.exe"
           mkdir store
           cp composeApp/build/msix/*.msix store/
+      # Code signing, so Windows stops showing "Windows protected your PC". Skipped until set up:
+      #  - SignPath (free for open source): secrets SIGNPATH_API_TOKEN and SIGNPATH_ORGANIZATION_ID,
+      #    with project "phone-input" and signing policy "release-signing" in SignPath.
+      #  - Or your own certificate: secrets WINDOWS_CERT_PFX_BASE64 and WINDOWS_CERT_PASSWORD.
+      # See composeApp/packaging/windows-signing.md.
+      - name: Sign installers with a certificate
+        if: env.HAS_SIGNING_CERT == 'true'
+        shell: pwsh
+        env:
+          WINDOWS_CERT_PFX_BASE64: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'sign.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERT_PFX_BASE64))
+          $signtool = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe' | Sort-Object FullName | Select-Object -Last 1
+          foreach ($f in Get-ChildItem dist\*.msi, dist\*.exe) {
+            & $signtool.FullName sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /f $pfx /p $env:WINDOWS_CERT_PASSWORD $f.FullName
+            if ($LASTEXITCODE -ne 0) { throw "signing $($f.Name) failed" }
+          }
+          Remove-Item $pfx
+      - name: Upload unsigned installers for SignPath
+        id: unsigned
+        if: env.HAS_SIGNPATH == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-unsigned
+          path: dist/*
+      - name: Sign installers with SignPath
+        if: env.HAS_SIGNPATH == 'true'
+        uses: signpath/github-action-submit-signing-request@v2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: phone-input
+          signing-policy-slug: release-signing
+          github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: dist
       - uses: actions/upload-artifact@v7
         with:
           name: windows

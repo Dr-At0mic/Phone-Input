@@ -21,6 +21,9 @@ object PhoneInputProtocol {
      */
     const val USB_PORT = 5825
 
+    /** HTTPS + WebSocket for the browser mic page (desktop app; phones without the app). */
+    const val BROWSER_PORT = 5827
+
     /**
      * Bluetooth: an RFCOMM stream from the phone to the (already paired) computer, framed like USB.
      * Windows advertises this service UUID over SDP. BlueZ only allows SDP records through D-Bus,
@@ -110,9 +113,14 @@ sealed class Packet {
     /** One [PhoneInputProtocol.FRAME_MS] frame compressed with Opus. */
     class OpusAudio(val sessionId: Int, val seq: Int, val data: ByteArray) : Packet()
 
-    data class Ping(val sessionId: Int, val timestampMs: Long) : Packet()
+    /** [rttMs]: the phone's last measured round trip, so the computer can show it (optional, newer phones). */
+    data class Ping(val sessionId: Int, val timestampMs: Long, val rttMs: Int? = null) : Packet()
 
-    data class Pong(val sessionId: Int, val timestampMs: Long) : Packet()
+    /**
+     * [bufferMs] and [lossPermille]: how the computer's buffer is doing with this phone's audio
+     * (optional; only for the phone that is the active microphone, on newer computers).
+     */
+    data class Pong(val sessionId: Int, val timestampMs: Long, val bufferMs: Int? = null, val lossPermille: Int? = null) : Packet()
 
     data class Bye(val sessionId: Int) : Packet()
 
@@ -277,11 +285,16 @@ object PacketCodec {
                 w.u8(TYPE_PING)
                 w.i32(packet.sessionId)
                 w.i64(packet.timestampMs)
+                packet.rttMs?.let { w.i32(it) }
             }
             is Packet.Pong -> {
                 w.u8(TYPE_PONG)
                 w.i32(packet.sessionId)
                 w.i64(packet.timestampMs)
+                if (packet.bufferMs != null && packet.lossPermille != null) {
+                    w.i32(packet.bufferMs)
+                    w.i32(packet.lossPermille)
+                }
             }
             is Packet.Bye -> {
                 w.u8(TYPE_BYE)
@@ -369,8 +382,13 @@ object PacketCodec {
                 TYPE_SCREEN_OFFER -> Packet.ScreenOffer(r.i32())
                 TYPE_PHONE_AUDIO -> Packet.PhoneAudio(r.i32(), r.i32(), r.rest())
                 TYPE_SPEAKER_STATE -> Packet.SpeakerState(r.i32(), r.u8() == 1, r.str())
-                TYPE_PING -> Packet.Ping(r.i32(), r.i64())
-                TYPE_PONG -> Packet.Pong(r.i32(), r.i64())
+                TYPE_PING -> Packet.Ping(r.i32(), r.i64(), r.optI32())
+                TYPE_PONG -> {
+                    val id = r.i32()
+                    val ts = r.i64()
+                    val bufferMs = r.optI32()
+                    Packet.Pong(id, ts, bufferMs, if (bufferMs != null) r.optI32() else null)
+                }
                 TYPE_BYE -> Packet.Bye(r.i32())
                 TYPE_STATE -> Packet.State(r.i32(), r.u8() == 1)
                 TYPE_INPUT -> {
@@ -541,6 +559,9 @@ private class ByteReader(private val buf: ByteArray, private val end: Int) {
 
     /** A trailing field added in a later build; null when the sender didn't include it. */
     fun optU8(): Int? = if (pos < end) u8() else null
+
+    /** Like [optU8], for a 32-bit trailing field. */
+    fun optI32(): Int? = if (end - pos >= 4) i32() else null
 
     fun u16(): Int = (u8() shl 8) or u8()
 

@@ -23,7 +23,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -108,7 +111,11 @@ fun QrCard(state: DesktopState, modifier: Modifier = Modifier) {
 /** Full-window overlay with a large QR code. */
 @Composable
 fun QrOverlay(state: DesktopState, onClose: () -> Unit) {
-    val uri = state.pairingUri ?: return
+    val appUri = state.pairingUri ?: return
+    // The PhoneInput app, or any phone browser (no app; see BrowserMicServer).
+    var browser by remember { mutableStateOf(false) }
+    val browserUrl = state.browserUrl
+    val uri = if (browser && browserUrl != null) browserUrl else appUri
     Box(
         Modifier
             .fillMaxSize()
@@ -118,24 +125,37 @@ fun QrOverlay(state: DesktopState, onClose: () -> Unit) {
     ) {
         Column(
             Modifier
+                .padding(16.dp)
                 .rise(0)
                 .clip(RoundedCornerShape(app.phoneinput.ui.theme.PmRadius.Hero))
                 .background(PmColors.Surface)
                 .border(1.dp, PmColors.BorderStrong, RoundedCornerShape(app.phoneinput.ui.theme.PmRadius.Hero))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
+                // Scrolls in a short window so the instructions and Close stay reachable.
+                .verticalScroll(rememberScrollState())
                 .padding(32.dp)
                 .widthIn(max = 420.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            Text(stringResource(Res.string.desktop_scan_phoneinput), color = PmColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay)
+            Text(
+                stringResource(if (browser) Res.string.desktop_browser_title else Res.string.desktop_scan_phoneinput),
+                color = PmColors.Text, fontSize = 26.sp, fontWeight = FontWeight.Bold, fontFamily = app.phoneinput.ui.theme.PmDisplay,
+                textAlign = TextAlign.Center,
+            )
+            if (browserUrl != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    QrTab(stringResource(Res.string.desktop_qr_tab_app), selected = !browser) { browser = false }
+                    QrTab(stringResource(Res.string.desktop_qr_tab_browser), selected = browser) { browser = true }
+                }
+            }
             Box(Modifier.size(380.dp), contentAlignment = Alignment.Center) {
                 app.phoneinput.ui.components.PulseRings(PmColors.Accent, Modifier.size(300.dp), rings = 2, periodMs = 3000, maxScale = 1.3f)
                 QrCode(uri, 300.dp)
             }
-            Text(state.hostName, color = PmColors.TextFaint, fontSize = 13.sp, fontFamily = app.phoneinput.ui.theme.PmMono)
+            Text(if (browser) uri.substringBefore('#') else state.hostName, color = PmColors.TextFaint, fontSize = 13.sp, fontFamily = app.phoneinput.ui.theme.PmMono)
             Text(
-                stringResource(Res.string.desktop_qr_overlay_instructions, state.hostName),
+                if (browser) stringResource(Res.string.desktop_browser_instructions) else stringResource(Res.string.desktop_qr_overlay_instructions, state.hostName),
                 color = PmColors.TextMuted,
                 fontSize = 14.sp,
                 lineHeight = 21.sp,
@@ -144,6 +164,22 @@ fun QrOverlay(state: DesktopState, onClose: () -> Unit) {
             OutlineButton(stringResource(Res.string.common_close), onClick = onClose, height = 44.dp)
         }
     }
+}
+
+@Composable
+private fun QrTab(text: String, selected: Boolean, onClick: () -> Unit) {
+    Text(
+        text,
+        color = if (selected) PmColors.Bg else PmColors.Text,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (selected) PmColors.Accent else PmColors.Surface2)
+            .border(1.dp, if (selected) PmColors.Accent else PmColors.Border, RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    )
 }
 
 /** Pairs a phone over Wireless debugging, from the main window. */

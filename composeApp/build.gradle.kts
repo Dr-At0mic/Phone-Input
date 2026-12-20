@@ -9,7 +9,7 @@ plugins {
 }
 
 /** App version for the APK and desktop installers; CI passes the tag (v1.2.3 → 1.2.3) with -PappVersion. */
-val appVersion = (findProperty("appVersion") as String?)?.removePrefix("v") ?: "1.5.0"
+val appVersion = (findProperty("appVersion") as String?)?.removePrefix("v") ?: "1.6.0"
 
 /** JavaCPP platform of the machine building the desktop app (installers are built on each OS). */
 val nativePlatform: String = run {
@@ -64,7 +64,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.kotlinx.coroutines.android)
-            implementation(libs.gms.code.scanner)
+            // Google's code scanner is added per build below (github, play); F-Droid uses an open-source one.
             // The code scanner pulls in androidx.fragment 1.0.0, which Play flags as outdated; force a current one.
             implementation(libs.androidx.fragment)
             implementation(libs.concentus)
@@ -123,15 +123,26 @@ android {
         create("github") {
             dimension = "store"
             buildConfigField("boolean", "SELF_UPDATE", "true")
+            buildConfigField("String", "STORE", "\"github\"")
         }
         create("play") {
             dimension = "store"
             buildConfigField("boolean", "SELF_UPDATE", "false")
+            buildConfigField("String", "STORE", "\"play\"")
+        }
+        // F-Droid: built from source by F-Droid, which delivers updates. No Google Play services (QR codes
+        // are read with zxing-android-embedded, which needs the camera permission) and no self-updater.
+        create("fdroid") {
+            dimension = "store"
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+            buildConfigField("String", "STORE", "\"fdroid\"")
         }
     }
     sourceSets.getByName("main").assets.srcDir("src/commonFonts")
     // Removes the updater's permission and receivers from the Play build's merged manifest.
     sourceSets.getByName("play").manifest.srcFile("src/androidPlay/AndroidManifest.xml")
+    sourceSets.getByName("fdroid").manifest.srcFile("src/androidFdroid/AndroidManifest.xml")
+    sourceSets.getByName("github").manifest.srcFile("src/androidGithub/AndroidManifest.xml")
     // Release signing comes from the environment (CI secrets); without it the release APK is unsigned.
     val keystore = System.getenv("ANDROID_KEYSTORE_PATH")?.let(::file)?.takeIf { it.exists() }
     signingConfigs {
@@ -194,4 +205,15 @@ compose.desktop {
             }
         }
     }
+}
+
+// Google's code scanner (QrScanner.kt), shared by the GitHub and Play builds; F-Droid has its own in src/androidFdroid.
+kotlin.sourceSets.matching { it.name == "androidGithub" || it.name == "androidPlay" }.configureEach {
+    kotlin.srcDir("src/androidGms/kotlin")
+}
+
+dependencies {
+    "githubImplementation"(libs.gms.code.scanner)
+    "playImplementation"(libs.gms.code.scanner)
+    "fdroidImplementation"(libs.zxing.android.embedded)
 }

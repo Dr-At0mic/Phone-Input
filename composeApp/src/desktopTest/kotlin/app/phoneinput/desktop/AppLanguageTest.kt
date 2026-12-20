@@ -28,4 +28,14 @@ class AppLanguageTest {
         assertEquals(AppLanguage.ChineseTraditional, AppLanguage.of("zh-HK"))
         assertEquals(AppLanguage.English, AppLanguage.of("en-GB"))
     }
+
+    @Test
+    fun traditionalChineseOutsideTaiwanUsesTheTraditionalText() {
+        assertEquals("zh-TW", AppLanguage.systemResourceTag("zh-HK"))
+        assertEquals("zh-TW", AppLanguage.systemResourceTag("zh-Hant-MO"))
+        assertEquals("zh-TW", AppLanguage.systemResourceTag("zh-Hant"))
+        assertEquals("zh-Hant-TW", AppLanguage.systemResourceTag("zh-Hant-TW"))
+        assertEquals("zh-CN", AppLanguage.systemResourceTag("zh-CN"))
+        assertEquals("en-US", AppLanguage.systemResourceTag("en-US"))
+    }
 }

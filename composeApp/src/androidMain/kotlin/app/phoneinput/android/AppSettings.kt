@@ -107,14 +107,26 @@ class AppSettings private constructor(context: Context) {
     val autoGain = BoolPref("autoGain", false)
     val autoReconnect = BoolPref("autoReconnect", true)
 
-    /** Send Opus instead of raw PCM when the computer supports it. */
-    val compression = BoolPref("compression", true)
+    /** How the mic is sent: Opus at two bitrates, or raw PCM. Replaces the old on/off "compression" setting. */
+    private val _audioQuality = MutableStateFlow(
+        prefs.getString(KEY_QUALITY, null)?.let(AudioQuality::of)
+            ?: if (prefs.getBoolean("compression", true)) AudioQuality.Standard else AudioQuality.Uncompressed,
+    )
+    val audioQuality: StateFlow<AudioQuality> = _audioQuality.asStateFlow()
+
+    fun setAudioQuality(quality: AudioQuality) {
+        _audioQuality.value = quality
+        prefs.edit().putString(KEY_QUALITY, quality.key).apply()
+    }
     val keepScreenOn = BoolPref("keepScreenOn", false)
 
     /** Mic and speaker as they were when the last session ended ("Restore what was on"). */
     val micOn = BoolPref("micOn", true)
     val speakerOn = BoolPref("speakerOn", false)
     val restoreState = BoolPref("restoreState", true)
+
+    /** The user closed the "run in the background" tip on the Mic screen. */
+    val batteryTipDismissed = BoolPref("batteryTipDismissed", false)
 
     /** Touchpad: pointer gain (× per dp, before acceleration) and scroll gain. */
     val pointerSpeed = FloatPref("pointerSpeed", 1.4f, 0.4f..3f)
@@ -258,6 +270,7 @@ class AppSettings private constructor(context: Context) {
         private const val KEY_SCREEN_TRUSTED = "screenTrusted"
         private const val KEY_MIC = "micSource"
         private const val KEY_NS = "noiseSuppressionLevel"
+        private const val KEY_QUALITY = "audioQuality"
         private const val KEY_HOSTS = "savedHosts"
         private const val MAX_SAVED = 12
 
@@ -268,5 +281,19 @@ class AppSettings private constructor(context: Context) {
             instance ?: synchronized(this) {
                 instance ?: AppSettings(context.applicationContext).also { instance = it }
             }
+    }
+}
+
+/**
+ * How the mic is sent. Opus [Standard] is plenty for speech; [High] raises the bitrate for music or
+ * recording; [Uncompressed] sends 48 kHz 16-bit PCM (about 770 kbit/s, too much for Bluetooth).
+ */
+enum class AudioQuality(val key: String, val opusBitrate: Int?) {
+    Standard("standard", app.phoneinput.protocol.PhoneInputProtocol.OPUS_BITRATE),
+    High("high", 192_000),
+    Uncompressed("pcm", null);
+
+    companion object {
+        fun of(key: String?): AudioQuality = entries.firstOrNull { it.key == key } ?: Standard
     }
 }

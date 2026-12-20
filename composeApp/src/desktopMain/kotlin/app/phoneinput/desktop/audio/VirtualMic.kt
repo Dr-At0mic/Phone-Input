@@ -11,6 +11,8 @@ data class VirtualMicStatus(
     val deviceName: String,
     val help: String? = null,
     val helpUrl: String? = null,
+    /** Windows: the cable in use (or chosen but missing); null elsewhere. */
+    val target: MicTarget? = null,
 ) {
     companion object {
         val Checking = VirtualMicStatus(ready = false, deviceName = "Checking…")
@@ -30,29 +32,35 @@ interface VirtualMic : AutoCloseable {
     override fun close() {}
 
     companion object {
-        fun forHost(os: HostOs): VirtualMic = when (os) {
-            HostOs.Windows -> VbCableMic()
+        /** [windowsTarget]: the saved output choice on Windows, null for Automatic. */
+        fun forHost(os: HostOs, windowsTarget: MicTarget? = null): VirtualMic = when (os) {
+            HostOs.Windows -> WindowsCableMic(windowsTarget)
             HostOs.Linux -> if (!onPath("pactl") && onPath("pw-loopback")) PipeWireVirtualMic() else PulseVirtualMic()
             else -> UnsupportedMic(os)
         }
     }
 }
 
-/** Windows: play into "CABLE Input"; apps record from "CABLE Output". */
-class VbCableMic : VirtualMic {
-    private val cableInput = AudioSystem.getMixerInfo().firstOrNull {
-        it.name.contains("CABLE Input", ignoreCase = true) && JavaSoundOutput.supports(it)
-    }
+/**
+ * Windows: plays into a virtual cable's playback side; apps record from its recording side.
+ * [choice] null is Automatic: PhoneInput's own driver, else VB-CABLE, else Virtual Audio Cable.
+ */
+class WindowsCableMic(choice: MicTarget?) : VirtualMic {
+    private val devices = WasapiOutput.playbackDevices()
+    private val target: MicTarget? = choice ?: MicTarget.auto(devices)
+    private val device: String? = target?.let { t -> devices.firstOrNull(t::matches) }
 
-    override val status: VirtualMicStatus = if (cableInput != null) {
-        VirtualMicStatus(ready = true, deviceName = "CABLE Output (VB-Audio Virtual Cable)")
-    } else {
-        VirtualMicStatus(
+    override val status: VirtualMicStatus = when {
+        target != null && device != null -> VirtualMicStatus(ready = true, deviceName = target.recordName ?: device, target = target)
+        // Nothing installed, or VB-CABLE chosen but missing: offer to install VB-CABLE.
+        target == null || target == MicTarget.VbCable -> VirtualMicStatus(
             ready = false,
             deviceName = "VB-CABLE not installed",
             help = "PhoneInput uses the free VB-CABLE driver as its microphone on Windows. Install it once and apps can pick your phone as a mic.",
             helpUrl = "https://vb-audio.com/Cable/",
+            target = MicTarget.VbCable,
         )
+        else -> VirtualMicStatus(ready = false, deviceName = target.playMatch, help = "Not found", target = target)
     }
 
     /**
@@ -61,10 +69,13 @@ class VbCableMic : VirtualMic {
      * Shared mode is the fallback when another app holds the cable or exclusive mode is disabled.
      */
     override fun openOutput(): AudioOutput? {
-        if (cableInput == null) return null
-        WasapiOutput.openExclusive("CABLE Input", exclude = listOf("16ch"))?.let { return it }
-        Log.w("Using shared mode for CABLE Input: screen-share audio may pick up the microphone")
-        return JavaSoundOutput.open(cableInput)
+        val t = target ?: return null
+        val name = device ?: return null
+        WasapiOutput.openExclusive(t.playMatch, exclude = t.exclude)?.let { return it }
+        Log.w("Using shared mode for $name: screen-share audio may pick up the microphone")
+        WasapiOutput.openShared(name)?.let { return it }
+        val mixer = AudioSystem.getMixerInfo().firstOrNull { name.startsWith(it.name.substringBefore(" (").trim()) && JavaSoundOutput.supports(it) }
+        return mixer?.let { JavaSoundOutput.open(it) }
     }
 }
 

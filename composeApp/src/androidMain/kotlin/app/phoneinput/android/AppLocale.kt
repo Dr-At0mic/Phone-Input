@@ -60,8 +60,21 @@ object AppLocale {
         return base.createConfigurationContext(configFor(base, language))
     }
 
+    /**
+     * Android 13+ on the system language: Android sets Java's default locale from the system, and Compose reads
+     * its text from that. Point Traditional Chinese outside Taiwan at the Traditional text (see
+     * [AppLanguage.systemResourceTag]). Call from onCreate of the app and activities; a no-op otherwise.
+     */
+    fun fixSystemDefault(context: Context) {
+        if (!perAppSupported || current(context) != AppLanguage.System) return
+        val tag = AppLanguage.systemResourceTag(systemLocale.toLanguageTag())
+        if (tag != systemLocale.toLanguageTag()) Locale.setDefault(Locale.forLanguageTag(tag))
+    }
+
     private fun configFor(context: Context, language: AppLanguage): Configuration {
-        val locale = if (language == AppLanguage.System) systemLocale else Locale.forLanguageTag(language.tag)
+        val locale =
+            if (language == AppLanguage.System) Locale.forLanguageTag(AppLanguage.systemResourceTag(systemLocale.toLanguageTag()))
+            else Locale.forLanguageTag(language.tag)
         // Compose (and String.format) read the default locale.
         Locale.setDefault(locale)
         return Configuration(context.resources.configuration).apply { setLocales(LocaleList(locale)) }
@@ -74,5 +87,10 @@ object AppLocale {
 class PhoneInputApp : Application() {
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(AppLocale.wrap(base))
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        AppLocale.fixSystemDefault(this)
     }
 }

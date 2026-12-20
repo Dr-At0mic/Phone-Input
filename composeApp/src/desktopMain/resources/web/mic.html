@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06080B">
+<meta name="referrer" content="no-referrer">
+<title>PhoneInput mic</title>
+<style>
+  :root { color-scheme: dark; --bg:#06080B; --surface:#0E1217; --surface2:#151B22; --border:#1C232C;
+    --text:#F4F6F8; --muted:#9AA6B4; --accent:#34E5B5; --warn:#F7B955; --danger:#FF8A8A; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text);
+    font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; }
+  main { min-height:100%; max-width:460px; margin:0 auto; padding:calc(24px + env(safe-area-inset-top)) 20px 28px;
+    display:flex; flex-direction:column; gap:18px; }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:.06em; font-size:13px; color:var(--muted); }
+  .brand i { width:10px; height:10px; border-radius:50%; background:var(--muted); display:inline-block; }
+  .brand i.live { background:var(--accent); box-shadow:0 0 0 6px rgba(52,229,181,.15); }
+  .brand i.warn { background:var(--warn); }
+  h1 { margin:0; font-size:28px; line-height:1.15; }
+  .status { color:var(--muted); min-height:1.45em; }
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:20px; padding:20px; display:flex; flex-direction:column; gap:14px; }
+  button { font:inherit; border:0; border-radius:999px; cursor:pointer; }
+  #main { width:100%; padding:18px; font-size:18px; font-weight:700; background:var(--accent); color:#04120D; }
+  #main.stop { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+  #mute { padding:12px 18px; background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+  #mute.on { color:var(--warn); border-color:var(--warn); }
+  #mute[hidden] { display:none; }
+  .meter { height:10px; border-radius:6px; background:var(--surface2); overflow:hidden; }
+  .meter b { display:block; height:100%; width:0; background:var(--accent); transition:width 60ms linear; }
+  .stats { display:flex; gap:10px; font: 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color:var(--muted); }
+  .stats span { flex:1; background:var(--surface2); border-radius:12px; padding:8px 10px; }
+  .note { font-size:14px; color:var(--muted); }
+  .error { color:var(--danger); font-size:15px; }
+  .error:empty { display:none; }
+  a { color:var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand"><i id="dot"></i><span>PHONEINPUT</span></div>
+  <h1 id="title"></h1>
+  <div class="status" id="status"></div>
+  <div class="card">
+    <button id="main"></button>
+    <div class="meter"><b id="level"></b></div>
+    <div class="stats"><span id="sDelay">–</span><span id="sBuf">–</span><span id="sLoss">–</span></div>
+    <button id="mute" hidden></button>
+  </div>
+  <div class="error" id="error" role="alert"></div>
+  <p class="note" id="keepOpen"></p>
+  <p class="note" id="getApp"></p>
+</main>
+<script>
+"use strict";
+const T = {
+  en: { title:"Use this phone as the computer's mic", start:"Start the mic", stop:"Stop", mute:"Mute", unmute:"Unmute",
+    idle:"Tap Start, then allow the microphone.", connecting:"Connecting to the computer…", live:"Live: the computer hears this phone.",
+    standby:"Connected. Another phone is the active mic; pick this one on the computer.", lost:"Connection lost. Reconnecting…",
+    stopped:"Stopped.", noToken:"Open this page by scanning the QR code in PhoneInput on the computer.",
+    denied:"The microphone was blocked. Allow it in the browser's site settings, then tap Start again.",
+    insecure:"This browser won't use the mic on this page. Open it in Chrome, Safari or Firefox.",
+    rejected:"The computer didn't accept this page. Scan the QR code in PhoneInput again.",
+    delay:"Delay", buffer:"Buffer", loss:"Loss",
+    keepOpen:"Keep this page open with the screen on: phones pause the mic when you switch apps or lock the screen.",
+    getApp:"For the mouse, keyboard, speaker and screen sharing, and to keep the mic on in the background, get the PhoneInput app." },
+  es: { title:"Usa este teléfono como micrófono del ordenador", start:"Iniciar el micrófono", stop:"Detener", mute:"Silenciar", unmute:"Activar sonido",
+    idle:"Toca Iniciar y permite el micrófono.", connecting:"Conectando con el ordenador…", live:"En directo: el ordenador oye este teléfono.",
+    standby:"Conectado. Otro teléfono es el micrófono activo; elige este en el ordenador.", lost:"Conexión perdida. Reconectando…",
+    stopped:"Detenido.", noToken:"Abre esta página escaneando el código QR de PhoneInput en el ordenador.",
+    denied:"Se bloqueó el micrófono. Permítelo en los ajustes del sitio del navegador y vuelve a tocar Iniciar.",
+    insecure:"Este navegador no usa el micrófono en esta página. Ábrela en Chrome, Safari o Firefox.",
+    rejected:"El ordenador no aceptó esta página. Vuelve a escanear el código QR de PhoneInput.",
+    delay:"Retardo", buffer:"Búfer", loss:"Pérdida",
+    keepOpen:"Deja esta página abierta con la pantalla encendida: el teléfono pausa el micrófono si cambias de app o bloqueas la pantalla.",
+    getApp:"Para el ratón, el teclado, el altavoz y compartir pantalla, y para mantener el micrófono en segundo plano, instala la app PhoneInput." },
+  pt: { title:"Use este celular como microfone do computador", start:"Iniciar o microfone", stop:"Parar", mute:"Silenciar", unmute:"Ativar som",
+    idle:"Toque em Iniciar e permita o microfone.", connecting:"Conectando ao computador…", live:"Ao vivo: o computador ouve este celular.",
+    standby:"Conectado. Outro celular é o microfone ativo; escolha este no computador.", lost:"Conexão perdida. Reconectando…",
+    stopped:"Parado.", noToken:"Abra esta página lendo o código QR do PhoneInput no computador.",
+    denied:"O microfone foi bloqueado. Permita nas configurações do site no navegador e toque em Iniciar de novo.",
+    insecure:"Este navegador não usa o microfone nesta página. Abra no Chrome, Safari ou Firefox.",
+    rejected:"O computador não aceitou esta página. Leia de novo o código QR do PhoneInput.",
+    delay:"Atraso", buffer:"Buffer", loss:"Perda",
+    keepOpen:"Mantenha esta página aberta com a tela ligada: o celular pausa o microfone se você trocar de app ou bloquear a tela.",
+    getApp:"Para mouse, teclado, alto-falante e compartilhar a tela, e para manter o microfone em segundo plano, instale o app PhoneInput." },
+  "zh-CN": { title:"把这部手机用作电脑的麦克风", start:"开启麦克风", stop:"停止", mute:"静音", unmute:"取消静音",
+    idle:"点按“开启”，然后允许使用麦克风。", connecting:"正在连接电脑…", live:"直播中：电脑正在接收这部手机的声音。",
+    standby:"已连接。另一部手机是当前麦克风；请在电脑上选择这部手机。", lost:"连接已断开，正在重连…",
+    stopped:"已停止。", noToken:"请扫描电脑上 PhoneInput 中的二维码来打开此页面。",
+    denied:"麦克风被阻止。请在浏览器的网站设置中允许，然后再点按“开启”。",
+    insecure:"此浏览器无法在此页面使用麦克风。请用 Chrome、Safari 或 Firefox 打开。",
+    rejected:"电脑没有接受此页面。请重新扫描 PhoneInput 中的二维码。",
+    delay:"延迟", buffer:"缓冲", loss:"丢包",
+    keepOpen:"请保持此页面打开并亮屏：切换应用或锁屏时，手机会暂停麦克风。",
+    getApp:"如需鼠标、键盘、扬声器和屏幕共享，或想在后台保持麦克风，请安装 PhoneInput 应用。" },
+  "zh-TW": { title:"把這支手機當作電腦的麥克風", start:"開啟麥克風", stop:"停止", mute:"靜音", unmute:"取消靜音",
+    idle:"點選「開啟」，然後允許使用麥克風。", connecting:"正在連線到電腦…", live:"直播中：電腦正在接收這支手機的聲音。",
+    standby:"已連線。另一支手機是目前的麥克風；請在電腦上選擇這支手機。", lost:"連線中斷，正在重新連線…",
+    stopped:"已停止。", noToken:"請掃描電腦上 PhoneInput 中的 QR 碼來開啟此頁面。",
+    denied:"麥克風遭到封鎖。請在瀏覽器的網站設定中允許，然後再點選「開啟」。",
+    insecure:"此瀏覽器無法在此頁面使用麥克風。請用 Chrome、Safari 或 Firefox 開啟。",
+    rejected:"電腦沒有接受此頁面。請重新掃描 PhoneInput 中的 QR 碼。",
+    delay:"延遲", buffer:"緩衝", loss:"遺失",
+    keepOpen:"請保持此頁面開啟且螢幕亮著：切換 App 或鎖定螢幕時，手機會暫停麥克風。",
+    getApp:"如需滑鼠、鍵盤、喇叭和螢幕分享，或想在背景保持麥克風，請安裝 PhoneInput App。" },
+};
+function pickLang() {
+  for (const l of navigator.languages || [navigator.language || "en"]) {
+    const t = l.toLowerCase();
+    if (t.startsWith("zh")) return /hant|tw|hk|mo/.test(t) ? "zh-TW" : "zh-CN";
+    if (t.startsWith("es")) return "es";
+    if (t.startsWith("pt")) return "pt";
+    if (t.startsWith("en")) return "en";
+  }
+  return "en";
+}
+const lang = pickLang(), L = T[lang];
+document.documentElement.lang = lang;
+const $ = id => document.getElementById(id);
+$("title").textContent = L.title;
+$("keepOpen").textContent = L.keepOpen;
+$("getApp").innerHTML = L.getApp.replace("PhoneInput", '<a href="https://github.com/Dr-At0mic/Phone-Input" target="_blank" rel="noopener">PhoneInput</a>');
+
+const token = new URLSearchParams(location.hash.slice(1)).get("k");
+const FRAME = 480, RATE = 48000;
+let running = false, muted = false, ws = null, ctx = null, stream = null, node = null, wakeLock = null;
+let retry = 0, pingTimer = null, rtt = null, pending = new Int16Array(FRAME), fill = 0, resampleCarry = 0, lastIn = 0;
+
+function setStatus(text, dot) { $("status").textContent = text; $("dot").className = dot || ""; }
+function setError(text) { $("error").textContent = text || ""; }
+function render() {
+  $("main").textContent = running ? L.stop : L.start;
+  $("main").classList.toggle("stop", running);
+  $("mute").hidden = !running;
+  $("mute").textContent = muted ? L.unmute : L.mute;
+  $("mute").classList.toggle("on", muted);
+}
+// Chrome on Android reports the model as "K" in the user agent; ask for the real one where it's offered.
+async function deviceName() {
+  const ua = navigator.userAgent;
+  let model = null;
+  try { if (navigator.userAgentData) model = (await navigator.userAgentData.getHighEntropyValues(["model"])).model || null; } catch (_) {}
+  const browser = /EdgA?\//.test(ua) ? "Edge" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /SamsungBrowser/.test(ua) ? "Samsung Internet"
+    : /CriOS|Chrome/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "Browser";
+  const device = /iPhone/.test(ua) ? "iPhone" : /iPad|Macintosh.*Mobile/.test(ua) ? "iPad"
+    : /Android/.test(ua) ? (model || ((ua.match(/Android [^;]*;\s*([^;)]+?)(?: Build|\))/) || [])[1] || "").replace(/^K$/, "") || "Android phone") : "Phone";
+  return (device.trim() + " (" + browser + ")").slice(0, 60);
+}
+
+function connect() {
+  if (!running) return;
+  setStatus(L.connecting, "warn");
+  ws = new WebSocket("wss://" + location.host + "/ws?k=" + encodeURIComponent(token));
+  ws.binaryType = "arraybuffer";
+  // A connection the network neither accepts nor refuses would otherwise hold up every later attempt.
+  const attempt = ws, openTimer = setTimeout(() => { if (attempt.readyState === 0) attempt.close(); }, 6000);
+  ws.onopen = async () => {
+    clearTimeout(openTimer);
+    retry = 0;
+    const name = await deviceName();
+    if (ws && ws.readyState === 1) ws.send(JSON.stringify({ t: "hello", name: name }));
+    pingTimer = setInterval(() => {
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify(rtt == null ? { t: "ping", ts: Date.now() } : { t: "ping", ts: Date.now(), rtt: rtt }));
+    }, 1000);
+  };
+  ws.onmessage = e => {
+    if (typeof e.data !== "string") return;
+    const m = JSON.parse(e.data);
+    if (m.t === "ack" && !m.ok) { setError(L.rejected); stop(); }
+    else if (m.t === "state") setStatus(m.active ? L.live : L.standby, m.active ? "live" : "warn");
+    else if (m.t === "pong") {
+      rtt = Math.max(0, Date.now() - m.ts);
+      const buf = m.buf >= 0 ? m.buf : 0;
+      $("sDelay").textContent = L.delay + " ~" + Math.round(rtt / 2 + buf + 20) + " ms";
+      $("sBuf").textContent = L.buffer + " " + (m.buf >= 0 ? m.buf + " ms" : "–");
+      $("sLoss").textContent = L.loss + " " + (m.loss >= 0 ? (m.loss / 10).toFixed(1) + "%" : "–");
+    }
+  };
+  ws.onclose = e => {
+    clearTimeout(openTimer);
+    clearInterval(pingTimer);
+    ws = null;
+    if (!running) return;
+    setStatus(L.lost, "warn");
+    setTimeout(connect, Math.min(5000, 500 * 2 ** retry++));
+  };
+}
+
+// The worklet hands over 128-sample blocks at the context's rate; send 480-sample 48 kHz frames.
+const WORKLET = `class Tap extends AudioWorkletProcessor {
+  process(inputs) { const ch = inputs[0][0]; if (ch) this.port.postMessage(ch.slice(0)); return true; }
+}
+registerProcessor("pm-tap", Tap);`;
+
+// Linear resampling to 48 kHz. pos is where the next output sample falls, in input samples relative to the
+// current block; -1 < pos < 0 means between the previous block's last sample (lastIn) and block[0].
+function onSamples(block, rate) {
+  let peak = 0;
+  for (let i = 0; i < block.length; i++) { const a = Math.abs(block[i]); if (a > peak) peak = a; }
+  $("level").style.width = Math.min(100, Math.round(Math.sqrt(peak) * 100)) + "%";
+  const step = rate / RATE, last = block.length - 1;
+  let pos = resampleCarry;
+  while (pos <= last) {
+    let v;
+    if (pos < 0) v = lastIn + (block[0] - lastIn) * (pos + 1);
+    else { const i = Math.floor(pos), f = pos - i; v = f === 0 ? block[i] : block[i] + (block[i + 1] - block[i]) * f; }
+    pending[fill++] = muted ? 0 : Math.max(-32768, Math.min(32767, Math.round(v * 32767)));
+    if (fill === FRAME) {
+      if (ws && ws.readyState === 1 && ws.bufferedAmount < 48000) ws.send(pending.buffer.slice(0));
+      fill = 0;
+    }
+    pos += step;
+  }
+  resampleCarry = pos - block.length;
+  lastIn = block[last];
+}
+
+async function start() {
+  setError("");
+  if (!window.isSecureContext || !navigator.mediaDevices || !window.AudioWorkletNode) { setError(L.insecure); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+  } catch (e) {
+    setError(e && e.name === "NotAllowedError" ? L.denied : (e && e.message) || L.denied);
+    return;
+  }
+  try { ctx = new AudioContext({ sampleRate: RATE, latencyHint: "interactive" }); }
+  catch (_) { ctx = new AudioContext({ latencyHint: "interactive" }); }
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" })));
+  const src = ctx.createMediaStreamSource(stream);
+  node = new AudioWorkletNode(ctx, "pm-tap");
+  node.port.onmessage = e => onSamples(e.data, ctx.sampleRate);
+  src.connect(node);
+  // Some browsers only run a worklet that reaches the output; a muted gain keeps it silent.
+  const sink = ctx.createGain(); sink.gain.value = 0; node.connect(sink).connect(ctx.destination);
+  if (ctx.state === "suspended") await ctx.resume();
+  running = true; muted = false; retry = 0; resampleCarry = 0; fill = 0; lastIn = 0;
+  render();
+  keepAwake();
+  connect();
+}
+
+function stop() {
+  running = false;
+  if (ws) { try { ws.send(JSON.stringify({ t: "bye" })); } catch (_) {} ws.close(); ws = null; }
+  clearInterval(pingTimer);
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  if (ctx) ctx.close();
+  stream = ctx = node = null;
+  if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  $("level").style.width = "0";
+  setStatus(L.stopped, "");
+  render();
+}
+
+async function keepAwake() {
+  try { if (running && "wakeLock" in navigator && document.visibilityState === "visible") wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") { keepAwake(); if (ctx && ctx.state === "suspended") ctx.resume(); }
+});
+
+$("main").onclick = () => running ? stop() : start();
+$("mute").onclick = () => { muted = !muted; render(); };
+render();
+if (!token) { setError(L.noToken); $("main").disabled = true; setStatus("", ""); }
+else setStatus(L.idle, "");
+</script>
+</body>
+</html>

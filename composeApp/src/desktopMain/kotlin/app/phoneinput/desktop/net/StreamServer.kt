@@ -1,6 +1,7 @@
 package app.phoneinput.desktop.net
 
 import app.phoneinput.audio.AudioLevels
+import app.phoneinput.audio.BufferMode
 import app.phoneinput.audio.JitterBuffer
 import app.phoneinput.desktop.Log
 import app.phoneinput.desktop.input.InputRouter
@@ -73,6 +74,8 @@ class StreamServer(
         @Volatile var levelDb: Float = AudioLevels.FLOOR_DB,
         @Volatile var speaker: Boolean = false,
     ) {
+        /** The phone's last ping round trip, as it reports it (newer phones only). */
+        @Volatile var rttMs: Int? = null
         /** Set by [Packet.InputRequest]: the phone's install id and what it may do. */
         @Volatile var clientId: String? = null
         @Volatile var control: InputAccess? = null
@@ -253,7 +256,13 @@ class StreamServer(
             is Packet.Ping -> {
                 val s = sessions[packet.sessionId] ?: return
                 s.lastSeenMs = now
-                send(Packet.Pong(packet.sessionId, packet.timestampMs), from)
+                packet.rttMs?.let { s.rttMs = it }
+                val pong = if (packet.sessionId == activeId) {
+                    Packet.Pong(packet.sessionId, packet.timestampMs, bufferedMs(), lossPermille)
+                } else {
+                    Packet.Pong(packet.sessionId, packet.timestampMs)
+                }
+                send(pong, from)
                 send(Packet.State(packet.sessionId, packet.sessionId == activeId), from)
             }
             is Packet.SpeakerRequest -> {
@@ -524,6 +533,15 @@ class StreamServer(
     fun targetBufferMs(): Int = jitter.targetDepthFrames() * PhoneInputProtocol.FRAME_MS
 
     fun stats(): JitterBuffer.Stats = jitter.stats()
+
+    /** Share of the active phone's audio lost in the last second (‰), sent back to it with each Pong. */
+    @Volatile
+    var lossPermille: Int = 0
+
+    /** The active phone's ping round trip, if it reports one. */
+    fun activeRttMs(): Int? = activeId?.let { sessions[it]?.rttMs }
+
+    fun setBufferMode(mode: BufferMode) = jitter.setMode(mode)
 
     private fun makeActive(s: Session, announce: Boolean = true) {
         val previous = activeId?.let { sessions[it] }

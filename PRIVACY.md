@@ -1,6 +1,6 @@
 # PhoneInput privacy policy
 
-_Last updated: 12 December 2026_
+_Last updated: 20 December 2026_
 
 PhoneInput is a free, open-source app (GPL-3.0) that lets you use your Android phone as a microphone, speaker, mouse and keyboard for your own computer, and lets the phone and the computer show and control each other's screens. It has no accounts, no ads, no analytics and no trackers. The developer does not collect, receive or store any of your data.
 
@@ -8,7 +8,8 @@ PhoneInput is a free, open-source app (GPL-3.0) that lets you use your Android p
 
 - The phone app records the microphone only while you are streaming. Android shows its microphone indicator and a "Streaming to …" notification the whole time.
 - The audio goes **directly from your phone to the computer you connected to**, over your own Wi-Fi network, a USB cable or Bluetooth. It is not sent to the developer or to any server.
-- The audio is not recorded or saved on the phone or the computer. The computer app passes it to a virtual microphone as it arrives.
+- The audio is not recorded or saved on the phone or the computer. The computer app passes it to a virtual microphone (or the output you picked) as it arrives.
+- **Browser mic:** if you use a phone's browser instead of the app, your own computer serves the page and the audio goes straight to it over your Wi-Fi, encrypted with a certificate your computer made. The page uses the microphone only after you tap Start and allow it. No website or server is involved. The link in the QR code contains a secret key, so share it only with people who may use your computer's microphone input.
 - If you turn on "Play computer audio here", your computer's sound is streamed back to the phone the same way, directly over your own connection, and is not saved.
 
 ## Mouse and keyboard
@@ -45,7 +46,7 @@ The **Google Play version does not include this service**.
 
 ## Camera (QR code)
 
-The "Scan QR" button uses the Google Play services code scanner. Google Play services shows the camera view and returns only the text of the QR code to PhoneInput. PhoneInput never receives camera images. The QR code holds your computer's name, local network address and port.
+The "Scan QR" button uses the Google Play services code scanner. Google Play services shows the camera view and returns only the text of the QR code to PhoneInput. PhoneInput never receives camera images. The F-Droid version has no Google services: it reads the code itself, on the phone, with the camera permission, and does not save any images. The QR code holds your computer's name, local network address and port.
 
 ## Data kept on your devices
 
@@ -55,7 +56,7 @@ The "Scan QR" button uses the Google Play services code scanner. Google Play ser
 ## Network connections
 
 - Between your phone and your computer, as described above.
-- **Version from GitHub only:** the phone app downloaded from GitHub checks `api.github.com` for new releases and downloads updates from GitHub. GitHub receives the usual request information, such as your IP address, under [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). The **Google Play version does not do this**: Google Play delivers its updates.
+- **Version from GitHub only:** the phone app downloaded from GitHub checks `api.github.com` for new releases and downloads updates from GitHub. GitHub receives the usual request information, such as your IP address, under [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). The **Google Play version does not do this**: Google Play delivers its updates. Neither does the F-Droid version: F-Droid delivers its updates.
 - **Computer app:** the version downloaded from GitHub checks GitHub for updates; the **Microsoft Store version** gets its updates from the Microsoft Store instead. When you choose to install a helper, it downloads the VB-Audio virtual cable from vb-audio.com or Google's Android platform-tools (for USB) from Google.
 
 ## Children

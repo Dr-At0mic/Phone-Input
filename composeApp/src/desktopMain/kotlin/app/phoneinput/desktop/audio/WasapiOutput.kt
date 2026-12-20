@@ -188,6 +188,19 @@ class WasapiOutput private constructor(
             return WasapiOutput(device, client, ComPtr(renderRef.value), bufferFrames.value, format)
         }
 
+        /** All active playback devices' names; empty when they can't be listed. */
+        fun playbackDevices(): List<String> {
+            if (Native.POINTER_SIZE != 8) return emptyList()
+            val ole = Ole32.instance
+            ole.CoInitializeEx(null, 0)
+            return try {
+                WinAudio.renderDeviceNames(ole)
+            } catch (e: Exception) {
+                Log.w("Couldn't list playback devices: ${e.message}")
+                emptyList()
+            }
+        }
+
         private fun findDevice(name: String, exclude: List<String>): Pair<ComPtr, String>? {
             if (Native.POINTER_SIZE != 8) return null
             val ole = Ole32.instance

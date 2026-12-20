@@ -102,8 +102,14 @@ class StreamServerTest {
         waitFor { server.takeFrame()?.also { frame = it } != null }
         assertEquals(1, frame!![0].toInt(), "first frame plays first")
 
-        phone.send(Packet.Ping(42, 123L))
-        assertEquals(Packet.Pong(42, 123L), phone.receiveControl())
+        phone.send(Packet.Ping(42, 123L, rttMs = 18))
+        // The active phone's Pong carries the computer's buffer and loss for its audio.
+        val pong = assertIs<Packet.Pong>(phone.receiveControl())
+        assertEquals(42, pong.sessionId)
+        assertEquals(123L, pong.timestampMs)
+        assertEquals(server.bufferedMs(), pong.bufferMs)
+        assertEquals(0, pong.lossPermille)
+        assertEquals(18, server.activeRttMs())
 
         phone.send(Packet.Bye(42))
         waitFor { server.snapshot.value.active == null }

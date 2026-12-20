@@ -20,10 +20,18 @@ class AudioPump(
     private val controls: () -> Controls,
     private val onMeter: (Meter) -> Unit,
 ) : AutoCloseable {
+    @Volatile private var reopen = false
 
-    data class Controls(val muted: Boolean, val gainDb: Float, val monitor: Boolean)
+    /** Closes the virtual mic output and opens it again from the factory, e.g. after the user picked another one. */
+    fun reopenOutput() {
+        reopen = true
+    }
 
-    data class Meter(val levels: List<Float>, val rmsDb: Float, val peakDb: Float, val outputError: Boolean)
+    /** [denoise]: run RNNoise on this computer ([RnnoiseFilter]) before gain. */
+    data class Controls(val muted: Boolean, val gainDb: Float, val monitor: Boolean, val denoise: Boolean = false)
+
+    /** [denoiseUnavailable]: noise removal was asked for but FFmpeg or its model couldn't be loaded. */
+    data class Meter(val levels: List<Float>, val rmsDb: Float, val peakDb: Float, val outputError: Boolean, val denoiseUnavailable: Boolean = false)
 
     @Volatile
     private var running = false
@@ -50,13 +58,26 @@ class AudioPump(
         var peakDb = AudioLevels.FLOOR_DB
         var rmsDb = AudioLevels.FLOOR_DB
         var wasLive = false
+        var denoiser: RnnoiseFilter? = null
+        var denoiseFailed = false
 
         try {
             while (running) {
                 server.checkTimeouts()
                 val c = controls()
                 val live = server.hasActiveSession
-                val frame = server.takeFrame() ?: silence
+                var frame = server.takeFrame() ?: silence
+                if (c.denoise && live && !denoiseFailed) {
+                    if (denoiser == null) {
+                        denoiser = RnnoiseFilter.open()
+                        denoiseFailed = denoiser == null
+                    }
+                    denoiser?.let { frame = it.process(frame) }
+                } else if (!c.denoise) {
+                    denoiser?.close()
+                    denoiser = null
+                    denoiseFailed = false
+                }
                 val n = frame.size.coerceAtMost(work.size)
                 frame.copyInto(work, 0, 0, n)
                 AudioLevels.applyGain(work, n, AudioLevels.gainFactor(c.gainDb))
@@ -82,6 +103,13 @@ class AudioPump(
 
                 // Virtual microphone (clocked, blocking).
                 val now = System.currentTimeMillis()
+                if (reopen) {
+                    reopen = false
+                    runCatching { primary?.close() }
+                    primary = openSafely(primaryFactory)
+                    primaryFailed = primary == null
+                    lastPrimaryAttempt = now
+                }
                 if (primary == null && now - lastPrimaryAttempt > 2_000) {
                     lastPrimaryAttempt = now
                     primary = openSafely(primaryFactory)
@@ -113,12 +141,13 @@ class AudioPump(
 
                 if (now - lastMeter >= 50) {
                     lastMeter = now
-                    onMeter(Meter(history.snapshot(), rmsDb, peakDb, primaryFailed))
+                    onMeter(Meter(history.snapshot(), rmsDb, peakDb, primaryFailed, c.denoise && denoiseFailed))
                 }
             }
         } finally {
             runCatching { primary?.close() }
             runCatching { monitor?.close() }
+            denoiser?.close()
         }
     }
 

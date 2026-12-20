@@ -10,6 +10,7 @@
     <string name="native_muted_channel_description">麦克风静音时说话会显示此提醒</string>
     <string name="native_muted_title">麦克风已静音</string>
     <string name="native_muted_text">正在说话吗？电脑听不到你的声音。</string>
+    <string name="native_qr_camera_needed">请允许使用相机来扫描二维码，或改为通过地址添加电脑。</string>
     <string name="native_unmute">取消静音</string>
     <string name="native_screen_ask_channel">屏幕共享</string>
     <string name="native_screen_ask_channel_description">电脑请求查看手机屏幕时通知你</string>
@@ -35,6 +36,8 @@
     <string name="native_qr_invalid">此二维码不是 PhoneInput 的二维码。</string>
     <string name="busy">%1$s 暂时无法连接更多设备。</string>
     <string name="session_ended">%1$s 已结束会话。</string>
+    <string name="session_ended_usb">电脑已结束会话。</string>
+    <string name="busy_usb">电脑目前无法连接更多设备。</string>
     <string name="lost">与 %1$s 的连接已断开。</string>
     <string name="mic_permission">PhoneInput 需要麦克风权限。</string>
     <string name="stream_stopped">音频传输意外停止。</string>

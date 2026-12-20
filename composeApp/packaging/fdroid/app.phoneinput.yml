@@ -1,0 +1,30 @@
+# Draft build recipe for F-Droid (goes in fdroiddata as metadata/app.phoneinput.yml).
+# See composeApp/packaging/fdroid/README.md for how to submit it.
+Categories:
+  - Connectivity
+  - Multimedia
+  - System
+License: GPL-3.0-only
+SourceCode: https://github.com/Dr-At0mic/Phone-Input
+IssueTracker: https://github.com/Dr-At0mic/Phone-Input/issues
+Changelog: https://github.com/Dr-At0mic/Phone-Input/releases
+
+AutoName: PhoneInput
+
+RepoType: git
+Repo: https://github.com/Dr-At0mic/Phone-Input.git
+
+Builds:
+  - versionName: 1.6.0
+    versionCode: 10600
+    commit: v1.6.0
+    subdir: composeApp
+    gradle:
+      - fdroid
+    gradleprops:
+      - appVersion=1.6.0
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9.]+$
+CurrentVersion: 1.6.0
+CurrentVersionCode: 10600

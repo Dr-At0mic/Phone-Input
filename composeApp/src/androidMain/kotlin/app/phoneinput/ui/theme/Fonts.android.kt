@@ -11,15 +11,17 @@ import androidx.compose.ui.text.font.FontWeight
 @Composable
 actual fun loadPmFonts(): PmFonts {
     val assets = LocalContext.current.applicationContext.assets
-    return remember(assets) {
-        fun f(name: String, w: FontWeight) = Font("fonts/$name.ttf", assets, w)
-        PmFonts(
-            display = FontFamily(f("spacegrotesk_semibold", FontWeight.SemiBold), f("spacegrotesk_bold", FontWeight.Bold)),
-            body = FontFamily(
-                f("inter_regular", FontWeight.Normal), f("inter_medium", FontWeight.Medium),
-                f("inter_semibold", FontWeight.SemiBold), f("inter_bold", FontWeight.Bold),
-            ),
-            mono = FontFamily(f("jetbrainsmono_medium", FontWeight.Medium), f("jetbrainsmono_medium", FontWeight.Normal)),
-        )
-    }
+    return remember(assets) { pmFonts(assets) }
+}
+
+private fun pmFonts(assets: android.content.res.AssetManager): PmFonts {
+    fun f(name: String, w: FontWeight) = Font("fonts/$name.ttf", assets, w)
+    return PmFonts(
+        display = FontFamily(f("spacegrotesk_semibold", FontWeight.SemiBold), f("spacegrotesk_bold", FontWeight.Bold)),
+        body = FontFamily(
+            f("inter_regular", FontWeight.Normal), f("inter_medium", FontWeight.Medium),
+            f("inter_semibold", FontWeight.SemiBold), f("inter_bold", FontWeight.Bold),
+        ),
+        mono = FontFamily(f("jetbrainsmono_medium", FontWeight.Medium), f("jetbrainsmono_medium", FontWeight.Normal)),
+    )
 }

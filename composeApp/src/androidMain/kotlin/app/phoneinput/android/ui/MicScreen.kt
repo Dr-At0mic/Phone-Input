@@ -58,6 +58,9 @@ import app.phoneinput.ui.components.Banner
 import app.phoneinput.ui.components.PmSwitch
 import app.phoneinput.ui.components.PulseRings
 import app.phoneinput.ui.components.SectionLabel
+import app.phoneinput.audio.LinkQuality
+import app.phoneinput.ui.components.LinkKind
+import app.phoneinput.ui.components.LinkQualityLine
 import app.phoneinput.ui.components.StatTile
 import app.phoneinput.ui.components.StatusChip
 import app.phoneinput.ui.components.SwitchRow
@@ -163,6 +166,30 @@ fun MicScreen(
                 StatTile(stringResource(Res.string.input_quality), stream.codec?.let { stringResource(Res.string.input_codec, it.label) } ?: "48 kHz", Modifier.weight(1f))
                 StatTile(stringResource(Res.string.input_session), Formats.duration(now - stream.startedAtMs), Modifier.weight(1f))
             }
+            // Newer computers report their buffer and loss for this phone's audio while it's the active mic.
+            val hostBuffer = stream.hostBufferMs?.takeIf { live }
+            val hostLoss = stream.hostLossPercent?.takeIf { live }
+            if (hostBuffer != null && hostLoss != null) {
+                Row(Modifier.rise(2), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StatTile(stringResource(Res.string.desktop_buffer), stringResource(Res.string.common_ms, hostBuffer), Modifier.weight(1f))
+                    StatTile(stringResource(Res.string.desktop_loss), stringResource(Res.string.common_percent, "%.1f".format(hostLoss)), Modifier.weight(1f))
+                    StatTile(
+                        stringResource(Res.string.link_delay),
+                        LinkQuality.delayMs(stream.rttMs, hostBuffer)?.let { stringResource(Res.string.link_delay_value, it) } ?: "—",
+                        Modifier.weight(1f),
+                    )
+                }
+                LinkQualityLine(
+                    LinkQuality.of(hostLoss, stream.rttMs, hostBuffer),
+                    when (stream.host?.transport) {
+                        app.phoneinput.android.Transport.Usb -> LinkKind.Usb
+                        app.phoneinput.android.Transport.Bluetooth -> LinkKind.Bluetooth
+                        else -> LinkKind.WiFi
+                    },
+                    Modifier.padding(start = 4.dp, top = 2.dp).rise(2),
+                )
+            }
+            if (live) BatteryTip(Modifier.rise(2))
             SectionLabel(stringResource(Res.string.input_which_mic), Modifier.padding(start = 4.dp, top = 14.dp).rise(3))
             MicChips(micSource, { settings.setMicSource(it) }, Modifier.rise(3))
             SectionLabel(stringResource(Res.string.input_cleanup), Modifier.padding(start = 4.dp, top = 14.dp).rise(4))

@@ -73,6 +73,30 @@ internal object WinAudio {
         }
     }
 
+    /** Names of all active playback devices, in Windows' order. */
+    fun renderDeviceNames(ole: Ole32): List<String> {
+        val enumerator = enumerator(ole)
+        try {
+            val collRef = PointerByReference()
+            checkHr(enumerator.call(3, E_RENDER, DEVICE_STATE_ACTIVE, collRef), "EnumAudioEndpoints")
+            val collection = ComPtr(collRef.value)
+            try {
+                val count = IntByReference()
+                checkHr(collection.call(3, count), "IMMDeviceCollection.GetCount")
+                return (0 until count.value).mapNotNull { i ->
+                    val devRef = PointerByReference()
+                    checkHr(collection.call(4, i, devRef), "IMMDeviceCollection.Item")
+                    val device = ComPtr(devRef.value)
+                    try { runCatching { friendlyName(ole, device) }.getOrNull() } finally { device.release() }
+                }
+            } finally {
+                collection.release()
+            }
+        } finally {
+            enumerator.release()
+        }
+    }
+
     private fun friendlyName(ole: Ole32, device: ComPtr): String? {
         val storeRef = PointerByReference()
         checkHr(device.call(4, 0 /* STGM_READ */, storeRef), "OpenPropertyStore")

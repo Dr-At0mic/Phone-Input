@@ -1,0 +1,17 @@
+<p>PhoneInput turns your Android phone into a <b>microphone</b> for your Windows or Linux computer, over Wi-Fi, USB or Bluetooth. Your phone's mic shows up as a virtual microphone that Discord, Zoom, Teams, OBS and games can select.</p>
+
+<p>It can do more than the mic:</p>
+<ul>
+<li><b>Speaker</b>: play the computer's sound on the phone.</li>
+<li><b>Mouse</b>: touchpad with gestures, gyroscope air mouse and a presentation remote.</li>
+<li><b>Keyboard</b>: live typing plus PC keys (Esc, Tab, arrows, F1–F12, Ctrl/Alt/Win/Shift).</li>
+<li><b>Screen sharing, both ways</b>: see and use the phone from the computer, or the computer from the phone.</li>
+</ul>
+
+<p><b>Clean, steady audio</b>: noise suppression (Off / Light / Strong), echo cancellation, auto gain, Opus compression or uncompressed audio, and an adaptive buffer that keeps sound smooth on uneven Wi-Fi.</p>
+
+<p><b>You need the free PhoneInput app on the computer too</b> (Windows 10/11, or Linux .deb/.rpm): https://github.com/Dr-At0mic/Phone-Input/releases/latest</p>
+
+<p>Free and open source. No ads, no account, no tracking. Available in English, Español, Português (Brasil), 简体中文 and 繁體中文.</p>
+
+<p>This F-Droid build reads QR codes with an open-source scanner, so it asks for the camera permission the first time you scan.</p>

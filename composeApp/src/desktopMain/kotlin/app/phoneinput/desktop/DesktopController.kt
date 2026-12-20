@@ -8,8 +8,11 @@ import app.phoneinput.desktop.input.LinuxUinput
 import app.phoneinput.protocol.InputAccess
 
 import app.phoneinput.audio.AudioLevels
+import app.phoneinput.audio.BufferMode
 import app.phoneinput.desktop.audio.AudioPump
 import app.phoneinput.desktop.audio.InstallState
+import app.phoneinput.desktop.audio.MicTarget
+import app.phoneinput.desktop.audio.WasapiOutput
 import app.phoneinput.desktop.audio.VbCableInstaller
 import app.phoneinput.desktop.audio.VirtualMic
 import app.phoneinput.desktop.audio.VirtualMicStatus
@@ -18,6 +21,7 @@ import app.phoneinput.desktop.net.HostInfo
 import app.phoneinput.desktop.net.StreamServer
 import app.phoneinput.desktop.net.AdbBridge
 import app.phoneinput.desktop.net.BluetoothBridge
+import app.phoneinput.desktop.net.BrowserMicServer
 import app.phoneinput.desktop.net.BluetoothStatus
 import app.phoneinput.desktop.net.SpeakerStreamer
 import app.phoneinput.desktop.net.UsbStatus
@@ -67,12 +71,23 @@ data class DesktopState(
     val peakDb: Float = AudioLevels.FLOOR_DB,
     val bufferMs: Int = 0,
     val lossPercent: Float = 0f,
+    /** The active phone's ping round trip, if it reports one. */
+    val rttMs: Int? = null,
+    val bufferMode: BufferMode = BufferMode.Balanced,
     val muted: Boolean = false,
     val gainDb: Float = 0f,
     val monitor: Boolean = false,
+    /** RNNoise on this computer, on top of whatever the phone does. */
+    val denoise: Boolean = false,
+    val denoiseUnavailable: Boolean = false,
     val virtualMic: VirtualMicStatus = VirtualMicStatus.Checking,
     /** PhoneInput can fetch and launch the driver setup itself (Windows / VB-CABLE). */
     val canInstallDriver: Boolean = false,
+    /** Windows: where the voice goes (null = Automatic) and the playback devices to pick from. */
+    val micTarget: MicTarget? = null,
+    /** Key the browser mic page needs; set once its server is listening. */
+    val browserToken: String? = null,
+    val playbackDevices: List<String> = emptyList(),
     val driverInstall: InstallState = InstallState.Idle,
     val outputError: Boolean = false,
     val serverError: String? = null,
@@ -110,6 +125,9 @@ data class DesktopState(
     /** What the QR code encodes: a phoneinput:// link with this computer's LAN addresses. */
     val pairingUri: String? get() = if (addresses.isEmpty()) null else PairingUri.build(PairingInfo(hostName, addresses, PhoneInputProtocol.AUDIO_PORT, HostInfo.os))
 
+    /** The browser mic page (phones without the app), with its access key; null when it isn't running. */
+    val browserUrl: String? get() = if (addresses.isEmpty() || browserToken == null) null else "https://${addresses.first()}:${PhoneInputProtocol.BROWSER_PORT}/#k=$browserToken"
+
     val active: StreamServer.Device? get() = devices.firstOrNull { it.active }
     val connected: List<StreamServer.Device> get() = devices.filter { it.connected }
 }
@@ -125,19 +143,30 @@ class DesktopController : AutoCloseable {
             addresses = HostInfo.lanAddresses(),
             gainDb = prefs.getFloat(KEY_GAIN, 0f),
             monitor = prefs.getBoolean(KEY_MONITOR, false),
+            denoise = prefs.getBoolean(KEY_DENOISE, false),
+            bufferMode = BufferMode.of(prefs.get(KEY_BUFFER_MODE, null)),
             canInstallDriver = HostInfo.os == HostOs.Windows,
+            micTarget = MicTarget.of(prefs.get(KEY_MIC_OUTPUT, null)),
             autoUpdate = prefs.getBoolean(KEY_AUTO_UPDATE, true),
             startWithWindows = Autostart.isEnabled(),
         ),
     )
     val state: StateFlow<DesktopState> = _state.asStateFlow()
 
-    private val server = StreamServer()
+    private val server = StreamServer().apply { setBufferMode(BufferMode.of(prefs.get(KEY_BUFFER_MODE, null))) }
     private val discovery = DiscoveryResponder(hostName, HostInfo.os, audioPort = { server.boundPort })
     @Volatile
     private var virtualMic: VirtualMic? = null
     private var pump: AudioPump? = null
     private val adb = AdbBridge(PhoneInputProtocol.USB_PORT, HostInfo.os) { status -> _state.update { it.copy(usb = status) } }
+    /** The phone's browser as a mic, nothing to install (see [BrowserMicServer]). The key is kept so a bookmarked page keeps working. */
+    private val browserToken = prefs.get(KEY_BROWSER_TOKEN, null) ?: BrowserMicServer.newToken().also { prefs.put(KEY_BROWSER_TOKEN, it) }
+    private val browserMic = BrowserMicServer(
+        server,
+        token = browserToken,
+        // Next to the logs: %LOCALAPPDATA%\PhoneInput, or ~/.local/state/phoneinput on Linux.
+        certStore = java.io.File(if (HostInfo.os == HostOs.Windows) Log.file.parentFile.parentFile else Log.file.parentFile, "browser-mic.p12"),
+    )
     private val speaker = SpeakerStreamer(server, HostInfo.os).also { server.onSpeakerListeners = it::onListeners }
     private val updater = Updater(
         // The Microsoft Store package is updated by the Store, not from GitHub.
@@ -215,6 +244,9 @@ class DesktopController : AutoCloseable {
         adb.start()
         share.start()
         bluetooth.start()
+        scope.launch(Dispatchers.IO) {
+            if (browserMic.start()) _state.update { it.copy(browserToken = browserToken) }
+        }
 
         scope.launch { updater.state.collect { u -> _state.update { it.copy(update = u) } } }
         scope.launch {
@@ -250,10 +282,10 @@ class DesktopController : AutoCloseable {
             pump = AudioPump(
                 server = server,
                 primaryFactory = { virtualMic?.openOutput() },
-                controls = { _state.value.let { AudioPump.Controls(it.muted, it.gainDb, it.monitor) } },
+                controls = { _state.value.let { AudioPump.Controls(it.muted, it.gainDb, it.monitor, it.denoise) } },
                 onMeter = { m ->
                     _state.update {
-                        it.copy(levels = m.levels, rmsDb = m.rmsDb, peakDb = m.peakDb, outputError = m.outputError && it.virtualMic.ready)
+                        it.copy(levels = m.levels, rmsDb = m.rmsDb, peakDb = m.peakDb, outputError = m.outputError && it.virtualMic.ready, denoiseUnavailable = m.denoiseUnavailable)
                     }
                 },
             ).also { it.start() }
@@ -270,7 +302,8 @@ class DesktopController : AutoCloseable {
                 val bad = (now.concealed - last.concealed) + (now.dropped - last.dropped)
                 last = now
                 val loss = if (good + bad > 0) 100f * bad / (good + bad) else 0f
-                _state.update { it.copy(bufferMs = server.bufferedMs(), lossPercent = loss) }
+                server.lossPermille = (loss * 10).toInt()
+                _state.update { it.copy(bufferMs = server.bufferedMs(), lossPercent = loss, rttMs = server.activeRttMs()) }
                 if (++tick % 10 == 0) _state.update { it.copy(addresses = HostInfo.lanAddresses()) }
             }
         }
@@ -278,10 +311,11 @@ class DesktopController : AutoCloseable {
 
     private fun detectVirtualMic() {
         virtualMic?.close()
-        val vm = VirtualMic.forHost(HostInfo.os)
+        val vm = VirtualMic.forHost(HostInfo.os, _state.value.micTarget)
         virtualMic = vm
-        Log.i("Virtual microphone: ${vm.status.deviceName} (ready=${vm.status.ready})")
-        _state.update { it.copy(virtualMic = vm.status) }
+        Log.i("Virtual microphone: ${vm.status.deviceName} (ready=${vm.status.ready}, target=${vm.status.target?.id})")
+        val devices = if (HostInfo.os == HostOs.Windows) WasapiOutput.playbackDevices() else emptyList()
+        _state.update { it.copy(virtualMic = vm.status, playbackDevices = devices) }
     }
 
     /** Re-checks for the virtual microphone, e.g. after the user installed the driver. */
@@ -356,6 +390,31 @@ class DesktopController : AutoCloseable {
     fun setGain(db: Float) {
         _state.update { it.copy(gainDb = db) }
         prefs.putFloat(KEY_GAIN, db)
+    }
+
+    /** Trades delay for smoothness in the microphone buffer; applies at once and is remembered. */
+    fun setBufferMode(mode: BufferMode) {
+        server.setBufferMode(mode)
+        _state.update { it.copy(bufferMode = mode) }
+        prefs.put(KEY_BUFFER_MODE, mode.id)
+    }
+
+    /**
+     * Picks where the voice goes on Windows (null = Automatic). Takes effect at once: the audio pump reopens
+     * its output when it sees the device change.
+     */
+    fun setMicTarget(target: MicTarget?) {
+        _state.update { it.copy(micTarget = target) }
+        if (target == null) prefs.remove(KEY_MIC_OUTPUT) else prefs.put(KEY_MIC_OUTPUT, target.id)
+        scope.launch(Dispatchers.IO) {
+            detectVirtualMic()
+            pump?.reopenOutput()
+        }
+    }
+
+    fun setDenoise(on: Boolean) {
+        _state.update { it.copy(denoise = on) }
+        prefs.putBoolean(KEY_DENOISE, on)
     }
 
     fun setMonitor(on: Boolean) {
@@ -481,6 +540,7 @@ class DesktopController : AutoCloseable {
         pump?.close()
         adb.close()
         bluetooth.close()
+        browserMic.close()
         speaker.close()
         discovery.close()
         server.close()
@@ -492,6 +552,10 @@ class DesktopController : AutoCloseable {
     private companion object {
         const val KEY_GAIN = "gainDb"
         const val KEY_MONITOR = "monitor"
+        const val KEY_BUFFER_MODE = "bufferMode"
+        const val KEY_DENOISE = "denoise"
+        const val KEY_MIC_OUTPUT = "micOutput"
+        const val KEY_BROWSER_TOKEN = "browserToken"
         const val KEY_AUTO_UPDATE = "autoUpdate"
         const val KEY_TRUSTED = "controlTrusted"
         const val TAB = '\t'

@@ -10,6 +10,7 @@
     <string name="native_muted_channel_description">在麥克風靜音時說話會顯示</string>
     <string name="native_muted_title">你已靜音</string>
     <string name="native_muted_text">你在說話嗎？電腦聽不到你的聲音。</string>
+    <string name="native_qr_camera_needed">請允許使用相機掃描 QR 碼，或改用位址新增電腦。</string>
     <string name="native_unmute">取消靜音</string>
     <string name="native_screen_ask_channel">螢幕分享</string>
     <string name="native_screen_ask_channel_description">當電腦要求顯示這支手機的螢幕時</string>
@@ -35,6 +36,8 @@
     <string name="native_qr_invalid">這個 QR 碼不是來自 PhoneInput。</string>
     <string name="busy">%1$s 目前無法連線更多裝置。</string>
     <string name="session_ended">%1$s 已結束連線。</string>
+    <string name="session_ended_usb">電腦已結束連線。</string>
+    <string name="busy_usb">電腦目前無法連接更多裝置。</string>
     <string name="lost">與 %1$s 的連線已中斷。</string>
     <string name="mic_permission">PhoneInput 需要麥克風權限。</string>
     <string name="stream_stopped">傳輸意外停止。</string>

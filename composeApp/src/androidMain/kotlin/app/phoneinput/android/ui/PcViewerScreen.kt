@@ -8,6 +8,7 @@ import android.os.Build
 import android.view.Surface
 import android.view.TextureView
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -116,7 +117,7 @@ fun PcViewerScreen(host: Host, deviceName: String, stream: StreamUiState, onSpea
 /** Landscape, no status or navigation bars, while the viewer is open. */
 @Composable
 private fun Immersive() {
-    val activity = LocalContext.current as? Activity ?: return
+    val activity = LocalActivity.current ?: return
     DisposableEffect(activity) {
         val before = activity.requestedOrientation
         activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE

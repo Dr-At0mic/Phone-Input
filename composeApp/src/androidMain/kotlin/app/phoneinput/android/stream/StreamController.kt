@@ -21,6 +21,9 @@ data class StreamUiState(
     val host: Host? = null,
     val muted: Boolean = false,
     val rttMs: Int? = null,
+    /** How the computer's buffer is doing with this phone's audio; null from older computers or on standby. */
+    val hostBufferMs: Int? = null,
+    val hostLossPercent: Float? = null,
     /** Audio encoding agreed with the computer; null until it answers. */
     val codec: Codec? = null,
     /** The user wants the computer's audio played on this phone. */

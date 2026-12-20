@@ -115,4 +115,32 @@ class JitterBufferTest {
         }
         assertTrue(jb.depthFrames() <= 6, "depth ${jb.depthFrames()} should have been trimmed toward the target")
     }
+
+    @Test
+    fun bufferModeSetsTheFloorAndCeilingOfTheTarget() {
+        var now = 0L
+        val jb = JitterBuffer(targetFrames = 3, clockMs = { now })
+        jb.setMode(BufferMode.Stable)
+        assertEquals(BufferMode.Stable.minFrames, jb.targetDepthFrames())
+
+        jb.setMode(BufferMode.LowDelay)
+        // Bursty arrivals that would push the Balanced target past 12 frames stay capped.
+        for (seq in 0 until 300) {
+            now = (seq / 12) * 120L + 120L
+            jb.put(seq, frame(seq))
+        }
+        assertEquals(BufferMode.LowDelay.maxFrames, jb.targetDepthFrames())
+        assertEquals(BufferMode.Balanced, BufferMode.of("nonsense"))
+    }
+
+    @Test
+    fun linkQualityRatesLossAndDelay() {
+        assertEquals(LinkQuality.Good, LinkQuality.of(0f, 20, 40))
+        assertEquals(LinkQuality.Fair, LinkQuality.of(1f, 20, 40))
+        assertEquals(LinkQuality.Fair, LinkQuality.of(0f, 20, 160))
+        assertEquals(LinkQuality.Poor, LinkQuality.of(5f, 20, 40))
+        assertEquals(LinkQuality.Poor, LinkQuality.of(0f, 300, 40))
+        assertEquals(20 / 2 + 40 + 20, LinkQuality.delayMs(20, 40))
+        assertNull(LinkQuality.delayMs(null, 40))
+    }
 }

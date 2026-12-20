@@ -4,7 +4,7 @@
 
 A free, open-source alternative to WO Mic, AudioRelay and DroidCam's audio: no ads, no account, no time limits.
 
-[**Download the latest release**](https://github.com/Dr-At0mic/Phone-Input/releases/latest) (Android APK, Windows EXE/MSI, Linux DEB/RPM) · **New here? Read the [user guide](USER_GUIDE.md).** You need the app on both the phone and the computer.
+[**Download the latest release**](https://github.com/Dr-At0mic/Phone-Input/releases/latest) (Android APK, Windows EXE/MSI, Linux DEB/RPM) · **New here? Read the [user guide](USER_GUIDE.md).** You need the app on both the phone and the computer (or just the computer: any phone's browser can be the mic).
 
 **Why PhoneInput**
 
@@ -12,6 +12,7 @@ A free, open-source alternative to WO Mic, AudioRelay and DroidCam's audio: no a
 - **All three links**: Wi-Fi, USB and Bluetooth (most free alternatives skip Bluetooth).
 - **Clean audio**: built-in noise suppression (Off / Light / Strong), echo cancellation, auto gain, Opus compression and an adaptive jitter buffer.
 - **More than a mic**: touchpad, air mouse, presentation remote, keyboard, and screen sharing both ways.
+- **No app on the phone? No problem**: scan a QR code and use the phone's browser as the mic (Android; iPhone in **beta**).
 - **5 languages**: English, Español, Português (Brasil), 简体中文, 繁體中文.
 
 https://github.com/user-attachments/assets/7dff6e40-04e6-46e1-a393-43e5d807e170
@@ -35,8 +36,11 @@ The phone app captures the mic and streams it to the desktop app, which plays it
 
 - **Three links**: Wi-Fi (auto-discovery or QR code), USB (via `adb reverse`) and Bluetooth (RFCOMM).
 - **Multiple phones**: up to 8 connected at once; pick the active one from the sidebar, tray menu or Ctrl+1…9.
-- **Opus compression** (96 kbit/s, low-delay) with PCM fallback, and an adaptive jitter buffer with packet-loss concealment.
-- **On-phone audio processing**: noise suppression (Off / Light / Strong) that runs inside PhoneInput, plus the phone's echo cancellation and automatic gain.
+- **Browser mic** (new in 1.6.0): in **Show QR code › No app (browser)**, scan the code with any phone on the same Wi-Fi and it becomes the mic, with nothing to install. The page comes from your own computer, so nothing needs hosting and the sound stays on your network. The browser warns once that the connection isn't private, because the computer made its own certificate. Works in Chrome on Android; **iPhone support is beta**: it hasn't been tested on a real iPhone yet.
+- **Audio quality** (new in 1.6.0): Standard (Opus 96 kbit/s), High (Opus 192 kbit/s) or Uncompressed (PCM), with an adaptive jitter buffer and packet-loss concealment.
+- **Connection stats and buffer choice** (new in 1.6.0): delay, loss and buffer on both sides, with a plain Good / Uneven / Poor rating and what to do about it. Pick **Low delay**, **Balanced** or **Stable** on the computer.
+- **On-phone audio processing**: noise suppression (Off / Light / Strong) that runs inside PhoneInput, plus the phone's echo cancellation and automatic gain. The computer can also clean up the sound with RNNoise (**Noise removal on this computer**, new in 1.6.0).
+- **Keeps running in the background**: the phone app warns when Android's battery saving could cut the mic, with a one-tap fix and tips for brands that are strict about it (new in 1.6.0).
 - **Phone as speaker**: stream the computer's audio to the phone in stereo Opus.
 - **Mouse and keyboard**: touchpad with gestures (tap, two-finger scroll and right click, drag, three-finger swipes), gyroscope air mouse, presenter remote with laser, and a keyboard with live typing and PC keys (Esc, Tab, arrows, F1–F12, sticky Ctrl/Alt/Win/Shift). Built for low lag: touches are sent the moment they happen and applied on arrival. Each phone must be allowed on the computer first. Windows uses SendInput; Linux uses uinput (works on Wayland and X11, one-time **Enable** with your password).
 - **Screen sharing and control, both ways** (new in 1.4.0): see and use the phone from the computer, or the computer from the phone. Full phone control uses USB or Wireless debugging; Basic mode works without it. Each side must allow it first. On the phone, pinch or mark an area to zoom into the computer's screen, scroll with two fingers or a floating wheel, and tap **?** for the gestures. Wireless debugging pairs by QR code: **Wireless setup** on the computer.
@@ -44,7 +48,7 @@ The phone app captures the mic and streams it to the desktop app, which plays it
 - **Feels like real hardware**: short vibrations for scroll steps (like mouse-wheel notches), clicks, drags, mute, switches, slider ends and connect / disconnect, played on the vibration motor so they work on every phone. A knurled metal scroll wheel sits in the touchpad's corner (the pad gets the full width, and there's a full screen touchpad mode); it turns under your finger, clicks softly each notch, keeps spinning after a flick, and keeps scrolling while you hold near its top or bottom. Two-finger scrolling glides on after a flick too. On the touchpad, the dots are pulled towards your fingers and light up, then spring back when you let go. Vibration and the wheel sound can each be turned off in Settings.
 - **No echo in screen shares (Windows)**: the virtual mic bypasses the Windows mixer, so Discord Go Live / OBS desktop audio do not replay your voice.
 - **Languages** (new in 1.5.0): English, Español, Português (Brasil), 简体中文 and 繁體中文. Both apps follow the system language, or pick one in **Settings › Language** on the phone and **Language** on the computer (or its tray menu). On Android 13+ this is the same setting as Android's own per-app language.
-- **Guided VB-CABLE install** on Windows (downloads VB-Audio's official setup; you confirm it).
+- **Guided VB-CABLE install** on Windows (downloads VB-Audio's official setup; you confirm it), or send the voice to another virtual cable or playback device such as Voicemeeter (**Send the voice to**, new in 1.6.0).
 
 ## Project layout
 
@@ -71,7 +75,9 @@ Get the latest build from [Releases](https://github.com/Dr-At0mic/Phone-Input/re
 
 Windows: the installer adds PhoneInput to the Start Menu and the desktop. To start it automatically when you sign in, tick **Start with Windows** in its tray menu.
 
-Linux support is **beta**: it has not yet been tested end to end on real hardware, so please report any issues. macOS and iOS are planned.
+Linux support is **beta**: it is tested in a virtual machine but not yet on real hardware, so please report any issues.
+
+iPhone support is **beta** and works through the browser (no app): it hasn't been tested on a real iPhone yet, so please report how it goes. An iOS app and macOS are planned.
 
 ## Updates
 
@@ -97,7 +103,7 @@ Requires JDK 17+ and the Android SDK (`local.properties` → `sdk.dir`).
 ./gradlew :composeApp:packageDistributionForCurrentOS   # MSI (needs WiX) / DEB / RPM
 ```
 
-The Android app has two builds of the same code: **github** (the APK on GitHub Releases, which updates itself from there) and **play** (for Google Play: Play delivers updates, so it has no self-updater and no install-packages permission). Both use the package name `app.phoneinput`; Google re-signs the Play build, so the two can't update each other. Privacy policy: [PRIVACY.md](PRIVACY.md).
+The Android app has three builds of the same code: **github** (the APK on GitHub Releases, which updates itself from there) and **play** (for Google Play: Play delivers updates, so it has no self-updater and no install-packages permission) and **fdroid** (no Google libraries and no self-updater; see `composeApp/packaging/fdroid/`). All use the package name `app.phoneinput`; Google and F-Droid sign their own builds, so they can't update each other. Privacy policy: [PRIVACY.md](PRIVACY.md).
 
 The Windows app is also built as a **Microsoft Store** package (`composeApp/packaging/msix/make-msix.ps1` after `createDistributable`; identity in `AppxManifest.xml`). It's the same app: when it runs from the Store package it turns off the GitHub updater (Check for updates opens its Store page) and uses Windows' Startup apps setting for "Start with Windows". CI uploads the `.aab` and `.msix` as separate `play-store` and `microsoft-store` artifacts; neither is attached to GitHub releases.
 
@@ -106,7 +112,7 @@ The Windows app is also built as a **Microsoft Store** package (`composeApp/pack
 - **Windows**: install the free [VB-CABLE](https://vb-audio.com/Cable/) driver (PhoneInput offers to download and launch VB-Audio's setup if it is missing). PhoneInput plays into *CABLE Input*; choose **CABLE Output (VB-Audio Virtual Cable)** as the microphone in other apps.
 - **Linux**: works out of the box on PipeWire desktops (Ubuntu 22.10+, Fedora, etc.) using the `pw-loopback`/`pw-cat` tools from `pipewire-bin`; on PulseAudio it uses `pactl`/`pacat` (package `pulseaudio-utils`). PhoneInput creates a **PhoneInput Microphone** source on start and removes it on exit.
 
-Allow PhoneInput through the firewall: UDP **5823** (audio) and **5824** (discovery), and TCP **5826** (screen sharing). TCP 5825 (USB) listens on 127.0.0.1 only. Windows asks the first time the app starts.
+Allow PhoneInput through the firewall: UDP **5823** (audio) and **5824** (discovery), TCP **5826** (screen sharing) and TCP **5827** (browser mic). TCP 5825 (USB) listens on 127.0.0.1 only. Windows asks the first time the app starts.
 
 ## Protocol (v2)
 
@@ -118,7 +124,7 @@ UDP; every packet starts with `P I <version=2> <type>`. Audio is 48 kHz mono s16
 - **Wi-Fi list**: computers on the same network appear automatically (UDP broadcast on 5824).
 - **USB**: turn on USB debugging on the phone and plug it in. The desktop finds `adb` (PATH, Android SDK, or downloads Google's platform-tools on request) and keeps `adb reverse tcp:5825 tcp:5825` in place; in the app choose **USB › Connect over USB**. The phone then talks to `127.0.0.1:5825`, carried over the cable as TCP with `<u16 length><packet>` framing (adb only forwards TCP). This also works over Wi-Fi debugging.
 - **Bluetooth**: pair the phone with the computer in the OS Bluetooth settings first. The desktop keeps an RFCOMM server open (JNA: Winsock `AF_BTH` on Windows, BlueZ sockets on Linux) and retries every 5 s while Bluetooth is off; in the app choose **Bluetooth** and pick the paired computer. Same `<u16 length><packet>` framing as USB. Windows publishes an SDP record for service UUID `5f1d6c2a-8b3e-4a7d-9c55-2e7b1f0a9d43`; BlueZ only takes SDP records over D-Bus, so on Linux the desktop binds the first free channel of 22–25 and the phone tries those. Bandwidth is ~100 KB/s (48 kHz mono PCM), which classic Bluetooth handles but with less headroom than Wi-Fi/USB.
-- **Audio path**: the phone offers Opus (Concentus, pure Java, low-delay CELT mode, 96 kbit/s) in Hello and the desktop picks it in HelloAck (optional trailing codec byte, so older builds fall back to PCM); toggle under Settings › Compression. USB/Bluetooth links write from a queue on their own thread (never blocking the mic), batch the backlog after a stall and drop the oldest past ~300 ms. The desktop jitter buffer adapts its depth to the measured arrival jitter (6 s window, 30–250 ms), trims back when the link calms, fills short Opus gaps with Opus concealment and fades out instead of cutting to silence.
+- **Audio path**: the phone offers Opus (Concentus, pure Java, low-delay CELT mode, 96 kbit/s) in Hello and the desktop picks it in HelloAck (optional trailing codec byte, so older builds fall back to PCM); choose under Settings › Audio quality. USB/Bluetooth links write from a queue on their own thread (never blocking the mic), batch the backlog after a stall and drop the oldest past ~300 ms. The desktop jitter buffer adapts its depth to the measured arrival jitter (6 s window, 30–250 ms), trims back when the link calms, fills short Opus gaps with Opus concealment and fades out instead of cutting to silence.
 - **Phone as speaker**: on the phone's Live screen, **Play computer audio here** asks the computer (SpeakerRequest, repeated every second) to send what it is playing. The desktop captures its default output only while some phone wants it — Windows: WASAPI loopback via JNA COM, following default-device changes; Linux: `parec` on `@DEFAULT_MONITOR@` — paces it at exactly one 10 ms frame (silence when idle), encodes stereo Opus 128 kbit/s once and sends it to each listening phone over its existing link. The phone decodes into the shared adaptive `JitterBuffer` and plays through a low-latency AudioTrack (media volume). The PC keeps playing through its own speakers too.
 - **No echo through screen sharing (Windows)**: the virtual mic is written to CABLE Input in WASAPI **exclusive** mode (24-bit stereo, ~40 ms buffer), which bypasses the Windows mixer, so loopback captures such as Discord Go Live / OBS desktop audio cannot pick up the voice and replay it to viewers. Falls back to shared Java Sound (logged) if another app holds CABLE Input or exclusive mode is disabled. "Play computer audio here" captures with process loopback of every app **except PhoneInput** (Windows 10 2004+; older Windows falls back to default-device loopback), so the phone never receives its own voice or the "Listen on this computer" monitor.
 

@@ -103,6 +103,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Android resets the default locale on a language change, which recreates this activity.
+        AppLocale.fixSystemDefault(this)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -195,7 +197,7 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
     fun connectFromLink(raw: String) {
         val info = PairingUri.parse(raw)
         if (info == null) {
-            StreamController.reportError(context.getString(app.phoneinput.R.string.native_qr_invalid))
+            StreamController.reportError(context.applicationContext.getString(app.phoneinput.R.string.native_qr_invalid))
             return
         }
         if (!StreamController.isStreaming) {
@@ -256,6 +258,8 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
         screen = dest.screen()
     }
 
+    val scanQr = rememberQrScanner(onResult = ::connectFromLink, onError = StreamController::reportError)
+
     Box(Modifier.fillMaxSize().background(PmColors.Bg).windowInsetsPadding(WindowInsets.safeDrawing)) {
         when (screen) {
             Screen.Connect -> ConnectScreen(
@@ -265,7 +269,7 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
                 onConnect = ::connect,
                 onScanQr = {
                     StreamController.clearError()
-                    QrPairing.scan(context, onResult = ::connectFromLink, onError = StreamController::reportError)
+                    scanQr()
                 },
                 qrBusy = qrBusy,
                 onOpenLive = { screen = Screen.Overview },

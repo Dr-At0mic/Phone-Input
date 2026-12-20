@@ -32,5 +32,15 @@ enum class AppLanguage(val tag: String, val nativeName: String) {
                 else -> System
             }
         }
+
+        /**
+         * The locale tag to load text in when following the system language. Text lookup only knows
+         * language + region, so Traditional Chinese outside Taiwan (Hong Kong, Macau, "zh-Hant") would get
+         * the Simplified text in values-zh; send it to the Traditional text in values-zh-rTW instead.
+         */
+        fun systemResourceTag(systemTag: String): String {
+            val parts = systemTag.replace('_', '-').split('-').map { it.lowercase() }
+            return if (of(systemTag) == ChineseTraditional && "tw" !in parts) ChineseTraditional.tag else systemTag
+        }
     }
 }

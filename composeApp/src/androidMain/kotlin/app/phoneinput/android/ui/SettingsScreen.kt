@@ -41,6 +41,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.phoneinput.android.AppSettings
+import app.phoneinput.android.AudioQuality
 import app.phoneinput.ui.AppLanguage
 import app.phoneinput.android.MicSource
 import app.phoneinput.BuildConfig
@@ -66,7 +67,8 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
     val aec by settings.echoCancellation.state.collectAsState()
     val agc by settings.autoGain.state.collectAsState()
     val reconnect by settings.autoReconnect.state.collectAsState()
-    val compression by settings.compression.state.collectAsState()
+    val quality by settings.audioQuality.collectAsState()
+    var qualityPickerOpen by remember { mutableStateOf(false) }
     val screenOn by settings.keepScreenOn.state.collectAsState()
     val restore by settings.restoreState.state.collectAsState()
     val pointer by settings.pointerSpeed.state.collectAsState()
@@ -87,6 +89,7 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
     var micPickerOpen by remember { mutableStateOf(false) }
     var languagePickerOpen by remember { mutableStateOf(false) }
     val language = remember { app.phoneinput.android.AppLocale.current(context) }
+    val backgroundRestricted = rememberBackgroundRestricted()
 
     CollapsingPage(stringResource(Res.string.common_settings), onBack = onBack) {
       Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
@@ -94,12 +97,7 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
         Group(stringResource(Res.string.settings_audio), 0, PmColors.Accent) {
             NavRow(stringResource(Res.string.common_microphone), subtitle = mic.localizedLabel(), onClick = { micPickerOpen = true })
             RowDivider()
-            SwitchRow(
-                stringResource(Res.string.settings_compression),
-                compression,
-                settings.compression::set,
-                subtitle = if (compression) stringResource(Res.string.settings_compression_on) else stringResource(Res.string.settings_compression_off),
-            )
+            NavRow(stringResource(Res.string.settings_audio_quality), subtitle = quality.label(), onClick = { qualityPickerOpen = true })
             RowDivider()
             NavRow(stringResource(Res.string.settings_noise_suppression), subtitle = stringResource(
                 Res.string.settings_ns_value,
@@ -163,6 +161,12 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
             SwitchRow(stringResource(Res.string.settings_keep_screen_on), screenOn, settings.keepScreenOn::set, subtitle = stringResource(Res.string.settings_keep_screen_summary))
             RowDivider()
             SwitchRow(stringResource(Res.string.settings_ui_haptics), uiHaptics, settings.uiHaptics::set, subtitle = stringResource(Res.string.settings_ui_haptics_summary))
+            RowDivider()
+            NavRow(
+                stringResource(Res.string.settings_background),
+                subtitle = stringResource(if (backgroundRestricted) Res.string.settings_background_off else Res.string.settings_background_on),
+                onClick = { app.phoneinput.android.BackgroundRun.request(context) },
+            )
         }
 
         Group(stringResource(Res.string.common_language), 5) {
@@ -185,7 +189,7 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
                     onClick = { if (update !is UpdateState.Disabled) AppUpdates.check(context) },
                 )
             } else {
-                NavRow(stringResource(Res.string.settings_version, BuildConfig.VERSION_NAME), subtitle = stringResource(Res.string.settings_google_play_updates))
+                NavRow(stringResource(Res.string.settings_version, BuildConfig.VERSION_NAME), subtitle = stringResource(if (BuildConfig.STORE == "fdroid") Res.string.settings_fdroid_updates else Res.string.settings_google_play_updates))
             }
         }
 
@@ -218,6 +222,25 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
                 nsPickerOpen = false
             },
             onDismiss = { nsPickerOpen = false },
+        )
+    }
+
+    if (qualityPickerOpen) {
+        ChoiceDialog(
+            title = stringResource(Res.string.settings_audio_quality),
+            options = AudioQuality.entries,
+            current = quality,
+            label = { it.label() },
+            description = { option -> stringResource(when (option) {
+                AudioQuality.Standard -> Res.string.settings_compression_on
+                AudioQuality.High -> Res.string.settings_quality_high_desc
+                AudioQuality.Uncompressed -> Res.string.settings_quality_uncompressed_desc
+            }) },
+            onPick = {
+                settings.setAudioQuality(it)
+                qualityPickerOpen = false
+            },
+            onDismiss = { qualityPickerOpen = false },
         )
     }
 
@@ -344,7 +367,7 @@ fun <T> ChoiceDialog(
                             .heightIn(min = 56.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .selectable(selected = option == current, role = Role.RadioButton, onClick = { onPick(option) })
-                            .padding(horizontal = 4.dp),
+                            .padding(horizontal = 4.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(
@@ -365,3 +388,10 @@ fun <T> ChoiceDialog(
         },
     )
 }
+
+@Composable
+private fun AudioQuality.label(): String = stringResource(when (this) {
+    AudioQuality.Standard -> Res.string.settings_quality_standard
+    AudioQuality.High -> Res.string.settings_quality_high
+    AudioQuality.Uncompressed -> Res.string.settings_quality_uncompressed
+})

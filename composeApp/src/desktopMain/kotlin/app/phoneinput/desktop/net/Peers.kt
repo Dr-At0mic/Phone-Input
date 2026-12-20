@@ -14,7 +14,7 @@ import java.net.DatagramSocket
 import java.net.InetSocketAddress
 import java.net.Socket
 
-enum class Transport(val label: String) { WiFi("Wi-Fi"), Usb("USB"), Bluetooth("Bluetooth") }
+enum class Transport(val label: String) { WiFi("Wi-Fi"), Usb("USB"), Bluetooth("Bluetooth"), Browser("Browser") }
 
 /** Where a session's packets come from and replies go to. */
 sealed interface Peer {

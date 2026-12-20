@@ -25,6 +25,9 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -137,17 +140,20 @@ fun PmCard(
 @Composable
 fun StatTile(label: String, value: String, modifier: Modifier = Modifier, mono: Boolean = true) {
     Column(
-        modifier.clip(RoundedCornerShape(18.dp)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(18.dp)).padding(horizontal = 14.dp, vertical = 14.dp),
+        modifier.clip(RoundedCornerShape(18.dp)).background(PmColors.Surface).border(1.dp, PmColors.Border, RoundedCornerShape(18.dp)).padding(horizontal = 12.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(label, color = PmColors.TextMuted, fontSize = 12.sp)
-        Text(
+        // Shrinks instead of cutting off: three of these share a phone's width.
+        BasicText(
             value,
-            color = PmColors.Text,
-            fontSize = if (mono) 18.sp else 16.sp,
-            fontWeight = if (mono) FontWeight.Medium else FontWeight.SemiBold,
-            fontFamily = if (mono) PmMono else null,
+            style = LocalTextStyle.current.merge(
+                color = PmColors.Text,
+                fontWeight = if (mono) FontWeight.Medium else FontWeight.SemiBold,
+                fontFamily = if (mono) PmMono else null,
+            ),
             maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 11.sp, maxFontSize = if (mono) 18.sp else 16.sp, stepSize = 0.5.sp),
         )
     }
 }

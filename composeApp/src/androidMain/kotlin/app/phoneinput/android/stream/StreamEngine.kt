@@ -99,6 +99,9 @@ class StreamEngine(
     @Volatile private var hostEnded = false
     @Volatile private var lastPongMs = 0L
     @Volatile private var rttMs: Int? = null
+    /** The computer's buffer and loss for this phone's audio, from its Pongs (newer computers, active mic only). */
+    @Volatile private var hostBufferMs: Int? = null
+    @Volatile private var hostLossPercent: Float? = null
 
     /** A link being opened off the capture thread, and the result for the capture thread to pick up. */
     @Volatile private var opening = false
@@ -146,7 +149,8 @@ class StreamEngine(
             Log.i(TAG, "Streaming to ${host.name} at ${host.key} over ${host.transport.label} as \"$deviceName\" (session $sessionId)")
 
             val frame = ShortArray(PhoneInputProtocol.FRAME_SAMPLES)
-            val codecs = if (settings.compression.value) Codec.Pcm.bit or Codec.Opus.bit else Codec.Pcm.bit
+            val quality = settings.audioQuality.value
+            val codecs = if (quality.opusBitrate != null) Codec.Pcm.bit or Codec.Opus.bit else Codec.Pcm.bit
             var encoder: OpusEncoder? = null
             val encoded = ByteArray(MAX_OPUS_BYTES)
             val history = LevelHistory(48)
@@ -283,7 +287,7 @@ class StreamEngine(
                 }
                 if (l != null && acked && micOn) {
                     if (codec == Codec.Opus) {
-                        val enc = encoder ?: newEncoder().also { encoder = it }
+                        val enc = encoder ?: newEncoder(quality.opusBitrate ?: PhoneInputProtocol.OPUS_BITRATE).also { encoder = it }
                         if (resetEncoder) {
                             enc.resetState()
                             resetEncoder = false
@@ -307,18 +311,18 @@ class StreamEngine(
                     speakerSent = wantSpeaker
                 }
                 if (l != null && now - lastPing >= 1_000) {
-                    l.send(Packet.Ping(sessionId, now))
+                    l.send(Packet.Ping(sessionId, now, rttMs))
                     if (acked) l.send(Packet.SpeakerRequest(sessionId, wantSpeaker))
                     lastPing = now
                 }
 
                 if (rejected) {
-                    error = context.getString(R.string.busy, host.displayName(context))
+                    error = if (host.usb) context.getString(R.string.busy_usb) else context.getString(R.string.busy, host.displayName(context))
                     endedByUser = false
                     break
                 }
                 if (hostEnded) {
-                    error = context.getString(R.string.session_ended, host.displayName(context))
+                    error = if (host.usb) context.getString(R.string.session_ended_usb) else context.getString(R.string.session_ended, host.displayName(context))
                     endedByUser = false
                     break
                 }
@@ -361,6 +365,7 @@ class StreamEngine(
                     StreamController.update {
                         it.copy(
                             link = link, levelDb = db, levels = levels, rttMs = rttMs, codec = codec.takeIf { acked },
+                            hostBufferMs = hostBufferMs, hostLossPercent = hostLossPercent,
                             quietSinceMs = if (it.muted) 0L else quietSince,
                         )
                     }
@@ -448,6 +453,8 @@ class StreamEngine(
                     val now = SystemClock.elapsedRealtime()
                     lastPongMs = now
                     rttMs = (now - p.timestampMs).toInt()
+                    hostBufferMs = p.bufferMs
+                    hostLossPercent = p.lossPermille?.let { it / 10f }
                 }
                 is Packet.State -> if (p.sessionId == sessionId && p.active != activeOnHost) {
                     Log.i(TAG, if (p.active) "Computer is now using this device" else "On standby: computer is using another device")
@@ -484,8 +491,8 @@ class StreamEngine(
     }
 
     /** Low-delay Opus (CELT only, 2.5 ms look-ahead): the codec adds almost nothing to latency. */
-    private fun newEncoder() = OpusEncoder(PhoneInputProtocol.SAMPLE_RATE, PhoneInputProtocol.CHANNELS, OpusApplication.OPUS_APPLICATION_RESTRICTED_LOWDELAY).apply {
-        bitrate = PhoneInputProtocol.OPUS_BITRATE
+    private fun newEncoder(bitrate: Int) = OpusEncoder(PhoneInputProtocol.SAMPLE_RATE, PhoneInputProtocol.CHANNELS, OpusApplication.OPUS_APPLICATION_RESTRICTED_LOWDELAY).apply {
+        this.bitrate = bitrate
         complexity = 6
     }
 

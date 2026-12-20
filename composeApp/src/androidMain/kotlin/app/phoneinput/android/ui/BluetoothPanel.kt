@@ -102,7 +102,15 @@ fun BluetoothPanel(modifier: Modifier, enabled: Boolean, onConnect: (Host) -> Un
                 Hint(stringResource(Res.string.connection_bluetooth_off))
                 AccentButton(
                     stringResource(Res.string.connection_turn_on_bluetooth),
-                    onClick = { runCatching { context.startActivity(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)) } },
+                    onClick = {
+                        // Android 12+ needs "Nearby devices" to ask; without it, open Bluetooth settings instead.
+                        val canAsk = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                            context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+                        runCatching {
+                            if (canAsk) context.startActivity(Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE))
+                            else context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                        }
+                    },
                     icon = PmIcons.Bluetooth,
                     modifier = Modifier.fillMaxWidth(),
                 )
