@@ -1,0 +1,3 @@
+• New, EXPERIMENTAL: use your phone as a game controller, with layouts you can edit and share, tilt steering, gyro aiming and vibration. Up to 4 phones for 4 players. It is still being tested, so some games may not work well.
+• Fixed: after the computer app restarted, the phone could stay connected while its mouse and keyboard did nothing.
+Update the computer app to 1.7.0 too.

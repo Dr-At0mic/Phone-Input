@@ -116,7 +116,7 @@ fun PcViewerScreen(host: Host, deviceName: String, stream: StreamUiState, onSpea
 
 /** Landscape, no status or navigation bars, while the viewer is open. */
 @Composable
-private fun Immersive() {
+internal fun Immersive() {
     val activity = LocalActivity.current ?: return
     DisposableEffect(activity) {
         val before = activity.requestedOrientation

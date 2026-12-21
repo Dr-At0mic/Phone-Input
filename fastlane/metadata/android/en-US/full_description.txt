@@ -5,6 +5,7 @@
 <li><b>Speaker</b>: play the computer's sound on the phone.</li>
 <li><b>Mouse</b>: touchpad with gestures, gyroscope air mouse and a presentation remote.</li>
 <li><b>Keyboard</b>: live typing plus PC keys (Esc, Tab, arrows, F1–F12, Ctrl/Alt/Win/Shift).</li>
+<li><b>Game controller (experimental)</b>: an Xbox-style controller with layouts you can edit and share, tilt steering, gyro aiming and rumble.</li>
 <li><b>Screen sharing, both ways</b>: see and use the phone from the computer, or the computer from the phone.</li>
 </ul>
 

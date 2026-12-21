@@ -1,8 +1,8 @@
 # PhoneInput privacy policy
 
-_Last updated: 20 December 2026_
+_Last updated: 21 December 2026_
 
-PhoneInput is a free, open-source app (GPL-3.0) that lets you use your Android phone as a microphone, speaker, mouse and keyboard for your own computer, and lets the phone and the computer show and control each other's screens. It has no accounts, no ads, no analytics and no trackers. The developer does not collect, receive or store any of your data.
+PhoneInput is a free, open-source app (GPL-3.0) that lets you use your Android phone as a microphone, speaker, mouse, keyboard and game controller for your own computer, and lets the phone and the computer show and control each other's screens. It has no accounts, no ads, no analytics and no trackers. The developer does not collect, receive or store any of your data.
 
 ## Microphone audio
 
@@ -18,6 +18,7 @@ PhoneInput is a free, open-source app (GPL-3.0) that lets you use your Android p
 - While you use the Mouse or Keyboard screens, the phone sends your touches, pointer movements, button and key presses, and the text you type **directly to the computer you connected to**, over the same connection as the audio. Nothing is sent to the developer or to any server.
 - The computer applies them as they arrive (Windows: SendInput; Linux: uinput). Typed text and key presses are not recorded or saved on the phone or the computer, and they are not written to the log file.
 - The air mouse reads the phone's gyroscope only while the air mouse is in use, to move the pointer. The readings are turned into pointer movement on the phone and are not saved.
+- **Game controller:** the phone sends button presses and stick positions the same way, and only after you clicked **Allow** on the computer. If you turn on aiming or steering by moving the phone, it reads the gyroscope and motion sensor while the controller is open and turns them into stick positions on the phone; the readings are not saved or sent. The layouts you make stay on the phone. A layout you share, as a QR code or link, holds only the layout and its name.
 - The Copy, Paste and similar shortcuts send key presses (such as Ctrl+C) to the computer. These shortcuts do not read either device's clipboard. The one place PhoneInput reads a clipboard is Ctrl+V in the phone window, described under Screen sharing.
 
 ## Screen sharing and control
@@ -57,7 +58,7 @@ The "Scan QR" button uses the Google Play services code scanner. Google Play ser
 
 - Between your phone and your computer, as described above.
 - **Version from GitHub only:** the phone app downloaded from GitHub checks `api.github.com` for new releases and downloads updates from GitHub. GitHub receives the usual request information, such as your IP address, under [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). The **Google Play version does not do this**: Google Play delivers its updates. Neither does the F-Droid version: F-Droid delivers its updates.
-- **Computer app:** the version downloaded from GitHub checks GitHub for updates; the **Microsoft Store version** gets its updates from the Microsoft Store instead. When you choose to install a helper, it downloads the VB-Audio virtual cable from vb-audio.com or Google's Android platform-tools (for USB) from Google.
+- **Computer app:** the version downloaded from GitHub checks GitHub for updates; the **Microsoft Store version** gets its updates from the Microsoft Store instead. When you choose to install a helper, it downloads the VB-Audio virtual cable from vb-audio.com, Google's Android platform-tools (for USB) from Google, or the ViGEmBus controller driver from GitHub.
 
 ## Children
 

@@ -24,6 +24,7 @@ import app.phoneinput.audio.SpeechDetector
 import app.phoneinput.audio.SpectralNoiseSuppressor
 import app.phoneinput.protocol.Codec
 import app.phoneinput.protocol.Packet
+import app.phoneinput.protocol.PadStatus
 import app.phoneinput.protocol.PhoneInputProtocol
 import io.github.jaredmdobson.concentus.OpusApplication
 import io.github.jaredmdobson.concentus.OpusEncoder
@@ -274,6 +275,7 @@ class StreamEngine(
                 }
                 if (l != null && acked) InputChannel.attach(l, sessionId) else InputChannel.detach()
                 if (l != null && acked) ScreenChannel.attach(l, sessionId) else ScreenChannel.detach()
+                if (l != null && acked) GamepadChannel.attach(l, sessionId) else GamepadChannel.detach()
                 // Mouse and keyboard: ask while a control screen is open and the computer hasn't answered for good.
                 if (l != null && acked) {
                     val st = StreamController.state.value
@@ -383,6 +385,7 @@ class StreamEngine(
             StreamController.micCapturing = false
             InputChannel.detach()
             ScreenChannel.detach()
+            GamepadChannel.detach()
             StreamController.update { it.copy(screenAsk = null, screenShared = false, screenPaused = false) }
             speakerPlayer?.release()
             speakerPlayer = null
@@ -440,7 +443,11 @@ class StreamEngine(
                 is Packet.HelloAck -> if (p.sessionId == sessionId) {
                     Log.i(TAG, "HelloAck accepted=${p.accepted} codec=${p.codec} via $link")
                     if (p.accepted) {
-                        if (!acked) resetEncoder = true // the computer may have started a fresh decoder
+                        if (!acked) {
+                            resetEncoder = true // the computer may have started a fresh decoder
+                            // It may also have restarted and forgotten that this phone may control it.
+                            if (StreamController.state.value.inputAccess == InputAccess.Allowed) InputChannel.ask()
+                        }
                         codec = p.codec
                         lastPongMs = SystemClock.elapsedRealtime()
                         acked = true
@@ -479,6 +486,12 @@ class StreamEngine(
                         StreamController.update { it.copy(inputAccess = p.access, inputMessage = p.message) }
                     }
                 }
+                is Packet.PadInfo -> if (p.sessionId == sessionId) {
+                    if (p.status == PadStatus.NotAllowed) InputChannel.ask() // the request above got lost
+                    GamepadChannel.onPacket(p)
+                }
+                is Packet.PadRumble -> if (p.sessionId == sessionId) GamepadChannel.onPacket(p)
+                is Packet.PadPing -> if (p.sessionId == sessionId) GamepadChannel.onPacket(p)
                 is Packet.ScreenAsk -> if (p.sessionId == sessionId) onScreenAskPacket(p)
                 is Packet.ScreenState -> if (p.sessionId == sessionId) onScreenStatePacket(p)
                 is Packet.Bye -> if (p.sessionId == sessionId) {

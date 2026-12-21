@@ -9,7 +9,7 @@ plugins {
 }
 
 /** App version for the APK and desktop installers; CI passes the tag (v1.2.3 → 1.2.3) with -PappVersion. */
-val appVersion = (findProperty("appVersion") as String?)?.removePrefix("v") ?: "1.6.0"
+val appVersion = (findProperty("appVersion") as String?)?.removePrefix("v") ?: "1.7.0"
 
 /** JavaCPP platform of the machine building the desktop app (installers are built on each OS). */
 val nativePlatform: String = run {
@@ -67,6 +67,8 @@ kotlin {
             // Google's code scanner is added per build below (github, play); F-Droid uses an open-source one.
             // The code scanner pulls in androidx.fragment 1.0.0, which Play flags as outdated; force a current one.
             implementation(libs.androidx.fragment)
+            // Draws the QR code that shares a controller layout.
+            implementation(libs.zxing.core)
             implementation(libs.concentus)
         }
         // Halo fonts (OFL, see src/commonFonts/fonts/licenses): classpath resources on desktop, assets on Android.

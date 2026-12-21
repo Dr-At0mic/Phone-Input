@@ -45,6 +45,7 @@ import app.phoneinput.protocol.Keys
 import app.phoneinput.protocol.Mods
 import app.phoneinput.protocol.MouseButton
 import app.phoneinput.ui.components.BarIconButton
+import app.phoneinput.ui.components.ExperimentalTag
 import app.phoneinput.ui.components.IconTile
 import app.phoneinput.ui.components.LevelMeter
 import app.phoneinput.ui.components.OutlineButton
@@ -95,7 +96,7 @@ private fun quickActions() = listOf(
 )
 
 @Composable
-fun OverviewScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, onOpen: (Dest) -> Unit, onSettings: () -> Unit) {
+fun OverviewScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, onOpen: (Dest) -> Unit, onGamepad: () -> Unit, onSettings: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (wide && maxWidth >= 840.dp) {
             // Tablet landscape: hub on the left, a big touchpad on the right.
@@ -110,8 +111,9 @@ fun OverviewScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, 
                     }
                     MicHero(stream, settings, onOpen, Modifier.rise(1))
                     SpeakerRow(stream, settings, Modifier.rise(2))
-                    QuickActionsBlock(stream, Modifier.rise(3))
-                    DisconnectButton(Modifier.rise(4))
+                    GamepadRow(onGamepad, Modifier.rise(3))
+                    QuickActionsBlock(stream, Modifier.rise(4))
+                    DisconnectButton(Modifier.rise(5))
                 }
                 ControlGate(stream, Modifier.weight(1f).fillMaxHeight().rise(1)) {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -137,10 +139,11 @@ fun OverviewScreen(stream: StreamUiState, settings: AppSettings, wide: Boolean, 
                         ControlTile(Dest.Mouse, stringResource(Res.string.common_mouse), stringResource(Res.string.connection_mouse_hint), PmIcons.Mouse, stream, onOpen, Modifier.weight(1f).rise(2))
                         ControlTile(Dest.Keyboard, stringResource(Res.string.common_keyboard), stringResource(Res.string.connection_keyboard_hint), PmIcons.Keyboard, stream, onOpen, Modifier.weight(1f).rise(3))
                     }
+                    GamepadRow(onGamepad, Modifier.rise(4))
                     Spacer(Modifier.height(14.dp))
-                    QuickActionsBlock(stream, Modifier.rise(4))
+                    QuickActionsBlock(stream, Modifier.rise(5))
                     Spacer(Modifier.height(14.dp))
-                    DisconnectButton(Modifier.rise(5))
+                    DisconnectButton(Modifier.rise(6))
                 }
             }
         }
@@ -236,6 +239,24 @@ private fun ControlTile(dest: Dest, title: String, hint: String, icon: ImageVect
         Spacer(Modifier.weight(1f).heightIn(min = 18.dp))
         Text(title, color = PmColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Text(if (stream.inputAccess == null) hint else status, color = if (stream.inputAccess == null) PmColors.TextMuted else color, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Opens the full-screen game controller. */
+@Composable
+private fun GamepadRow(onOpen: () -> Unit, modifier: Modifier) {
+    PmTile(onClick = onOpen, modifier = modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            IconTile(PmIcons.Gamepad, size = 42.dp, tint = PmColors.Iris, background = PmColors.IrisBg)
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(Res.string.pad_title), color = PmColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    ExperimentalTag(stringResource(Res.string.pad_experimental))
+                }
+                Text(stringResource(Res.string.pad_hint), color = PmColors.TextMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Icon(PmIcons.Chevron, contentDescription = null, tint = PmColors.TextFaint, modifier = Modifier.size(20.dp))
+        }
     }
 }
 

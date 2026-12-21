@@ -56,6 +56,7 @@ import app.phoneinput.protocol.InputAction
 import app.phoneinput.protocol.Keys
 import app.phoneinput.protocol.Mods
 import app.phoneinput.ui.components.AccentButton
+import app.phoneinput.ui.components.OutlineButton
 import app.phoneinput.ui.components.BarIconButton
 import app.phoneinput.ui.components.StatusChip
 import app.phoneinput.ui.icons.PmIcons
@@ -381,10 +382,11 @@ private fun controlBlockText(stream: StreamUiState, nowMs: Long): Pair<String, S
 
 /**
  * Wraps a screen that sends mouse or keyboard input: asks the computer for control while it's
- * shown, and covers the content with the reason while control isn't allowed.
+ * shown, and covers the content with the reason while control isn't allowed. [onClose] adds a
+ * way out for full-screen content.
  */
 @Composable
-fun ControlGate(stream: StreamUiState, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun ControlGate(stream: StreamUiState, modifier: Modifier = Modifier, onClose: (() -> Unit)? = null, content: @Composable () -> Unit) {
     DisposableEffect(Unit) {
         InputChannel.want(true)
         onDispose { InputChannel.want(false) }
@@ -415,6 +417,7 @@ fun ControlGate(stream: StreamUiState, modifier: Modifier = Modifier, content: @
                     if (stream.inputAccess == InputAccess.Denied || stream.inputAccess == InputAccess.Unavailable) {
                         AccentButton(stringResource(Res.string.settings_ask_again), onClick = InputChannel::ask, modifier = Modifier.padding(top = 6.dp), container = PmColors.Iris, content = PmColors.OnIris, height = 48.dp)
                     }
+                    if (onClose != null) OutlineButton(stringResource(Res.string.pad_leave), onClick = onClose, height = 48.dp)
                 }
             }
         }

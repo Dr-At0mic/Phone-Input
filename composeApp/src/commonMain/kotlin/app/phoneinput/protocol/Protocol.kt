@@ -183,6 +183,24 @@ sealed class Packet {
 
     /** Phone → computer: the phone's own sound (Opus, like [SpeakerAudio]) to play on the computer. */
     class PhoneAudio(val sessionId: Int, val seq: Int, val data: ByteArray) : Packet()
+
+    /**
+     * Phone → desktop: this phone wants a virtual controller ([on]) or is done with it. Repeated every
+     * second while the controller screen is open.
+     */
+    data class PadRequest(val sessionId: Int, val on: Boolean) : Packet()
+
+    /** Phone → desktop: the controller's whole state. [seq] is 16-bit, wrapping; older ones are ignored. */
+    data class PadUpdate(val sessionId: Int, val seq: Int, val state: PadState) : Packet()
+
+    /** Desktop → phone: answer to [PadRequest]. [player]: 1–4, or 0 when unknown. */
+    data class PadInfo(val sessionId: Int, val status: PadStatus, val player: Int, val message: String) : Packet()
+
+    /** Desktop → phone: vibration from the game (0..255 each); repeated while it lasts. */
+    data class PadRumble(val sessionId: Int, val strong: Int, val weak: Int) : Packet()
+
+    /** Measures the controller's delay: the desktop sends the packet back at once. */
+    data class PadPing(val sessionId: Int, val timestampNs: Long) : Packet()
 }
 
 object PacketCodec {
@@ -211,6 +229,11 @@ object PacketCodec {
     private const val TYPE_SCREEN_COMMAND = 20
     private const val TYPE_SCREEN_OFFER = 21
     private const val TYPE_PHONE_AUDIO = 22
+    private const val TYPE_PAD_REQUEST = 23
+    private const val TYPE_PAD_UPDATE = 24
+    private const val TYPE_PAD_INFO = 25
+    private const val TYPE_PAD_RUMBLE = 26
+    private const val TYPE_PAD_PING = 27
 
     private const val EV_BUTTON = 1
     private const val EV_KEY = 2
@@ -360,6 +383,42 @@ object PacketCodec {
                 w.i32(packet.seq)
                 w.bytes(packet.data)
             }
+            is Packet.PadRequest -> {
+                w.u8(TYPE_PAD_REQUEST)
+                w.i32(packet.sessionId)
+                w.u8(if (packet.on) 1 else 0)
+            }
+            is Packet.PadUpdate -> {
+                w.u8(TYPE_PAD_UPDATE)
+                w.i32(packet.sessionId)
+                w.u16(packet.seq and 0xFFFF)
+                val s = packet.state
+                w.u16(s.buttons)
+                w.s16(s.lx)
+                w.s16(s.ly)
+                w.s16(s.rx)
+                w.s16(s.ry)
+                w.u8(s.lt)
+                w.u8(s.rt)
+            }
+            is Packet.PadInfo -> {
+                w.u8(TYPE_PAD_INFO)
+                w.i32(packet.sessionId)
+                w.u8(packet.status.code)
+                w.u8(packet.player)
+                w.longStr(packet.message)
+            }
+            is Packet.PadRumble -> {
+                w.u8(TYPE_PAD_RUMBLE)
+                w.i32(packet.sessionId)
+                w.u8(packet.strong)
+                w.u8(packet.weak)
+            }
+            is Packet.PadPing -> {
+                w.u8(TYPE_PAD_PING)
+                w.i32(packet.sessionId)
+                w.i64(packet.timestampNs)
+            }
         }
         return w.toByteArray()
     }
@@ -419,6 +478,14 @@ object PacketCodec {
                     val f = r.u8()
                     Packet.ScreenCommand(id, f and 1 != 0, f and 2 != 0, f and 4 != 0)
                 }
+                TYPE_PAD_REQUEST -> Packet.PadRequest(r.i32(), r.u8() == 1)
+                TYPE_PAD_UPDATE -> Packet.PadUpdate(
+                    r.i32(), r.u16(),
+                    PadState(buttons = r.u16(), lx = r.s16(), ly = r.s16(), rx = r.s16(), ry = r.s16(), lt = r.u8(), rt = r.u8()),
+                )
+                TYPE_PAD_INFO -> Packet.PadInfo(r.i32(), PadStatus.of(r.u8()), r.u8(), r.longStr())
+                TYPE_PAD_RUMBLE -> Packet.PadRumble(r.i32(), r.u8(), r.u8())
+                TYPE_PAD_PING -> Packet.PadPing(r.i32(), r.i64())
                 else -> null
             }
         }

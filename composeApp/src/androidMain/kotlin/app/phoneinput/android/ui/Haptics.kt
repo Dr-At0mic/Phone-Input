@@ -6,6 +6,7 @@ import android.media.AudioFormat
 import android.media.AudioTrack
 import android.os.Build
 import android.os.SystemClock
+import android.os.VibrationAttributes
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -99,6 +100,44 @@ object Buzzer {
         val a = if (amplitude) amps else IntArray(amps.size) { if (amps[it] == 0) 0 else VibrationEffect.DEFAULT_AMPLITUDE }
         v.vibrate(VibrationEffect.createWaveform(timings, a, -1))
     }
+
+    private var rumbleLevel = 0
+    private var rumbleAtMs = 0L
+
+    /** A game's vibration, 0..255 per motor. It ends by itself unless repeated; 0 stops it. */
+    @Synchronized
+    fun rumble(strong: Int, weak: Int) {
+        val v = vibrator ?: return
+        // The small motor feels lighter than the big one.
+        val level = maxOf(strong, weak * 6 / 10).coerceIn(0, 255)
+        val now = SystemClock.uptimeMillis()
+        // Motors without strength control would buzz fully for the faintest effect.
+        val on = level > if (amplitude) 0 else 60
+        if (!on) {
+            if (rumbleLevel != 0) v.cancel()
+            rumbleLevel = 0
+            return
+        }
+        if (level == rumbleLevel && now - rumbleAtMs < RUMBLE_MS / 2) return
+        rumbleLevel = level
+        rumbleAtMs = now
+        val effect = VibrationEffect.createOneShot(RUMBLE_MS, if (amplitude) level else VibrationEffect.DEFAULT_AMPLITUDE)
+        // Part of the game, so it doesn't depend on the phone's touch feedback setting.
+        if (Build.VERSION.SDK_INT >= 33) {
+            v.vibrate(effect, VibrationAttributes.createForUsage(VibrationAttributes.USAGE_MEDIA))
+        } else {
+            @Suppress("DEPRECATION")
+            v.vibrate(effect, AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build())
+        }
+    }
+
+    /** A controller button; skipped while the game vibrates, as it would cut that off. */
+    @Synchronized
+    fun padTick() {
+        if (rumbleLevel == 0 || SystemClock.uptimeMillis() - rumbleAtMs > RUMBLE_MS) once(9, 90)
+    }
+
+    private const val RUMBLE_MS = 700L
 
     private var lastNotchMs = 0L
     private var clickPrimitive: Boolean? = null

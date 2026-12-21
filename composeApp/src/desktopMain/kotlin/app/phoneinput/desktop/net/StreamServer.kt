@@ -5,10 +5,12 @@ import app.phoneinput.audio.BufferMode
 import app.phoneinput.audio.JitterBuffer
 import app.phoneinput.desktop.Log
 import app.phoneinput.desktop.input.InputRouter
+import app.phoneinput.desktop.pad.PadRouter
 import app.phoneinput.protocol.Codec
 import app.phoneinput.protocol.InputAccess
 import app.phoneinput.protocol.Packet
 import app.phoneinput.protocol.PacketCodec
+import app.phoneinput.protocol.PadStatus
 import app.phoneinput.protocol.PhoneInputProtocol
 import io.github.jaredmdobson.concentus.OpusDecoder
 import io.github.jaredmdobson.concentus.OpusException
@@ -111,6 +113,14 @@ class StreamServer(
     /** Injects mouse and keyboard input; null where this OS isn't supported. */
     @Volatile
     var input: InputRouter? = null
+
+    /** Virtual game controllers; null where this OS isn't supported. */
+    @Volatile
+    var pads: PadRouter? = null
+        set(value) {
+            field = value
+            value?.send = { id, p -> sendTo(id, p) }
+        }
 
     /** Phones (by install id) the user allowed to control this computer before. */
     @Volatile
@@ -294,6 +304,17 @@ class StreamServer(
                     sendControlState(s, from)
                 }
             }
+            is Packet.PadUpdate -> {
+                val s = sessions[packet.sessionId] ?: return
+                s.lastSeenMs = now
+                if (s.control == InputAccess.Allowed) pads?.update(s.id, packet.seq, packet.state)
+            }
+            is Packet.PadRequest -> {
+                val s = sessions[packet.sessionId] ?: return
+                s.lastSeenMs = now
+                onPadRequest(s, packet.on, from)
+            }
+            is Packet.PadPing -> if (sessions.containsKey(packet.sessionId)) send(packet, from)
             is Packet.ScreenAnswer -> {
                 val s = sessions[packet.sessionId] ?: return
                 s.lastSeenMs = now
@@ -343,6 +364,24 @@ class StreamServer(
         sendControlState(s, from)
     }
 
+    /** A controller needs the same permission as the mouse and keyboard. */
+    private fun onPadRequest(s: Session, on: Boolean, from: Peer) {
+        val router = pads
+        if (!on) {
+            router?.release(s.id)
+            return
+        }
+        val info = synchronized(lock) {
+            when {
+                sessions[s.id] !== s -> return
+                router == null -> Packet.PadInfo(s.id, PadStatus.Unsupported, 0, "")
+                s.control != InputAccess.Allowed -> Packet.PadInfo(s.id, PadStatus.NotAllowed, 0, "")
+                else -> router.request(s.id)
+            }
+        }
+        send(info, from)
+    }
+
     private fun sendControlState(s: Session, to: Peer) {
         val access = s.control ?: InputAccess.Pending
         val message = if (access == InputAccess.Unavailable) input?.unavailableReason().orEmpty() else ""
@@ -355,7 +394,10 @@ class StreamServer(
             val s = sessions[sessionId] ?: return
             s.control = if (allowed) InputAccess.Allowed else InputAccess.Denied
             if (!allowed) s.deniedAtMs = clock()
-            if (!allowed) input?.release(s.id)
+            if (!allowed) {
+                input?.release(s.id)
+                pads?.release(s.id)
+            }
             s.clientId?.let { onTrustChanged(it, s.name, allowed) }
             Log.i("${s.name} ${if (allowed) "may" else "may not"} control the mouse and keyboard")
             publish()
@@ -555,6 +597,7 @@ class StreamServer(
     private fun remove(s: Session, reason: String, notify: Boolean = true) {
         sessions.remove(s.id)
         input?.release(s.id)
+        pads?.release(s.id)
         Log.i("Device ${s.name} $reason")
         offline.remove(s.key)
         offline[s.key] = Device(s.id, s.name, s.peer.label, s.peer.transport, s.codec, connected = false, active = false, connectedAtMs = s.startedAtMs, lastSeenMs = s.lastSeenMs)

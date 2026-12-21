@@ -73,6 +73,7 @@ import app.phoneinput.ui.components.UpdateBanner
 import app.phoneinput.ui.components.summary
 import app.phoneinput.update.UpdateState
 import app.phoneinput.desktop.net.StreamServer
+import app.phoneinput.desktop.pad.ViGEmInstaller
 import app.phoneinput.desktop.win.StorePackage
 import app.phoneinput.protocol.PhoneInputProtocol
 import app.phoneinput.ui.components.AccentButton
@@ -97,6 +98,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.graphicsLayer
+import app.phoneinput.ui.components.ExperimentalTag
 import app.phoneinput.ui.components.IconTile
 import app.phoneinput.ui.components.PulseDot
 import app.phoneinput.ui.components.PulseRings
@@ -362,6 +364,7 @@ private fun MainPane(state: DesktopState, controller: DesktopController, onWirel
         ShareCards(state, controller)
         state.controlRequests.forEach { key(it.sessionId) { Box(Modifier.rise(0)) { ControlRequest(it, controller) } } }
         if (state.inputUnavailable) InputSetup(state, controller)
+        if (state.padDriverWanted || state.padDriverInstall != InstallState.Idle) PadDriverCard(state, controller)
         ControlCard(state, controller)
         if (state.outputError) Banner(stringResource(Res.string.desktop_output_error, state.virtualMic.displayName()), PmColors.Warn)
         if (state.active == null) {
@@ -686,6 +689,57 @@ private fun InputSetup(state: DesktopState, controller: DesktopController) {
     }
 }
 
+/** Windows: a phone opened its game controller, which needs the ViGEmBus driver. */
+@Composable
+private fun PadDriverCard(state: DesktopState, controller: DesktopController) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(PmRadius.Tile))
+            .background(PmColors.IrisBg)
+            .border(1.dp, PmColors.IrisLine, RoundedCornerShape(PmRadius.Tile))
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            IconTile(PmIcons.Gamepad, size = 40.dp, tint = PmColors.Iris, background = PmColors.Bg.copy(alpha = 0.5f))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(Res.string.pad_desktop_wanted), color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
+                    ExperimentalTag(stringResource(Res.string.pad_experimental))
+                }
+                Text(stringResource(Res.string.pad_desktop_driver_hint), color = PmColors.IrisSoft.copy(alpha = 0.8f), fontSize = 12.sp, lineHeight = 18.sp)
+            }
+        }
+        when (val install = state.padDriverInstall) {
+            is InstallState.Downloading, InstallState.WaitingForSetup -> {
+                val progress = (install as? InstallState.Downloading)?.progress
+                Text(
+                    stringResource(if (install is InstallState.Downloading) Res.string.pad_desktop_downloading else Res.string.pad_desktop_setup),
+                    color = PmColors.Text, fontSize = 13.sp,
+                )
+                if (progress != null) {
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = PmColors.Iris, trackColor = PmColors.IrisLine)
+                } else {
+                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = PmColors.Iris, trackColor = PmColors.IrisLine)
+                }
+            }
+            InstallState.NeedsRestart -> {
+                Banner(stringResource(Res.string.pad_desktop_restart), PmColors.Warn)
+                TextLink(stringResource(Res.string.desktop_check_again), onClick = controller::recheckPadDriver)
+            }
+            is InstallState.Failed, InstallState.Idle -> {
+                if (install is InstallState.Failed) Banner(install.message, PmColors.Danger)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    AccentButton(stringResource(Res.string.pad_desktop_install), onClick = controller::installPadDriver, height = 40.dp, container = PmColors.Iris, content = PmColors.OnIris)
+                    TextLink(stringResource(Res.string.desktop_check_again), onClick = controller::recheckPadDriver)
+                    TextLink(stringResource(Res.string.pad_desktop_about), onClick = { controller.openUrl(ViGEmInstaller.INFO_URL) })
+                }
+            }
+        }
+    }
+}
+
 /** Phones currently allowed to control the mouse and keyboard, each with a way to stop it. */
 @Composable
 private fun ControlCard(state: DesktopState, controller: DesktopController) {
@@ -698,15 +752,24 @@ private fun ControlCard(state: DesktopState, controller: DesktopController) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         PulseDot(PmColors.Iris, pulsing = true, size = 8.dp)
-        Icon(PmIcons.Mouse, contentDescription = null, tint = PmColors.Iris, modifier = Modifier.size(20.dp))
-        Text(
-            stringResource(Res.string.desktop_controlling, controlling.joinToString { it.name }),
-            color = PmColors.Text,
-            fontSize = 14.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
+        Icon(if (state.pads.isEmpty()) PmIcons.Mouse else PmIcons.Gamepad, contentDescription = null, tint = PmColors.Iris, modifier = Modifier.size(20.dp))
+        val players = controlling.filter { it.sessionId in state.pads }.sortedBy { state.pads[it.sessionId] }
+            .map { stringResource(Res.string.pad_desktop_named, it.name, state.pads.getValue(it.sessionId)) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(Res.string.desktop_controlling, controlling.joinToString { it.name }),
+                color = PmColors.Text,
+                fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (players.isNotEmpty()) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(Res.string.pad_desktop_playing, players.joinToString()), color = PmColors.IrisSoft, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    ExperimentalTag(stringResource(Res.string.pad_experimental))
+                }
+            }
+        }
         controlling.forEach { d ->
             OutlineButton(if (controlling.size > 1) stringResource(Res.string.desktop_stop_device, d.name) else stringResource(Res.string.phone_stop), onClick = { controller.setControl(d.sessionId, false) }, height = 36.dp, contentColor = PmColors.IrisSoft, borderColor = PmColors.IrisLine)
         }

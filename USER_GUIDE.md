@@ -1,6 +1,6 @@
 # PhoneInput user guide
 
-PhoneInput turns your Android phone into your computer's **microphone, speaker, mouse and keyboard**. It has two parts that work together:
+PhoneInput turns your Android phone into your computer's **microphone, speaker, mouse, keyboard and game controller**. It has two parts that work together:
 
 | On your phone | On your computer |
 |---|---|
@@ -31,7 +31,7 @@ Pick one way to connect:
 
 **No app on the phone?** On the computer open **Show QR code › No app (browser)** and scan the code with the phone's camera, on the same Wi-Fi. The browser warns that the connection isn't private, because your computer made its own certificate: tap **Advanced › Proceed** (iPhone: **Show Details › visit this website**). Then tap **Start the mic** and allow the microphone. Keep the page open with the screen on. This is for the microphone only; the mouse, keyboard and speaker need the app. **iPhone support is beta.**
 
-Once connected, the phone shows **Overview**, your control hub: switches for the microphone and speaker, buttons for the mouse and keyboard, quick shortcuts, and **Disconnect**.
+Once connected, the phone shows **Overview**, your control hub: switches for the microphone and speaker, buttons for the mouse, keyboard and game controller, quick shortcuts, and **Disconnect**.
 
 ## 3. Microphone
 
@@ -107,7 +107,31 @@ Turn them off in **Settings**: **Vibrate on click and scroll** (Mouse), **Vibrat
 
 The **scroll wheel** (the ridged strip beside the touchpad) also clicks softly for each notch. Turn that off with **Scroll wheel sound** in **Settings › Mouse**, for example during a call, since your mic may pick it up.
 
-## 7. Troubleshooting
+## 7. Game controller (experimental)
+
+This feature is new and still being tested, so some games may not work well with it. Please [report problems](https://github.com/Dr-At0mic/Phone-Input/issues).
+
+Open **Game controller** on **Overview** and turn the phone sideways. Games see it as an Xbox 360 controller. The first time, click **Allow** on the computer.
+
+- **Windows:** the first time, the computer app offers **Install driver** (ViGEmBus, free and open source). Click it and confirm the setup. The controller connects by itself afterwards. Don't want a driver? Use **Keyboard and mouse mode**.
+- **Linux:** nothing to install.
+
+For the shortest delay use a **USB cable**. The small bar on top shows your player number and the delay; tap it, or go Back, for the menu.
+
+| In the menu | Does |
+|---|---|
+| **Layouts** | Standard, Racing, Shooter, Retro, and your own. **New layout** starts from any of them or empty. |
+| **Edit layout** | Drag a control to move it. Tap it to change its label, what it sends, its size and visibility. |
+| **Share / Scan a layout** | Gives a layout to another phone by QR code or link. |
+| **Move the phone to** | **Aim** by turning the phone (all the time, or only while LT is held) or **Steer** by tilting it. |
+| **Keyboard and mouse mode** | Sends keys and mouse moves, for games without controller support. |
+| **Game vibration / Button vibration** | The game's rumble on the phone, and a tick when you press a button. |
+
+In the editor, a button can **hold**, **toggle** (tap on, tap off) or **turbo** (press repeatedly), or run a **combo** of up to 8 buttons in order. Sticks have a dead zone, a response curve and **Center where I touch**, which puts the stick where your thumb lands. **Undo** takes back each step; nothing is saved until **Done**.
+
+**More players:** connect up to four phones; each one gets its own player number.
+
+## 8. Troubleshooting
 
 | Problem | Try |
 |---|---|
@@ -118,7 +142,9 @@ The **scroll wheel** (the ridged strip beside the touchpad) also clicks softly f
 | "Not allowed" | You clicked *Don't allow*. Tap **Ask again** on the phone and click **Allow** on the computer. |
 | Mouse doesn't work in some windows (Windows) | Windows doesn't let apps control windows opened *as administrator*, or the sign-in screen. |
 | Odd characters when typing (Linux) | Linux text is typed with a US keyboard layout; characters without a key are skipped. |
-| Pointer feels jumpy | Use 5 GHz Wi-Fi or USB. |
+| Pointer feels jumpy, or the controller lags | Use USB, or 5 GHz Wi-Fi close to the router. |
+| The game doesn't see the controller | Open **Game controller** on the phone before starting the game. In Steam, check **Settings › Controller**. On Windows, check that the driver is installed. |
+| A game kicks you out or ignores the controller | Some anti-cheat systems block virtual controllers. Don't use it in those games. |
 | Others can't hear me | In the call app, choose the PhoneInput microphone (see section 3). Check you're not muted. |
 
 To stop a phone from controlling the computer, click **Stop** on its control card in the computer's PhoneInput window.

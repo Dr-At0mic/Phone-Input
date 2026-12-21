@@ -25,6 +25,9 @@ import app.phoneinput.desktop.net.BrowserMicServer
 import app.phoneinput.desktop.net.BluetoothStatus
 import app.phoneinput.desktop.net.SpeakerStreamer
 import app.phoneinput.desktop.net.UsbStatus
+import app.phoneinput.desktop.pad.PadBackend
+import app.phoneinput.desktop.pad.PadRouter
+import app.phoneinput.desktop.pad.ViGEmInstaller
 import app.phoneinput.desktop.screen.ScreenController
 import app.phoneinput.desktop.share.DisplayChoice
 import app.phoneinput.desktop.share.PcShareServer
@@ -102,6 +105,11 @@ data class DesktopState(
     val dismissedUpdate: AppVersion? = null,
     /** Linux: running the command that gives PhoneInput access to /dev/uinput. */
     val enablingInput: Boolean = false,
+    /** Phones used as game controllers: session id → player number. */
+    val pads: Map<Int, Int> = emptyMap(),
+    /** A phone wants to be a controller but Windows has no driver for that yet. */
+    val padDriverWanted: Boolean = false,
+    val padDriverInstall: InstallState = InstallState.Idle,
     /** The phone window (a phone's screen on this computer); null while closed. */
     val screen: ScreenUi? = null,
     /** Wireless-debugging pairing in progress, or its last error. */
@@ -197,6 +205,9 @@ class DesktopController : AutoCloseable {
             }
         }
     }
+    private val padRouter = PadBackend.forHost(HostInfo.os)
+        ?.let(::PadRouter)?.also { server.pads = it }
+
     /** Phone screens on this computer (over adb). */
     val screen = ScreenController(server, scope, usb = { _state.value.usb }, adbPath = { adb.adbPath })
 
@@ -261,6 +272,10 @@ class DesktopController : AutoCloseable {
             server.snapshot.collect { snap -> _state.update { it.copy(devices = snap.devices) } }
         }
         scope.launch { screen.ui.collect { ui -> _state.update { it.copy(screen = ui) } } }
+        padRouter?.let { router ->
+            scope.launch { router.players.collect { p -> _state.update { it.copy(pads = p) } } }
+            scope.launch { router.wantsDriver.collect { w -> _state.update { it.copy(padDriverWanted = w) } } }
+        }
         server.onScreenOffer = { id -> scope.launch { openScreen(id) } }
         server.onPhoneAudio = { _, seq, data -> phoneSound.onPacket(seq, data) }
         scope.launch {
@@ -349,6 +364,40 @@ class DesktopController : AutoCloseable {
             }
             _state.update { it.copy(driverInstall = next) }
         }
+    }
+
+    /** Downloads the ViGEmBus controller driver and opens its setup (Windows asks for permission). */
+    fun installPadDriver() {
+        val current = _state.value.padDriverInstall
+        if (current is InstallState.Downloading || current is InstallState.WaitingForSetup) return
+        scope.launch(Dispatchers.IO) {
+            _state.update { it.copy(padDriverInstall = InstallState.Downloading(null)) }
+            val next = try {
+                val completed = ViGEmInstaller().run { p ->
+                    _state.update { it.copy(padDriverInstall = if (p == 1f) InstallState.WaitingForSetup else InstallState.Downloading(p)) }
+                }
+                if (completed) padDriverState() else InstallState.Failed(getString(Res.string.driver_cancelled))
+            } catch (e: Exception) {
+                Log.e("Controller driver install failed", e)
+                InstallState.Failed(e.message ?: getString(Res.string.driver_failed))
+            }
+            _state.update { it.copy(padDriverInstall = next) }
+        }
+    }
+
+    /** Looks for the controller driver again; phones that wait for it get their controller. */
+    fun recheckPadDriver() {
+        scope.launch(Dispatchers.IO) {
+            val next = padDriverState()
+            _state.update { it.copy(padDriverInstall = next) }
+        }
+    }
+
+    private fun padDriverState(): InstallState {
+        val router = padRouter ?: return InstallState.Idle
+        if (!router.driverReady()) return InstallState.NeedsRestart
+        router.retryFailed()
+        return InstallState.Idle
     }
 
     /** Downloads Google's platform-tools so USB connections work without the Android SDK. */
@@ -544,6 +593,7 @@ class DesktopController : AutoCloseable {
         speaker.close()
         discovery.close()
         server.close()
+        padRouter?.close()
         inputRouter?.close()
         virtualMic?.close()
         scope.cancel()

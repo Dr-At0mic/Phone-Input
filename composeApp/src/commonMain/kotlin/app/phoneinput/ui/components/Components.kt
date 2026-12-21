@@ -112,6 +112,20 @@ fun StatusChip(text: String, color: Color, modifier: Modifier = Modifier, backgr
     }
 }
 
+/** Small amber tag for a feature that is still being tested. */
+@Composable
+fun ExperimentalTag(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        modifier = modifier.clip(CircleShape).background(PmColors.WarnBg).padding(horizontal = 9.dp, vertical = 3.dp),
+        color = PmColors.Warn,
+        fontSize = 11.sp,
+        fontWeight = FontWeight.SemiBold,
+        maxLines = 1,
+        softWrap = false,
+    )
+}
+
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(

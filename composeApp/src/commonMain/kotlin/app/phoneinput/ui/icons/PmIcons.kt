@@ -88,6 +88,14 @@ object PmIcons {
     val Trash = stroke("Trash", "M4 7h16", "M10 11v6M14 11v6", "M6 7l1 13h10l1-13", "M9 7V4h6v3")
     val More = stroke("More", "M12 5h.01M12 12h.01M12 19h.01")
     val Mouse = stroke("Mouse", "M12 2a7 7 0 0 0-7 7v6a7 7 0 0 0 14 0V9a7 7 0 0 0-7-7z", "M12 6v4")
+    val Gamepad = stroke(
+        "Gamepad",
+        "M7 6h10a5 5 0 0 1 5 5.2l-.4 4.9a2.6 2.6 0 0 1-4.7 1.3L15.6 15.5H8.4l-1.3 1.9a2.6 2.6 0 0 1-4.7-1.3L2 11.2A5 5 0 0 1 7 6z",
+        "M8 9v4M6 11h4M15.5 10h.01M17.5 12h.01",
+    )
+    val Undo = stroke("Undo", "M9 14L4 9l5-5", "M4 9h10a6 6 0 0 1 0 12h-3")
+    val Mirror = stroke("Mirror", "M12 3v18", "M8 7l-5 10h5z", "M16 7l5 10h-5z")
+    val Share = stroke("Share", "M12 15V3", "M8 7l4-4 4 4", "M5 12v8h14v-8")
     val Keyboard = stroke("Keyboard", "M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z", "M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M18 13h.01M10 13h4M7 16h10")
     val Grid = stroke("Grid", "M4 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z", "M15 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z", "M4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z", "M15 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z")
     val Power = stroke("Power", "M12 2v10", "M18.4 6.6a9 9 0 1 1-12.8 0")

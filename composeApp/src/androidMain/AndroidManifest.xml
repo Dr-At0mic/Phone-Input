@@ -51,6 +51,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="phoneinput" android:host="connect" />
+                <!-- A shared game controller layout -->
+                <data android:scheme="phoneinput" android:host="pad" />
             </intent-filter>
         </activity>
 

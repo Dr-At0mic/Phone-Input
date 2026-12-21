@@ -141,6 +141,11 @@ class AppSettings private constructor(context: Context) {
     val wheelSound = BoolPref("wheelSound", true)
     val airSensitivity = FloatPref("airSensitivity", 6f, 1f..10f)
 
+    /** Game controller: keys and mouse in place of a controller; the game's vibration; a tick per button. */
+    val padKeyboardMode = BoolPref("padKeyboardMode", false)
+    val padRumble = BoolPref("padRumble", true)
+    val padButtonFeel = BoolPref("padButtonFeel", true)
+
     /** Keyboard: true sends each key as typed; false sends the line on Enter. */
     val liveTyping = BoolPref("liveTyping", true)
     val keyHaptics = BoolPref("keyHaptics", true)

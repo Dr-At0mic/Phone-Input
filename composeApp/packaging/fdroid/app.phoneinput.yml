@@ -15,16 +15,16 @@ RepoType: git
 Repo: https://github.com/Dr-At0mic/Phone-Input.git
 
 Builds:
-  - versionName: 1.6.0
-    versionCode: 10600
-    commit: v1.6.0
+  - versionName: 1.7.0
+    versionCode: 10700
+    commit: v1.7.0
     subdir: composeApp
     gradle:
       - fdroid
     gradleprops:
-      - appVersion=1.6.0
+      - appVersion=1.7.0
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9.]+$
-CurrentVersion: 1.6.0
-CurrentVersionCode: 10600
+CurrentVersion: 1.7.0
+CurrentVersionCode: 10700

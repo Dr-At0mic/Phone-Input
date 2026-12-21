@@ -2,23 +2,20 @@ Use your Android phone as a microphone, speaker, mouse and keyboard for your Win
 
 ## What's new
 
-**Use any phone as the mic, with no app.** On the computer open **Show QR code › No app (browser)** and scan the code with a phone on the same Wi-Fi. Your computer serves the page itself, so the sound stays on your network. The browser warns once about the connection, because the computer made its own certificate. **iPhone support is beta**: it hasn't been tested on a real iPhone yet, so please tell us how it goes.
+**Game controller (experimental).** Your phone becomes an Xbox 360 controller for games on Windows and Linux.
 
-**Better sound, your way**
-- **Audio quality** on the phone: Standard, High or Uncompressed.
-- **Noise removal on this computer**: an extra noise filter (RNNoise), off by default.
-- **Audio buffer** on the computer: Low delay, Balanced or Stable.
-- **Connection stats** on both sides: delay, loss and buffer, with advice when the connection is uneven.
+> **This feature is experimental.** It is new and still being tested, so some games may not work well with it, and games with strict anti-cheat may refuse it. Please [tell us](https://github.com/Dr-At0mic/Phone-Input/issues) which game, computer and phone you used if something goes wrong. The rest of the app is as stable as before.
 
-**More choice on Windows:** send the voice to VB-CABLE, Virtual Audio Cable or any other playback device, such as Voicemeeter.
+- Two sticks, D-pad, triggers and all buttons, with the game's vibration on the phone.
+- Start from **Standard, Racing, Shooter or Retro**, then move, resize and remap every control. Add turbo, toggles and button combos, and share a layout by QR code or link.
+- Aim by moving the phone, or steer by tilting it.
+- Up to four phones for four players.
+- Tested over Wi-Fi and USB; a **USB cable** gives the steadiest delay. Bluetooth hasn't been tested with it yet. The bar on top shows the delay.
 
-**Android**
-- A warning when battery saving could cut the mic, with a one-tap fix and tips for your phone's brand.
-- "System default" now picks Traditional Chinese for Hong Kong and Macau.
+To start, connect the phone and open **Game controller** on **Overview**. Linux needs nothing extra. Windows needs the free [ViGEmBus](https://github.com/nefarius/ViGEmBus) driver, which PhoneInput offers to install; without it, use **Keyboard and mouse mode**. **Update both apps** to 1.7.0.
 
 **Fixed**
-- **Linux: the app could close by itself** when a phone connected or disconnected after the system tray had gone away, for example when the screen locked. The tray icon now comes back by itself too.
-- Numbers and buttons that were cut off on the phone's Mic screen.
+- After the computer app closed unexpectedly and started again, the phone reconnected but its mouse and keyboard did nothing.
 
 Please [report any problems](https://github.com/Dr-At0mic/Phone-Input/issues). Not included yet: clipboard sync. Screen sharing doesn't work over Bluetooth.
 

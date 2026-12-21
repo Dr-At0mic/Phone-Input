@@ -57,7 +57,13 @@ import app.phoneinput.android.ui.Buzzer
 import app.phoneinput.android.ui.pmHapticSink
 import app.phoneinput.ui.components.LocalPmHaptics
 import androidx.compose.runtime.CompositionLocalProvider
+import app.phoneinput.android.ui.GamepadScreen
+import app.phoneinput.android.ui.title
 import app.phoneinput.android.update.AppUpdates
+import app.phoneinput.gamepad.PadProfile
+import app.phoneinput.gamepad.PadShare
+import app.phoneinput.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 import app.phoneinput.ui.theme.PhoneInputTheme
 import app.phoneinput.ui.theme.PmColors
 
@@ -135,6 +141,7 @@ private enum class Screen(val dest: Dest?) {
     Keyboard(Dest.Keyboard),
     ScreenHub(Dest.Screen),
     PcScreen(null),
+    Gamepad(null),
     Settings(null),
     Welcome(null),
     Guide(null),
@@ -192,9 +199,19 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
 
     val scope = rememberCoroutineScope()
     var qrBusy by remember { mutableStateOf(false) }
+    var padAdded by remember { mutableStateOf<Pair<PadProfile?, Int>?>(null) }
+    padAdded?.let { (added, count) ->
+        val text = if (added != null) stringResource(Res.string.pad_imported, added.title()) else stringResource(Res.string.pad_import_failed)
+        LaunchedEffect(count) { android.widget.Toast.makeText(context, text, android.widget.Toast.LENGTH_LONG).show() }
+    }
 
     /** QR code or phoneinput:// link → find the reachable address → save and connect. */
     fun connectFromLink(raw: String) {
+        // A shared controller layout, opened from the camera app or another app.
+        if (PadShare.isLink(raw)) {
+            padAdded = PadStore.get(context).importLink(raw) to (padAdded?.second ?: 0) + 1
+            return
+        }
         val info = PairingUri.parse(raw)
         if (info == null) {
             StreamController.reportError(context.applicationContext.getString(app.phoneinput.R.string.native_qr_invalid))
@@ -221,7 +238,7 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
 
     // When a session ends (by the user, the computer, or an error) go back to the device list.
     LaunchedEffect(stream.link) {
-        if (stream.link == LinkState.Idle && (screen.dest != null || screen == Screen.Connecting)) screen = Screen.Connect
+        if (stream.link == LinkState.Idle && (screen.dest != null || screen == Screen.Connecting || screen == Screen.Gamepad)) screen = Screen.Connect
     }
 
     fun finishWelcome() {
@@ -293,6 +310,7 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
                     )
                 }
             }
+            Screen.Gamepad -> GamepadScreen(stream, settings, onClose = { screen = Screen.Overview })
             else -> {
                 val dest = screen.dest ?: Dest.Overview
                 ConnectedShell(
@@ -304,7 +322,7 @@ private fun AndroidRoot(settings: AppSettings, pendingLink: MutableStateFlow<Str
                     showBottomBar = dest != Dest.Keyboard,
                 ) { wide ->
                     when (dest) {
-                        Dest.Overview -> OverviewScreen(stream, settings, wide, onOpen = ::open, onSettings = ::openSettings)
+                        Dest.Overview -> OverviewScreen(stream, settings, wide, onOpen = ::open, onGamepad = { screen = Screen.Gamepad }, onSettings = ::openSettings)
                         Dest.Mic -> MicScreen(stream, settings)
                         Dest.Mouse -> MouseScreen(stream, settings, wide, onKeyboard = { open(Dest.Keyboard) })
                         Dest.Keyboard -> KeyboardScreen(stream, settings, wide, onBack = if (wide) null else ({ screen = keyboardReturn }))
