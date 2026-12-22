@@ -6,6 +6,8 @@ A free, open-source alternative to WO Mic, AudioRelay and DroidCam's audio: no a
 
 [**Download the latest release**](https://github.com/Dr-At0mic/Phone-Input/releases/latest) (Android APK, Windows EXE/MSI, Linux DEB/RPM) · **New here? Read the [user guide](USER_GUIDE.md).** You need the app on both the phone and the computer (or just the computer: any phone's browser can be the mic).
 
+> **Android says "App blocked to protect your device" when you install the APK?** Google Play Protect blocks the GitHub APK on some phones, because one optional feature uses Android's Accessibility service. **Fix:** join the [Phone Input Beta group](https://groups.google.com/g/phone-input-beta), tap **Become a tester** on the [testing page](https://play.google.com/apps/testing/app.phoneinput), then [install PhoneInput from Google Play](https://play.google.com/store/apps/details?id=app.phoneinput). [More details](#app-blocked-to-protect-your-device-on-android).
+
 **Why PhoneInput**
 
 - **Mic and speaker in one**: your phone's mic shows up as a virtual microphone in Discord, Zoom, Teams, OBS and games, and it can play the computer's sound back.
