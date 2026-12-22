@@ -4,9 +4,9 @@
 
 A free, open-source alternative to WO Mic, AudioRelay and DroidCam's audio: no ads, no account, no time limits.
 
-[**Download the latest release**](https://github.com/Dr-At0mic/Phone-Input/releases/latest) (Android APK, Windows EXE/MSI, Linux DEB/RPM) · **New here? Read the [user guide](USER_GUIDE.md).** You need the app on both the phone and the computer (or just the computer: any phone's browser can be the mic).
+[**Download the latest release**](https://github.com/Dr-At0mic/Phone-Input/releases/latest) (Android APK, Windows EXE/MSI, Linux DEB/RPM) · Android on [Google Play early access](https://play.google.com/apps/test/app.phoneinput/10700) · **New here? Read the [user guide](USER_GUIDE.md).** You need the app on both the phone and the computer (or just the computer: any phone's browser can be the mic).
 
-> **Android says "App blocked to protect your device" when you install the APK?** Google Play Protect blocks the GitHub APK on some phones, because one optional feature uses Android's Accessibility service. **Fix:** join the [Phone Input Beta group](https://groups.google.com/g/phone-input-beta), tap **Become a tester** on the [testing page](https://play.google.com/apps/testing/app.phoneinput), then [install PhoneInput from Google Play](https://play.google.com/store/apps/details?id=app.phoneinput). [More details](#app-blocked-to-protect-your-device-on-android).
+> **Android says "App blocked to protect your device" when you install the APK?** Google Play Protect blocks the GitHub APK on some phones, because one optional feature uses Android's Accessibility service. **Fix:** join the [Phone Input Beta group](https://groups.google.com/g/phone-input-beta), tap **Become a tester** on the [testing page](https://play.google.com/apps/testing/app.phoneinput), then install PhoneInput from the [Google Play early access download](https://play.google.com/apps/test/app.phoneinput/10700). [More details](#app-blocked-to-protect-your-device-on-android).
 
 **Why PhoneInput**
 
@@ -86,7 +86,7 @@ If the APK won't install, get PhoneInput from Google Play instead. It's in testi
 
 1. Join the **[Phone Input Beta group](https://groups.google.com/g/phone-input-beta)** (anyone can join) with your Google account.
 2. Open the **[testing page](https://play.google.com/apps/testing/app.phoneinput)** with the same account and tap **Become a tester**.
-3. Install **[PhoneInput from Google Play](https://play.google.com/store/apps/details?id=app.phoneinput)**. The install button can take a few minutes to appear after you opt in.
+3. Install PhoneInput from the **[Google Play early access download](https://play.google.com/apps/test/app.phoneinput/10700)**. The install button can take a few minutes to appear after you opt in.
 
 The Play version and the GitHub APK are signed differently, so uninstall one before installing the other.
 
