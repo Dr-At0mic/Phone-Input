@@ -1,10 +1,11 @@
 # Draft build recipe for F-Droid (goes in fdroiddata as metadata/app.phoneinput.yml).
 # See composeApp/packaging/fdroid/README.md for how to submit it.
 Categories:
-  - Connectivity
+  - Remote Controller
+  - Remote Access
   - Multimedia
-  - System
 License: GPL-3.0-only
+AuthorName: Dr Atomic
 SourceCode: https://github.com/Dr-At0mic/Phone-Input
 IssueTracker: https://github.com/Dr-At0mic/Phone-Input/issues
 Changelog: https://github.com/Dr-At0mic/Phone-Input/releases
@@ -17,7 +18,7 @@ Repo: https://github.com/Dr-At0mic/Phone-Input.git
 Builds:
   - versionName: 1.7.1
     versionCode: 10701
-    commit: v1.7.1
+    commit: f59b282c5b8ebcbbf4aa72223e82e0d1f9482c92
     subdir: composeApp
     gradle:
       - fdroid
