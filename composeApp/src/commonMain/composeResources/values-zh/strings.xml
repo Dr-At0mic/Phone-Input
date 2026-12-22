@@ -611,6 +611,10 @@
     <string name="settings_read_guide">阅读使用指南</string>
     <string name="settings_reconnect">自动重新连接</string>
     <string name="settings_reconnect_summary">Wi-Fi 断开时持续尝试连接</string>
+    <string name="settings_reconnect_limit">超过此时间后停止尝试</string>
+    <string name="settings_reconnect_no_limit">不限制</string>
+    <string name="settings_reconnect_limit_desc">之后手机停止重新连接并结束会话</string>
+    <string name="settings_reconnect_no_limit_desc">一直尝试，直到你手动停止</string>
     <string name="settings_restore">恢复之前的状态</string>
     <string name="settings_restore_summary">重新开启上次使用的麦克风和扬声器状态</string>
     <string name="settings_saved_computers">已保存的电脑</string>

@@ -2,20 +2,14 @@ Use your Android phone as a microphone, speaker, mouse and keyboard for your Win
 
 ## What's new
 
-**Game controller (experimental).** Your phone becomes an Xbox 360 controller for games on Windows and Linux.
+**The phone stops trying to reconnect after a while.** If the connection to the computer drops, the phone keeps trying for 5 minutes, then ends the session. Before, it kept trying until you stopped it, so the mic and its notification could stay on for hours. Thanks to [@aruwings](https://github.com/aruwings) for the request ([#5](https://github.com/Dr-At0mic/Phone-Input/issues/5)).
 
-> **This feature is experimental.** It is new and still being tested, so some games may not work well with it, and games with strict anti-cheat may refuse it. Please [tell us](https://github.com/Dr-At0mic/Phone-Input/issues) which game, computer and phone you used if something goes wrong. The rest of the app is as stable as before.
+- Change the time in **Settings › Connection › Stop trying after**: 1, 5, 15, 30 or 60 minutes, or **No limit** for the old behavior.
+- Only the phone app changed; the computer app doesn't need this update.
 
-- Two sticks, D-pad, triggers and all buttons, with the game's vibration on the phone.
-- Start from **Standard, Racing, Shooter or Retro**, then move, resize and remap every control. Add turbo, toggles and button combos, and share a layout by QR code or link.
-- Aim by moving the phone, or steer by tilting it.
-- Up to four phones for four players.
-- Tested over Wi-Fi and USB; a **USB cable** gives the steadiest delay. Bluetooth hasn't been tested with it yet. The bar on top shows the delay.
+**Android: "App blocked to protect your device".** On some phones Google Play Protect blocks this APK, because Basic-mode screen control uses Android's Accessibility service. The [README](https://github.com/Dr-At0mic/Phone-Input#app-blocked-to-protect-your-device-on-android) explains why, and how to get PhoneInput from Google Play instead.
 
-To start, connect the phone and open **Game controller** on **Overview**. Linux needs nothing extra. Windows needs the free [ViGEmBus](https://github.com/nefarius/ViGEmBus) driver, which PhoneInput offers to install; without it, use **Keyboard and mouse mode**. **Update both apps** to 1.7.0.
-
-**Fixed**
-- After the computer app closed unexpectedly and started again, the phone reconnected but its mouse and keyboard did nothing.
+The game controller from 1.7.0 is still **experimental**: please [tell us](https://github.com/Dr-At0mic/Phone-Input/issues) which game, computer and phone you used if something goes wrong.
 
 Please [report any problems](https://github.com/Dr-At0mic/Phone-Input/issues). Not included yet: clipboard sync. Screen sharing doesn't work over Bluetooth.
 

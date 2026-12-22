@@ -8,6 +8,7 @@ import app.phoneinput.audio.NoiseSuppression
 import app.phoneinput.audio.SpeechThreshold
 import app.phoneinput.protocol.HostOs
 import app.phoneinput.protocol.PhoneInputProtocol
+import app.phoneinput.protocol.ReconnectPolicy
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -106,6 +107,9 @@ class AppSettings private constructor(context: Context) {
     val echoCancellation = BoolPref("echoCancellation", false)
     val autoGain = BoolPref("autoGain", false)
     val autoReconnect = BoolPref("autoReconnect", true)
+
+    /** Minutes to keep reconnecting before the session ends; 0 = no limit (see ReconnectPolicy). */
+    val reconnectLimitMinutes = FloatPref("reconnectLimitMinutes", ReconnectPolicy.DEFAULT_LIMIT_MINUTES.toFloat(), 0f..1440f)
 
     /** How the mic is sent: Opus at two bitrates, or raw PCM. Replaces the old on/off "compression" setting. */
     private val _audioQuality = MutableStateFlow(

@@ -58,6 +58,7 @@ import app.phoneinput.ui.components.SwitchRow
 import app.phoneinput.ui.icons.PmIcons
 import app.phoneinput.ui.theme.PmColors
 import app.phoneinput.generated.resources.*
+import app.phoneinput.protocol.ReconnectPolicy
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -67,6 +68,8 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
     val aec by settings.echoCancellation.state.collectAsState()
     val agc by settings.autoGain.state.collectAsState()
     val reconnect by settings.autoReconnect.state.collectAsState()
+    val reconnectLimit by settings.reconnectLimitMinutes.state.collectAsState()
+    var reconnectPickerOpen by remember { mutableStateOf(false) }
     val quality by settings.audioQuality.collectAsState()
     var qualityPickerOpen by remember { mutableStateOf(false) }
     val screenOn by settings.keepScreenOn.state.collectAsState()
@@ -124,6 +127,14 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
 
         Group(stringResource(Res.string.settings_connection), 1) {
             SwitchRow(stringResource(Res.string.settings_reconnect), reconnect, settings.autoReconnect::set, subtitle = stringResource(Res.string.settings_reconnect_summary))
+            if (reconnect) {
+                RowDivider()
+                NavRow(
+                    stringResource(Res.string.settings_reconnect_limit),
+                    subtitle = reconnectLimitLabel(reconnectLimit.toInt()),
+                    onClick = { reconnectPickerOpen = true },
+                )
+            }
             RowDivider()
             SwitchRow(stringResource(Res.string.settings_restore), restore, settings.restoreState::set, subtitle = stringResource(Res.string.settings_restore_summary))
             RowDivider()
@@ -222,6 +233,23 @@ fun SettingsScreen(settings: AppSettings, onBack: () -> Unit, onGuide: () -> Uni
                 nsPickerOpen = false
             },
             onDismiss = { nsPickerOpen = false },
+        )
+    }
+
+    if (reconnectPickerOpen) {
+        ChoiceDialog(
+            title = stringResource(Res.string.settings_reconnect_limit),
+            options = ReconnectPolicy.LIMIT_CHOICES,
+            current = reconnectLimit.toInt(),
+            label = { reconnectLimitLabel(it) },
+            description = { minutes ->
+                stringResource(if (minutes == 0) Res.string.settings_reconnect_no_limit_desc else Res.string.settings_reconnect_limit_desc)
+            },
+            onPick = {
+                settings.reconnectLimitMinutes.set(it.toFloat())
+                reconnectPickerOpen = false
+            },
+            onDismiss = { reconnectPickerOpen = false },
         )
     }
 
@@ -395,3 +423,8 @@ private fun AudioQuality.label(): String = stringResource(when (this) {
     AudioQuality.High -> Res.string.settings_quality_high
     AudioQuality.Uncompressed -> Res.string.settings_quality_uncompressed
 })
+
+/** "Stop trying after" value: a number of minutes, or no limit for 0. */
+@Composable
+private fun reconnectLimitLabel(minutes: Int): String =
+    if (minutes <= 0) stringResource(Res.string.settings_reconnect_no_limit) else unmuteDelayLabel(minutes * 60)

@@ -596,6 +596,10 @@
     <string name="settings_read_guide">Ler o guia de uso</string>
     <string name="settings_reconnect">Reconectar automaticamente</string>
     <string name="settings_reconnect_summary">Continuar tentando se a Wi-Fi cair</string>
+    <string name="settings_reconnect_limit">Parar de tentar após</string>
+    <string name="settings_reconnect_no_limit">Sem limite</string>
+    <string name="settings_reconnect_limit_desc">Depois disso, o celular para de reconectar e encerra a sessão</string>
+    <string name="settings_reconnect_no_limit_desc">Continuar tentando até você parar</string>
     <string name="settings_restore">Restaurar o que estava ligado</string>
     <string name="settings_restore_summary">Volta o microfone e o alto-falante ao estado da última vez</string>
     <string name="settings_saved_computers">Computadores salvos</string>

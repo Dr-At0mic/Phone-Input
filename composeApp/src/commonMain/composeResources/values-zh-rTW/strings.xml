@@ -596,6 +596,10 @@
     <string name="settings_read_guide">閱讀使用指南</string>
     <string name="settings_reconnect">自動重新連線</string>
     <string name="settings_reconnect_summary">Wi-Fi 中斷時持續嘗試</string>
+    <string name="settings_reconnect_limit">超過此時間後停止嘗試</string>
+    <string name="settings_reconnect_no_limit">不限制</string>
+    <string name="settings_reconnect_limit_desc">之後手機停止重新連線並結束工作階段</string>
+    <string name="settings_reconnect_no_limit_desc">持續嘗試，直到你手動停止</string>
     <string name="settings_restore">還原上次的狀態</string>
     <string name="settings_restore_summary">讓麥克風和喇叭恢復成上次的開關狀態</string>
     <string name="settings_saved_computers">已儲存的電腦</string>

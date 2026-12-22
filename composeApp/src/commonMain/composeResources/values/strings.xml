@@ -611,6 +611,10 @@
     <string name="settings_read_guide">Read the user guide</string>
     <string name="settings_reconnect">Reconnect automatically</string>
     <string name="settings_reconnect_summary">Keep trying if the Wi-Fi drops</string>
+    <string name="settings_reconnect_limit">Stop trying after</string>
+    <string name="settings_reconnect_no_limit">No limit</string>
+    <string name="settings_reconnect_limit_desc">Then the phone stops reconnecting and ends the session</string>
+    <string name="settings_reconnect_no_limit_desc">Keep trying until you stop it</string>
     <string name="settings_restore">Restore what was on</string>
     <string name="settings_restore_summary">Turn the mic and speaker back on as they were last time</string>
     <string name="settings_saved_computers">Saved computers</string>

@@ -24,6 +24,7 @@ import app.phoneinput.audio.SpeechDetector
 import app.phoneinput.audio.SpectralNoiseSuppressor
 import app.phoneinput.protocol.Codec
 import app.phoneinput.protocol.Packet
+import app.phoneinput.protocol.ReconnectPolicy
 import app.phoneinput.protocol.PadStatus
 import app.phoneinput.protocol.PhoneInputProtocol
 import io.github.jaredmdobson.concentus.OpusApplication
@@ -39,7 +40,7 @@ import kotlin.random.Random
  * The capture thread owns the AudioRecord and the link: it says Hello until the desktop
  * accepts, then sends Audio every frame and a Ping every second. A second thread reads
  * HelloAck / Pong / Bye. If Pongs stop for [PhoneInputProtocol.SESSION_TIMEOUT_MS] the link is
- * "reconnecting" and Hello is resent; without auto-reconnect the session ends after 5 s.
+ * "reconnecting" and Hello is resent until [ReconnectPolicy.giveUpAfterMs] runs out (5 s without auto-reconnect).
  */
 class StreamEngine(
     private val context: Context,
@@ -344,8 +345,10 @@ class StreamEngine(
                     val giveUpAfter = when {
                         !everAcked && host.transport == Transport.Bluetooth -> BLUETOOTH_CONNECT_TIMEOUT_MS
                         !everAcked -> FIRST_CONNECT_TIMEOUT_MS
-                        settings.autoReconnect.value -> Long.MAX_VALUE
-                        else -> 5_000L
+                        else -> ReconnectPolicy.giveUpAfterMs(
+                            settings.autoReconnect.value,
+                            settings.reconnectLimitMinutes.value.toInt(),
+                        )
                     }
                     if (now - lostSince > giveUpAfter) {
                         error = when {
