@@ -74,6 +74,20 @@ Get the latest build from [Releases](https://github.com/Dr-At0mic/Phone-Input/re
 | Linux (Debian / Ubuntu) — beta | `phoneinput_<version>_amd64.deb` |
 | Linux (Fedora / openSUSE) — beta | `phoneinput-<version>.x86_64.rpm` |
 
+### "App blocked to protect your device" on Android
+
+On some phones, Google Play Protect blocks the APK from this page: *"This app can request access to sensitive data"*. This happens most often in countries where Google's fraud protection is turned on for apps installed from a browser, chat app or file manager. It isn't a virus warning about PhoneInput. Play Protect blocks any app installed this way that can use Android's **Accessibility** service.
+
+PhoneInput uses Accessibility for one feature only: **Basic mode** of screen control, which lets the computer tap and type on your phone without USB or Wireless debugging. It stays off until you turn it on yourself in Settings › Accessibility. The Google Play version leaves this feature out, so Play Protect doesn't block it (full phone control over USB or Wireless debugging still works).
+
+If the APK won't install, get PhoneInput from Google Play instead. It's in testing there, so join the testers first:
+
+1. Join the **[Phone Input Beta group](https://groups.google.com/g/phone-input-beta)** (anyone can join) with your Google account.
+2. Open the **[testing page](https://play.google.com/apps/testing/app.phoneinput)** with the same account and tap **Become a tester**.
+3. Install **[PhoneInput from Google Play](https://play.google.com/store/apps/details?id=app.phoneinput)**. The install button can take a few minutes to appear after you opt in.
+
+The Play version and the GitHub APK are signed differently, so uninstall one before installing the other.
+
 Windows: the installer adds PhoneInput to the Start Menu and the desktop. To start it automatically when you sign in, tick **Start with Windows** in its tray menu.
 
 Linux support is **beta**: it is tested in a virtual machine but not yet on real hardware, so please report any issues.
