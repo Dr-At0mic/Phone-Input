@@ -1,0 +1,2 @@
+• New: if the connection to the computer drops, the phone stops trying after 5 minutes and ends the session, so the mic and its notification don't stay on. Change the time, or choose No limit, in Settings › Connection › Stop trying after.
+Only the phone app changed.
