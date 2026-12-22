@@ -66,7 +66,7 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: ./gradlew :composeApp:assembleGithubRelease :composeApp:bundlePlayRelease :composeApp:assembleFdroidRelease ${{ env.APP_VERSION_ARG }} --stacktrace
+        run: ./gradlew :composeApp:assembleGithubRelease :composeApp:bundlePlayRelease :composeApp:assemblePlayRelease :composeApp:assembleFdroidRelease ${{ env.APP_VERSION_ARG }} --stacktrace
       - name: Rename
         run: |
           version=$(echo "${APP_VERSION#v}" | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || echo dev)
@@ -74,6 +74,8 @@ jobs:
           apk=$(ls composeApp/build/outputs/apk/github/release/*.apk | head -1)
           cp "$apk" "dist/PhoneInput-$version.apk"
           cp composeApp/build/outputs/bundle/playRelease/*.aab "play/PhoneInput-$version-play.aab"
+          # Play-flavor APK (no Accessibility service, no self-updater) for testers Play Protect would block.
+          cp "$(ls composeApp/build/outputs/apk/play/release/*.apk | head -1)" "play/PhoneInput-$version-play.apk"
       - uses: actions/upload-artifact@v7
         with:
           name: android
