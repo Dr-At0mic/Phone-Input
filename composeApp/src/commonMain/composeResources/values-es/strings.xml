@@ -724,8 +724,6 @@
 
     <!-- Game controller -->
     <string name="pad_title">Mando de juego</string>
-    <string name="pad_experimental">Experimental</string>
-    <string name="pad_experimental_note">Experimental: es nuevo y sigue en pruebas, así que puede fallar en algunos juegos. Cuéntanos los problemas en GitHub.</string>
     <string name="pad_hint">Joysticks, botones, giro y vibración</string>
     <string name="pad_menu">Menú del mando</string>
     <string name="pad_player">Jugador %1$d</string>
@@ -776,6 +774,30 @@
     <string name="pad_preset_shooter">Disparos</string>
     <string name="pad_preset_retro">Retro</string>
     <string name="pad_preset_empty">Vacío</string>
+    <string name="pad_safety_title">Antes de jugar en línea</string>
+    <string name="pad_safety_body">El ordenador ve un mando virtual, no uno real. Algunos juegos en línea lo consideran trampa: pueden no abrirse, expulsarte o bloquear tu cuenta. Ninguna editora ha aprobado PhoneInput, así que usarlo en línea es bajo tu responsabilidad.</string>
+    <string name="pad_safety_avoid">No lo uses en estos</string>
+    <string name="pad_safety_unclear">Sin regla clara: no lo uses en línea</string>
+    <string name="pad_safety_fine">Para qué está pensado</string>
+    <string name="pad_safety_fine_body">Juegos sin conexión o de un jugador sin antitrampas, emuladores, partidas en un mismo ordenador y juegos que creas tú.</string>
+    <string name="pad_safety_turbo">Los botones turbo y los combos pueden contar como trampa en línea, incluso con un mando real.</string>
+    <string name="pad_safety_checked">Última revisión: %1$s. Las reglas cambian: lee antes las del propio juego.</string>
+    <string name="pad_safety_accept">Entendido</string>
+    <string name="pad_safety_more">Lista completa y fuentes</string>
+    <string name="pad_safety_row">Juegos en línea y antitrampas</string>
+    <string name="pad_safety_row_hint">En qué juegos no usarlo</string>
+    <string name="pad_safety_short">Algunos juegos en línea prohíben los mandos virtuales.</string>
+    <string name="pad_safety_which">¿Qué juegos?</string>
+    <string name="pad_safety_driver">Un antitrampas también puede rechazar el controlador aunque no haya ningún teléfono conectado. Si un juego deja de abrirse, desinstala ViGEmBus en Configuración de Windows › Aplicaciones.</string>
+    <string name="pad_preset_playstation">Estilo PlayStation</string>
+    <string name="pad_preset_switch">Estilo Switch</string>
+    <string name="pad_preset_action">Acción</string>
+    <string name="pad_preset_sports">Deportes</string>
+    <string name="pad_preset_fighting">Lucha arcade</string>
+    <string name="pad_preset_tilt">Carreras con giro</string>
+    <string name="pad_preset_flight">Vuelo</string>
+    <string name="pad_preset_drone">Dron</string>
+    <string name="pad_preset_classic">Clásico 16 bits</string>
     <string name="pad_done">Listo</string>
     <string name="pad_undo">Deshacer</string>
     <string name="pad_add">Añadir</string>

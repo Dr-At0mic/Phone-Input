@@ -2,6 +2,7 @@ package app.phoneinput.android.ui
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -70,6 +71,7 @@ import app.phoneinput.android.PadStore
 import app.phoneinput.android.rememberQrScanner
 import app.phoneinput.android.stream.GamepadChannel
 import app.phoneinput.android.stream.StreamUiState
+import app.phoneinput.gamepad.PadGames
 import app.phoneinput.gamepad.PadMotion
 import app.phoneinput.gamepad.PadPreset
 import app.phoneinput.gamepad.PadProfile
@@ -80,9 +82,10 @@ import app.phoneinput.generated.resources.*
 import app.phoneinput.protocol.InputAccess
 import app.phoneinput.protocol.PadStatus
 import app.phoneinput.ui.components.AccentButton
-import app.phoneinput.ui.components.ExperimentalTag
 import app.phoneinput.ui.components.IconTile
+import app.phoneinput.ui.components.NavRow
 import app.phoneinput.ui.components.OutlineButton
+import app.phoneinput.ui.components.PadSafetyContent
 import app.phoneinput.ui.components.RoundIconButton
 import app.phoneinput.ui.components.SectionLabel
 import app.phoneinput.ui.components.SwitchRow
@@ -103,7 +106,16 @@ import kotlin.math.ceil
 fun PadPreset.title(): String = stringResource(
     when (this) {
         PadPreset.Xbox -> Res.string.pad_preset_standard
+        PadPreset.PlayStation -> Res.string.pad_preset_playstation
+        PadPreset.Switch -> Res.string.pad_preset_switch
+        PadPreset.Action -> Res.string.pad_preset_action
+        PadPreset.Sports -> Res.string.pad_preset_sports
+        PadPreset.Fighting -> Res.string.pad_preset_fighting
         PadPreset.Racing -> Res.string.pad_preset_racing
+        PadPreset.TiltRacing -> Res.string.pad_preset_tilt
+        PadPreset.Flight -> Res.string.pad_preset_flight
+        PadPreset.Drone -> Res.string.pad_preset_drone
+        PadPreset.Classic -> Res.string.pad_preset_classic
         PadPreset.Shooter -> Res.string.pad_preset_shooter
         PadPreset.Retro -> Res.string.pad_preset_retro
         PadPreset.Empty -> Res.string.pad_preset_empty
@@ -119,6 +131,41 @@ private enum class PadMode { Play, Menu, Edit }
 /** The phone as a game controller: full screen, sideways, with a menu behind the small bar on top. */
 @Composable
 fun GamepadScreen(stream: StreamUiState, settings: AppSettings, onClose: () -> Unit) {
+    Immersive()
+    // Before anything is plugged in on the computer: a game that's running there could see it.
+    val read by settings.padSafetyRead.state.collectAsState()
+    if (read) {
+        Controller(stream, settings, onClose)
+    } else {
+        PadSafetyPage(onAccept = { settings.padSafetyRead.set(true) }, onBack = onClose)
+    }
+}
+
+/** What to know before playing online. [onAccept] is null when it's only being read again. */
+@Composable
+private fun PadSafetyPage(onAccept: (() -> Unit)?, onBack: () -> Unit) {
+    val context = LocalContext.current
+    BackHandler(onBack = onBack)
+    Column(
+        Modifier.fillMaxSize().background(PmColors.Bg).clickable(interactionSource = null, indication = null) {}.padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(Res.string.pad_safety_title), color = PmColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            OutlineButton(stringResource(if (onAccept != null) Res.string.pad_leave else Res.string.pad_done), onClick = onBack, height = 44.dp)
+            if (onAccept != null) AccentButton(stringResource(Res.string.pad_safety_accept), onClick = onAccept, height = 44.dp, container = PmColors.Iris, content = PmColors.OnIris)
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            PadSafetyContent()
+            DialogButton(stringResource(Res.string.pad_safety_more)) {
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PadGames.INFO_URL))) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Controller(stream: StreamUiState, settings: AppSettings, onClose: () -> Unit) {
     val context = LocalContext.current
     val store = remember { PadStore.get(context) }
     val profiles by store.state.collectAsState()
@@ -129,7 +176,6 @@ fun GamepadScreen(stream: StreamUiState, settings: AppSettings, onClose: () -> U
     val pad by GamepadChannel.ui.collectAsState()
     var mode by rememberSaveable { mutableStateOf(PadMode.Play) }
 
-    Immersive()
     val view = LocalView.current
     DisposableEffect(Unit) {
         view.keepScreenOn = true
@@ -258,6 +304,7 @@ private fun PadMenu(state: PadStore.State, store: PadStore, settings: AppSetting
     val profile = state.selected
     var share by remember { mutableStateOf<PadProfile?>(null) }
     var newLayout by remember { mutableStateOf(false) }
+    var safety by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<Pair<PadProfile?, Int>?>(null) }
     val scan = rememberQrScanner(
         onResult = { raw ->
@@ -274,10 +321,7 @@ private fun PadMenu(state: PadStore.State, store: PadStore, settings: AppSetting
 
     Column(Modifier.fillMaxSize().background(PmColors.Bg).clickable(interactionSource = null, indication = null) {}.padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(Res.string.pad_title), color = PmColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                ExperimentalTag(stringResource(Res.string.pad_experimental))
-            }
+            Text(stringResource(Res.string.pad_title), color = PmColors.Text, fontSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             OutlineButton(stringResource(Res.string.pad_leave), onClick = onLeave, height = 44.dp, icon = PmIcons.Close)
             AccentButton(stringResource(Res.string.pad_play), onClick = onPlay, height = 44.dp, icon = PmIcons.Play, container = PmColors.Iris, content = PmColors.OnIris)
         }
@@ -305,11 +349,13 @@ private fun PadMenu(state: PadStore.State, store: PadStore, settings: AppSetting
                     SwitchRow(stringResource(Res.string.pad_keyboard_mode), keyboard, settings.padKeyboardMode::set, subtitle = stringResource(Res.string.pad_keyboard_mode_hint))
                     SwitchRow(stringResource(Res.string.pad_vibration), rumble, settings.padRumble::set, minHeight = 56.dp)
                     SwitchRow(stringResource(Res.string.pad_button_feel), feel, settings.padButtonFeel::set, minHeight = 56.dp)
+                    NavRow(stringResource(Res.string.pad_safety_row), onClick = { safety = true }, subtitle = stringResource(Res.string.pad_safety_row_hint))
                 }
             }
         }
     }
 
+    if (safety) PadSafetyPage(onAccept = null, onBack = { safety = false })
     share?.let { ShareDialog(it, onClose = { share = null }) }
     if (newLayout) {
         AlertDialog(
@@ -317,7 +363,7 @@ private fun PadMenu(state: PadStore.State, store: PadStore, settings: AppSetting
             containerColor = PmColors.Surface,
             title = { Text(stringResource(Res.string.pad_new), fontFamily = PmDisplay) },
             text = {
-                ChipFlow {
+                ScrollingChips {
                     PadPreset.entries.forEach { preset ->
                         PadChip(preset.title(), selected = false) {
                             store.add(preset)
@@ -330,6 +376,12 @@ private fun PadMenu(state: PadStore.State, store: PadStore, settings: AppSetting
             confirmButton = { DialogButton(stringResource(Res.string.pad_cancel)) { newLayout = false } },
         )
     }
+}
+
+/** Many chips on a sideways phone don't fit in a dialog without scrolling. */
+@Composable
+private fun ScrollingChips(content: @Composable () -> Unit) {
+    Column(Modifier.verticalScroll(rememberScrollState())) { ChipFlow(content) }
 }
 
 /** A layout with a small picture of itself. */

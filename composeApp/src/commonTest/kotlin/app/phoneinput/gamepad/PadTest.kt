@@ -201,6 +201,45 @@ class PadTest {
     }
 
     @Test
+    fun everyPresetCanOpenTheGamesMenuAndSendsThroughTheMapper() {
+        for (preset in PadPreset.entries - PadPreset.Empty) {
+            val controls = preset.controls()
+            assertTrue(controls.any { it.target == PadTarget.Button(PadButton.MENU) }, "$preset has Menu")
+            assertTrue(controls.any { it.kind.directional }, "$preset has a direction control")
+            assertTrue(controls.none { it.target == PadTarget.Button(PadButton.GUIDE) }, "$preset would open Game Bar in the middle of a game")
+            for (c in controls.filter { it.kind != PadKind.Look }) {
+                val m = PadMapper(PadProfile("p", "x", controls = controls))
+                m.down(c.id, 1f, if (c.kind == PadKind.Trigger) 1f else 0f, 0)
+                val s = m.evaluate(1).state
+                when (val t = c.target) {
+                    is PadTarget.Button -> assertEquals(PadState(t.bit), s, "$preset ${c.label}")
+                    is PadTarget.Trigger -> assertEquals(if (t.left) PadState(lt = 255) else PadState(rt = 255), s, "$preset ${c.label}")
+                    PadTarget.LeftStick -> assertEquals(PadState(lx = 32767), s, "$preset ${c.label}")
+                    PadTarget.RightStick -> assertEquals(PadState(rx = 32767), s, "$preset ${c.label}")
+                    else -> assertEquals(PadState(PadButton.RIGHT), s, "$preset ${c.label}")
+                }
+                m.up(c.id)
+                assertEquals(PadState.Neutral, m.evaluate(2).state, "$preset ${c.label} lets go")
+            }
+        }
+    }
+
+    @Test
+    fun controllerPresetsHaveEveryButton() {
+        val all = PadTarget.padButtons.map { it.second }.toSet() - setOf(PadButton.GUIDE, PadButton.UP, PadButton.DOWN, PadButton.LEFT, PadButton.RIGHT).map { PadTarget.Button(it) }.toSet()
+        for (preset in listOf(PadPreset.Xbox, PadPreset.PlayStation, PadPreset.Switch)) {
+            val targets = preset.controls().map { it.target }
+            assertTrue(targets.containsAll(all + PadTarget.LeftStick + PadTarget.RightStick + PadTarget.Dpad), "$preset")
+        }
+    }
+
+    @Test
+    fun gamesAreListedOnce() {
+        val games = PadGames.avoid + PadGames.unclear
+        assertEquals(games.size, games.toSet().size)
+    }
+
+    @Test
     fun presetsAreOnScreenAndSendSomething() {
         for (preset in PadPreset.entries) {
             val c = preset.controls()

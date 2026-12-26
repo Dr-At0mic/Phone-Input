@@ -45,7 +45,6 @@ import app.phoneinput.protocol.Keys
 import app.phoneinput.protocol.Mods
 import app.phoneinput.protocol.MouseButton
 import app.phoneinput.ui.components.BarIconButton
-import app.phoneinput.ui.components.ExperimentalTag
 import app.phoneinput.ui.components.IconTile
 import app.phoneinput.ui.components.LevelMeter
 import app.phoneinput.ui.components.OutlineButton
@@ -249,10 +248,7 @@ private fun GamepadRow(onOpen: () -> Unit, modifier: Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             IconTile(PmIcons.Gamepad, size = 42.dp, tint = PmColors.Iris, background = PmColors.IrisBg)
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(Res.string.pad_title), color = PmColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    ExperimentalTag(stringResource(Res.string.pad_experimental))
-                }
+                Text(stringResource(Res.string.pad_title), color = PmColors.Text, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(stringResource(Res.string.pad_hint), color = PmColors.TextMuted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Icon(PmIcons.Chevron, contentDescription = null, tint = PmColors.TextFaint, modifier = Modifier.size(20.dp))

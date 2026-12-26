@@ -107,9 +107,11 @@ Turn them off in **Settings**: **Vibrate on click and scroll** (Mouse), **Vibrat
 
 The **scroll wheel** (the ridged strip beside the touchpad) also clicks softly for each notch. Turn that off with **Scroll wheel sound** in **Settings › Mouse**, for example during a call, since your mic may pick it up.
 
-## 7. Game controller (experimental)
+## 7. Game controller
 
-This feature is new and still being tested, so some games may not work well with it. Please [report problems](https://github.com/Dr-At0mic/Phone-Input/issues).
+> **Before you play online:** the computer sees a virtual controller, and some online games treat that as cheating. They may not start, kick you out, or ban your account. No game publisher has approved PhoneInput. Don't use it in Battlefield 6, EA SPORTS FC, F1, EA SPORTS WRC, Call of Duty, Warzone, VALORANT, ARC Raiders or on FACEIT, and keep it offline in any other game with anti-cheat. The full list, with sources: [Game controller, online games and anti-cheat](GAMES.md).
+
+The phone shows this once before the controller connects, and again under **Online games and anti-cheat** in its menu. The computer shows it beside the driver button and while a phone is playing.
 
 Open **Game controller** on **Overview** and turn the phone sideways. Games see it as an Xbox 360 controller. The first time, click **Allow** on the computer.
 
@@ -120,7 +122,7 @@ For the shortest delay use a **USB cable**. The small bar on top shows your play
 
 | In the menu | Does |
 |---|---|
-| **Layouts** | Standard, Racing, Shooter, Retro, and your own. **New layout** starts from any of them or empty. |
+| **Layouts** | Standard (Xbox), PlayStation style, Switch style, Shooter, Action, Sports, Arcade fighting, Racing, Tilt racing, Flight, Drone, Retro and Classic 16-bit, and your own. **New layout** starts from any of them or empty. |
 | **Edit layout** | Drag a control to move it. Tap it to change its label, what it sends, its size and visibility. |
 | **Share / Scan a layout** | Gives a layout to another phone by QR code or link. |
 | **Move the phone to** | **Aim** by turning the phone (all the time, or only while LT is held) or **Steer** by tilting it. |
@@ -144,7 +146,7 @@ In the editor, a button can **hold**, **toggle** (tap on, tap off) or **turbo** 
 | Odd characters when typing (Linux) | Linux text is typed with a US keyboard layout; characters without a key are skipped. |
 | Pointer feels jumpy, or the controller lags | Use USB, or 5 GHz Wi-Fi close to the router. |
 | The game doesn't see the controller | Open **Game controller** on the phone before starting the game. In Steam, check **Settings › Controller**. On Windows, check that the driver is installed. |
-| A game kicks you out or ignores the controller | Some anti-cheat systems block virtual controllers. Don't use it in those games. |
+| A game kicks you out or ignores the controller | Its anti-cheat blocks virtual controllers. Stop using it there; see [the list](GAMES.md). If the game doesn't start even without a phone, uninstall **ViGEmBus** in Windows Settings › Apps. |
 | Others can't hear me | In the call app, choose the PhoneInput microphone (see section 3). Check you're not muted. |
 
 To stop a phone from controlling the computer, click **Stop** on its control card in the computer's PhoneInput window.

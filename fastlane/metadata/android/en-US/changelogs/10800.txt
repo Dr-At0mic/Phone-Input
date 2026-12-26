@@ -1,0 +1,3 @@
+• Game controller: no longer experimental, with 9 new layouts: PlayStation style, Switch style, Action, Sports, Arcade fighting, Tilt racing, Flight, Drone and Classic 16-bit.
+• New: a warning about online games. Some ban virtual controllers, so read the list before you play online.
+Update the computer app to 1.8.0 to see the warning there too.

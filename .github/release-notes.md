@@ -1,15 +1,26 @@
-Use your Android phone as a microphone, speaker, mouse and keyboard for your Windows or Linux computer, over Wi-Fi, USB or Bluetooth.
+Use your Android phone as a microphone, speaker, mouse, keyboard and game controller for your Windows or Linux computer, over Wi-Fi, USB or Bluetooth.
 
 ## What's new
 
-**The phone stops trying to reconnect after a while.** If the connection to the computer drops, the phone keeps trying for 5 minutes, then ends the session. Before, it kept trying until you stopped it, so the mic and its notification could stay on for hours. Thanks to [@aruwings](https://github.com/aruwings) for the request ([#5](https://github.com/Dr-At0mic/Phone-Input/issues/5)).
+**The game controller is no longer experimental, and has 9 new layouts.** Your phone is an Xbox 360 controller for the computer, now with 13 layouts to start from:
 
-- Change the time in **Settings › Connection › Stop trying after**: 1, 5, 15, 30 or 60 minutes, or **No limit** for the old behavior.
-- Only the phone app changed; the computer app doesn't need this update.
+| For | Layouts |
+|---|---|
+| Any game | Standard (Xbox), **PlayStation style**, **Switch style** |
+| Shooters, adventure, sports, fighting | Shooter, **Action**, **Sports**, **Arcade fighting** |
+| Driving and flying | Racing, **Tilt racing** (steer by tilting the phone), **Flight**, **Drone** |
+| Emulators and old games | Retro, **Classic 16-bit** |
+
+The new ones (in bold) appear in the controller's menu by themselves. Layouts you made stay as they are.
+
+> [!WARNING]
+> **Some online games treat virtual controllers as cheating** and may not start, kick you out, or ban your account. No game publisher has approved PhoneInput. Don't use it in **Battlefield 6, EA SPORTS FC, F1, EA SPORTS WRC, Call of Duty, Warzone, VALORANT, ARC Raiders** or on **FACEIT**, and keep it offline in any other game with anti-cheat. It's meant for offline games, emulators and playing together on one computer. [Full list and sources](https://github.com/Dr-At0mic/Phone-Input/blob/main/GAMES.md)
+
+- The phone shows this before the controller connects for the first time, and keeps it in the controller's menu. The computer shows it before you install the driver and while a phone is playing.
+- Update both apps: the computer app shows the warning only from this version on.
+- Use USB or Wi-Fi for the controller. It hasn't been tested over Bluetooth.
 
 **Android: "App blocked to protect your device".** On some phones Google Play Protect blocks this APK, because Basic-mode screen control uses Android's Accessibility service. The [README](https://github.com/Dr-At0mic/Phone-Input#app-blocked-to-protect-your-device-on-android) explains why, and how to get PhoneInput from Google Play instead.
-
-The game controller from 1.7.0 is still **experimental**: please [tell us](https://github.com/Dr-At0mic/Phone-Input/issues) which game, computer and phone you used if something goes wrong.
 
 Please [report any problems](https://github.com/Dr-At0mic/Phone-Input/issues). Not included yet: clipboard sync. Screen sharing doesn't work over Bluetooth.
 

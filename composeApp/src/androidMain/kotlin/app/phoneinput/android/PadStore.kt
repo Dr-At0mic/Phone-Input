@@ -13,7 +13,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.jsonArray
 import java.util.UUID
 
-/** The user's controller layouts. Never empty: the four presets are there from the start. */
+/** The user's controller layouts. Never empty: every preset is there from the start. */
 class PadStore private constructor(context: Context) {
     data class State(val profiles: List<PadProfile>, val selectedId: String) {
         val selected: PadProfile get() = profiles.firstOrNull { it.id == selectedId } ?: profiles.first()
@@ -53,9 +53,14 @@ class PadStore private constructor(context: Context) {
 
     private fun write(s: State) {
         _state.value = s
+        store(s)
+    }
+
+    private fun store(s: State) {
         prefs.edit()
             .putString(KEY_PROFILES, JsonArray(s.profiles.map(PadProfileJson::toJson)).toString())
             .putString(KEY_SELECTED, s.selectedId)
+            .putStringSet(KEY_KNOWN, PadPreset.entries.mapTo(HashSet()) { it.code })
             .apply()
     }
 
@@ -63,20 +68,29 @@ class PadStore private constructor(context: Context) {
         val saved = prefs.getString(KEY_PROFILES, null)?.let { raw ->
             runCatching { Json.parseToJsonElement(raw).jsonArray.mapNotNull(PadProfileJson::fromJson) }.getOrNull()
         }.orEmpty().distinctBy { it.id }
-        val profiles = saved.ifEmpty { defaults() }
-        return State(profiles, prefs.getString(KEY_SELECTED, null) ?: profiles.first().id)
+        // Layouts added in an update join the user's own once; ones they delete stay deleted.
+        val known = prefs.getStringSet(KEY_KNOWN, null) ?: if (saved.isEmpty()) emptySet() else V17_PRESETS
+        val added = PadPreset.entries.filter { it != PadPreset.Empty && it.code !in known }.map(::fresh)
+        val profiles = (saved + added).ifEmpty { defaults() }
+        val state = State(profiles, prefs.getString(KEY_SELECTED, null) ?: profiles.first().id)
+        if (added.isNotEmpty()) store(state)
+        return state
     }
 
     private fun defaults() = PadPreset.entries.filter { it != PadPreset.Empty }.map { fresh(it) }
 
-    private fun fresh(preset: PadPreset) = PadProfile(newId(), PRESET_NAME + preset.code, controls = preset.controls(), preset = preset)
+    private fun fresh(preset: PadPreset) = PadProfile(newId(), PRESET_NAME + preset.code, controls = preset.controls(), motion = preset.motion, preset = preset)
 
     private fun newId() = UUID.randomUUID().toString()
 
     companion object {
         private const val KEY_PROFILES = "profiles"
         private const val KEY_SELECTED = "selected"
-        private const val MAX_PROFILES = 40
+        private const val KEY_KNOWN = "knownPresets"
+        private const val MAX_PROFILES = 60
+
+        /** The presets of 1.7, which didn't store [KEY_KNOWN]. */
+        private val V17_PRESETS = setOf("xbox", "racing", "shooter", "retro")
 
         /** Names starting with this are shown as the preset's name in the phone's current language. */
         const val PRESET_NAME = "@"

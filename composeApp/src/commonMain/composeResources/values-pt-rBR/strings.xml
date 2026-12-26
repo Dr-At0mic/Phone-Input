@@ -724,8 +724,6 @@
 
     <!-- Game controller -->
     <string name="pad_title">Controle de jogo</string>
-    <string name="pad_experimental">Experimental</string>
-    <string name="pad_experimental_note">Experimental: é novo e ainda está em testes, então pode falhar em alguns jogos. Conte os problemas no GitHub.</string>
     <string name="pad_hint">Analógicos, botões, inclinação e vibração</string>
     <string name="pad_menu">Menu do controle</string>
     <string name="pad_player">Jogador %1$d</string>
@@ -776,6 +774,30 @@
     <string name="pad_preset_shooter">Tiro</string>
     <string name="pad_preset_retro">Retrô</string>
     <string name="pad_preset_empty">Vazio</string>
+    <string name="pad_safety_title">Antes de jogar online</string>
+    <string name="pad_safety_body">O computador vê um controle virtual, não um real. Alguns jogos online tratam isso como trapaça: podem não abrir, expulsar você ou banir sua conta. Nenhuma editora aprovou o PhoneInput, então usá-lo online é por sua conta e risco.</string>
+    <string name="pad_safety_avoid">Não use nestes</string>
+    <string name="pad_safety_unclear">Sem regra clara: não use online</string>
+    <string name="pad_safety_fine">Para que ele serve</string>
+    <string name="pad_safety_fine_body">Jogos offline ou de um jogador sem anti-cheat, emuladores, partidas no mesmo computador e jogos que você cria.</string>
+    <string name="pad_safety_turbo">Botões turbo e combos podem contar como trapaça online, mesmo com um controle real.</string>
+    <string name="pad_safety_checked">Última verificação: %1$s. As regras mudam: leia antes as do próprio jogo.</string>
+    <string name="pad_safety_accept">Entendi</string>
+    <string name="pad_safety_more">Lista completa e fontes</string>
+    <string name="pad_safety_row">Jogos online e anti-cheat</string>
+    <string name="pad_safety_row_hint">Em quais jogos não usar</string>
+    <string name="pad_safety_short">Alguns jogos online proíbem controles virtuais.</string>
+    <string name="pad_safety_which">Quais jogos?</string>
+    <string name="pad_safety_driver">Um anti-cheat também pode rejeitar o driver sem nenhum celular conectado. Se um jogo parar de abrir, desinstale o ViGEmBus em Configurações do Windows › Aplicativos.</string>
+    <string name="pad_preset_playstation">Estilo PlayStation</string>
+    <string name="pad_preset_switch">Estilo Switch</string>
+    <string name="pad_preset_action">Ação</string>
+    <string name="pad_preset_sports">Esportes</string>
+    <string name="pad_preset_fighting">Luta arcade</string>
+    <string name="pad_preset_tilt">Corrida por inclinação</string>
+    <string name="pad_preset_flight">Voo</string>
+    <string name="pad_preset_drone">Drone</string>
+    <string name="pad_preset_classic">Clássico 16 bits</string>
     <string name="pad_done">Pronto</string>
     <string name="pad_undo">Desfazer</string>
     <string name="pad_add">Adicionar</string>

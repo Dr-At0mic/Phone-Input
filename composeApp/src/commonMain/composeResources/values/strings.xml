@@ -743,8 +743,6 @@
 
     <!-- Game controller -->
     <string name="pad_title">Game controller</string>
-    <string name="pad_experimental">Experimental</string>
-    <string name="pad_experimental_note">Experimental: this is new and still being tested, so some games may not work well. Please tell us about problems on GitHub.</string>
     <string name="pad_hint">Sticks, buttons, tilt and rumble</string>
     <string name="pad_menu">Controller menu</string>
     <string name="pad_player">Player %1$d</string>
@@ -795,6 +793,30 @@
     <string name="pad_preset_shooter">Shooter</string>
     <string name="pad_preset_retro">Retro</string>
     <string name="pad_preset_empty">Empty</string>
+    <string name="pad_safety_title">Before you play online</string>
+    <string name="pad_safety_body">The computer sees a virtual controller, not a real one. Some online games treat that as cheating: they may not start, kick you out, or ban your account. No game publisher has approved PhoneInput, so using it online is at your own risk.</string>
+    <string name="pad_safety_avoid">Don't use it in these</string>
+    <string name="pad_safety_unclear">No clear rule: don't use it online</string>
+    <string name="pad_safety_fine">Where it's meant to be used</string>
+    <string name="pad_safety_fine_body">Offline and single-player games without anti-cheat, emulators, playing together on one computer, and games you make yourself.</string>
+    <string name="pad_safety_turbo">Turbo buttons and combos can count as cheating online, even with a real controller.</string>
+    <string name="pad_safety_checked">Last checked: %1$s. Rules change, so read the game's own rules first.</string>
+    <string name="pad_safety_accept">I understand</string>
+    <string name="pad_safety_more">Full list and sources</string>
+    <string name="pad_safety_row">Online games and anti-cheat</string>
+    <string name="pad_safety_row_hint">Which games not to use this in</string>
+    <string name="pad_safety_short">Some online games ban virtual controllers.</string>
+    <string name="pad_safety_which">Which games?</string>
+    <string name="pad_safety_driver">An anti-cheat may also object to the driver while no phone is connected. If a game stops starting, uninstall ViGEmBus in Windows Settings › Apps.</string>
+    <string name="pad_preset_playstation">PlayStation style</string>
+    <string name="pad_preset_switch">Switch style</string>
+    <string name="pad_preset_action">Action</string>
+    <string name="pad_preset_sports">Sports</string>
+    <string name="pad_preset_fighting">Arcade fighting</string>
+    <string name="pad_preset_tilt">Tilt racing</string>
+    <string name="pad_preset_flight">Flight</string>
+    <string name="pad_preset_drone">Drone</string>
+    <string name="pad_preset_classic">Classic 16-bit</string>
     <string name="pad_done">Done</string>
     <string name="pad_undo">Undo</string>
     <string name="pad_add">Add</string>

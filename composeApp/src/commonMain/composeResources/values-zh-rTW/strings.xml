@@ -724,8 +724,6 @@
 
     <!-- Game controller -->
     <string name="pad_title">遊戲手把</string>
-    <string name="pad_experimental">實驗性</string>
-    <string name="pad_experimental_note">實驗性功能：剛推出，仍在測試中，部分遊戲可能無法正常使用。遇到問題請在 GitHub 上告訴我們。</string>
     <string name="pad_hint">搖桿、按鍵、體感與震動</string>
     <string name="pad_menu">手把選單</string>
     <string name="pad_player">玩家 %1$d</string>
@@ -776,6 +774,30 @@
     <string name="pad_preset_shooter">射擊</string>
     <string name="pad_preset_retro">復古</string>
     <string name="pad_preset_empty">空白</string>
+    <string name="pad_safety_title">連線遊戲前請注意</string>
+    <string name="pad_safety_body">電腦看到的是虛擬手把，而不是真實手把。部分連線遊戲會將其視為作弊：可能無法啟動、將你踢出，或封鎖帳號。沒有任何遊戲廠商認可 PhoneInput，連線使用的風險由你自行承擔。</string>
+    <string name="pad_safety_avoid">請勿在這些遊戲中使用</string>
+    <string name="pad_safety_unclear">規則不明確：請勿連線使用</string>
+    <string name="pad_safety_fine">適用情境</string>
+    <string name="pad_safety_fine_body">沒有反作弊的離線與單人遊戲、模擬器、同一台電腦上的多人遊戲，以及你自己製作的遊戲。</string>
+    <string name="pad_safety_turbo">連線時，連發按鍵和連招可能被視為作弊，即使使用真實手把也一樣。</string>
+    <string name="pad_safety_checked">最後查核：%1$s。規則會變動，請先閱讀遊戲本身的規則。</string>
+    <string name="pad_safety_accept">我了解了</string>
+    <string name="pad_safety_more">完整清單與來源</string>
+    <string name="pad_safety_row">連線遊戲與反作弊</string>
+    <string name="pad_safety_row_hint">哪些遊戲中不要使用</string>
+    <string name="pad_safety_short">部分連線遊戲禁止虛擬手把。</string>
+    <string name="pad_safety_which">哪些遊戲？</string>
+    <string name="pad_safety_driver">即使沒有連接手機，反作弊也可能拒絕該驅動程式。如果某個遊戲無法啟動，請在 Windows 設定 › 應用程式中解除安裝 ViGEmBus。</string>
+    <string name="pad_preset_playstation">PlayStation 風格</string>
+    <string name="pad_preset_switch">Switch 風格</string>
+    <string name="pad_preset_action">動作</string>
+    <string name="pad_preset_sports">運動</string>
+    <string name="pad_preset_fighting">街機格鬥</string>
+    <string name="pad_preset_tilt">體感賽車</string>
+    <string name="pad_preset_flight">飛行</string>
+    <string name="pad_preset_drone">無人機</string>
+    <string name="pad_preset_classic">經典 16 位元</string>
     <string name="pad_done">完成</string>
     <string name="pad_undo">復原</string>
     <string name="pad_add">新增</string>

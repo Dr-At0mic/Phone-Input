@@ -147,6 +147,8 @@ class AppSettings private constructor(context: Context) {
 
     /** Game controller: keys and mouse in place of a controller; the game's vibration; a tick per button. */
     val padKeyboardMode = BoolPref("padKeyboardMode", false)
+    /** The user has read what virtual controllers mean for online games. */
+    val padSafetyRead = BoolPref("padSafetyRead", false)
     val padRumble = BoolPref("padRumble", true)
     val padButtonFeel = BoolPref("padButtonFeel", true)
 

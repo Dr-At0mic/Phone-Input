@@ -98,7 +98,9 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.graphicsLayer
-import app.phoneinput.ui.components.ExperimentalTag
+import app.phoneinput.ui.components.PadSafetyContent
+import app.phoneinput.gamepad.PadGames
+import androidx.compose.material3.AlertDialog
 import app.phoneinput.ui.components.IconTile
 import app.phoneinput.ui.components.PulseDot
 import app.phoneinput.ui.components.PulseRings
@@ -704,13 +706,11 @@ private fun PadDriverCard(state: DesktopState, controller: DesktopController) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             IconTile(PmIcons.Gamepad, size = 40.dp, tint = PmColors.Iris, background = PmColors.Bg.copy(alpha = 0.5f))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(Res.string.pad_desktop_wanted), color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f, fill = false))
-                    ExperimentalTag(stringResource(Res.string.pad_experimental))
-                }
+                Text(stringResource(Res.string.pad_desktop_wanted), color = PmColors.Text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Text(stringResource(Res.string.pad_desktop_driver_hint), color = PmColors.IrisSoft.copy(alpha = 0.8f), fontSize = 12.sp, lineHeight = 18.sp)
             }
         }
+        PadSafetyNote(onOpenPage = controller::openUrl)
         when (val install = state.padDriverInstall) {
             is InstallState.Downloading, InstallState.WaitingForSetup -> {
                 val progress = (install as? InstallState.Downloading)?.progress
@@ -740,6 +740,34 @@ private fun PadDriverCard(state: DesktopState, controller: DesktopController) {
     }
 }
 
+private val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows")
+
+/** The anti-cheat warning in one line, with the games behind a link. */
+@Composable
+private fun PadSafetyNote(onOpenPage: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(PmIcons.Alert, contentDescription = null, tint = PmColors.Warn, modifier = Modifier.size(14.dp))
+        Text(stringResource(Res.string.pad_safety_short), color = PmColors.Warn, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.weight(1f, fill = false))
+        TextLink(stringResource(Res.string.pad_safety_which), onClick = { open = true })
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            containerColor = PmColors.Surface,
+            title = { Text(stringResource(Res.string.pad_safety_title), color = PmColors.Text, fontSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = PmDisplay) },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PadSafetyContent()
+                    if (isWindows) Text(stringResource(Res.string.pad_safety_driver), color = PmColors.TextMuted, fontSize = 13.sp, lineHeight = 19.sp)
+                    TextLink(stringResource(Res.string.pad_safety_more), onClick = { onOpenPage(PadGames.INFO_URL) })
+                }
+            },
+            confirmButton = { AccentButton(stringResource(Res.string.pad_safety_accept), onClick = { open = false }, height = 40.dp, container = PmColors.Iris, content = PmColors.OnIris) },
+        )
+    }
+}
+
 /** Phones currently allowed to control the mouse and keyboard, each with a way to stop it. */
 @Composable
 private fun ControlCard(state: DesktopState, controller: DesktopController) {
@@ -764,10 +792,8 @@ private fun ControlCard(state: DesktopState, controller: DesktopController) {
                 overflow = TextOverflow.Ellipsis,
             )
             if (players.isNotEmpty()) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(Res.string.pad_desktop_playing, players.joinToString()), color = PmColors.IrisSoft, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    ExperimentalTag(stringResource(Res.string.pad_experimental))
-                }
+                Text(stringResource(Res.string.pad_desktop_playing, players.joinToString()), color = PmColors.IrisSoft, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                PadSafetyNote(onOpenPage = controller::openUrl)
             }
         }
         controlling.forEach { d ->

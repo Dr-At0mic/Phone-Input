@@ -200,9 +200,17 @@ data class PadProfile(
     fun mirrored(): PadProfile = copy(controls = controls.map { it.copy(x = 1f - it.x) })
 }
 
-/** The layouts PhoneInput comes with. */
+/** The layouts PhoneInput comes with. Codes are stored on phones and in shared links: never change one. */
 enum class PadPreset(val code: String) {
-    Xbox("xbox"), Racing("racing"), Shooter("shooter"), Retro("retro"), Empty("empty");
+    Xbox("xbox"), PlayStation("playstation"), Switch("switch"),
+    Shooter("shooter"), Action("action"), Sports("sports"), Fighting("fighting"),
+    Racing("racing"), TiltRacing("tilt"), Flight("flight"), Drone("drone"),
+    Retro("retro"), Classic("classic"), Empty("empty");
+
+    // No layout has the Guide button: Windows opens Game Bar on it, which then takes the next presses.
+
+    /** What moving the phone does in a new layout of this kind. */
+    val motion: PadMotion get() = if (this == TiltRacing) PadMotion.Steer else PadMotion.Off
 
     fun controls(): List<PadControl> {
         var id = 0
@@ -244,6 +252,85 @@ enum class PadPreset(val code: String) {
                 btn("B", 74f, 31f, 13f), btn("A", 89f, 24f, 13f),
                 pill("Select", 43f, 37f, "View", 11f, 6f), pill("Start", 57f, 37f, "Menu", 11f, 6f),
                 pill("L", 12f, 6f, "LB", 18f, 7f), pill("R", 88f, 6f, "RB", 18f, 7f),
+            )
+            // Sticks side by side. The shapes send the Xbox button in the same place, which is what games expect.
+            PlayStation -> listOf(
+                trig("L2", 9f, 5.5f, 13f, 7f, "LT"), pill("L1", 23f, 5.5f, "LB", 11f, 6f),
+                pill("R1", 77f, 5.5f, "RB", 11f, 6f), trig("R2", 91f, 5.5f, 13f, 7f, "RT"),
+                at(PadKind.Dpad, "D-pad", 14f, 21f, 17f, 17f, PadTarget.Dpad),
+                at(PadKind.Stick, "L", 33f, 34f, 17f, 17f, PadTarget.LeftStick),
+                at(PadKind.Stick, "R", 67f, 34f, 17f, 17f, PadTarget.RightStick),
+                pill("Share", 42f, 17f, "View", 11f, 5.5f), pill("Options", 58f, 17f, "Menu", 11f, 5.5f),
+                btn("✕", 86f, 31f, to = "A"), btn("○", 93.5f, 23.5f, to = "B"), btn("□", 78.5f, 23.5f, to = "X"), btn("△", 86f, 16f, to = "Y"),
+                pill("L3", 6f, 40f, "LS", 8f, 5.5f), pill("R3", 94f, 40f, "RS", 8f, 5.5f),
+            )
+            // A and B, X and Y trade places. Each sends the button of the same name, so on-screen prompts match.
+            Switch -> listOf(
+                trig("ZL", 9f, 5.5f, 13f, 7f, "LT"), pill("L", 23f, 5.5f, "LB", 11f, 6f),
+                pill("R", 77f, 5.5f, "RB", 11f, 6f), trig("ZR", 91f, 5.5f, 13f, 7f, "RT"),
+                at(PadKind.Stick, "L", 14f, 23f, 18f, 18f, PadTarget.LeftStick),
+                at(PadKind.Dpad, "D-pad", 33f, 34f, 16f, 16f, PadTarget.Dpad),
+                pill("−", 43f, 18f, "View", 9f, 5.5f), pill("+", 57f, 18f, "Menu", 9f, 5.5f),
+                at(PadKind.Stick, "R", 66f, 34f, 16f, 16f, PadTarget.RightStick),
+                btn("B", 86f, 31f), btn("A", 93.5f, 23.5f), btn("Y", 78.5f, 23.5f), btn("X", 86f, 16f),
+                pill("LS", 6f, 40f, w = 8f, h = 5.5f), pill("RS", 94f, 40f, w = 8f, h = 5.5f),
+            )
+            Action -> listOf(
+                trig("LT", 9f, 6f, 14f, 8f), pill("LB", 24f, 6f, w = 11f, h = 6f),
+                pill("Map", 43f, 14f, "View", 10f, 6f), pill("Menu", 57f, 14f, w = 10f, h = 6f), pill("RB", 76f, 6f, w = 11f, h = 6f),
+                at(PadKind.Stick, "L", 18f, 28f, 22f, 22f, PadTarget.LeftStick).copy(floating = true),
+                at(PadKind.Dpad, "D-pad", 40f, 35f, 14f, 14f, PadTarget.Dpad),
+                btn("Jump", 82f, 35f, 13f, "A"), btn("Attack", 67f, 31f, 12f, "X"),
+                btn("Special", 78f, 19f, 11f, "Y"), btn("Dodge", 93f, 22f, 11f, "B"), trig("RT", 91f, 6f, 14f, 8f),
+            )
+            Sports -> listOf(
+                trig("LT", 9f, 5.5f, 14f, 8f), pill("LB", 24f, 5.5f, w = 11f, h = 6f),
+                pill("RB", 76f, 5.5f, w = 11f, h = 6f), trig("Sprint", 91f, 5.5f, 14f, 8f, "RT"),
+                at(PadKind.Stick, "L", 16f, 29f, 22f, 22f, PadTarget.LeftStick).copy(floating = true),
+                at(PadKind.Dpad, "D-pad", 38f, 35f, 14f, 14f, PadTarget.Dpad),
+                pill("View", 43f, 17f, w = 10f, h = 5.5f), pill("Menu", 57f, 17f, w = 10f, h = 5.5f),
+                at(PadKind.Stick, "R", 60f, 35f, 15f, 15f, PadTarget.RightStick),
+                btn("Pass", 84f, 35f, 11f, "A"), btn("Shoot", 93.5f, 25f, 11f, "B"),
+                btn("X", 74.5f, 25f, 11f), btn("Y", 84f, 15.5f, 11f),
+            )
+            // An arcade stick: the lever moves like a D-pad, the buttons are the usual two rows of four.
+            Fighting -> listOf(
+                pill("Select", 11f, 6f, "View", 12f, 6f), pill("Start", 25f, 6f, "Menu", 12f, 6f),
+                at(PadKind.Stick, "Lever", 20f, 27f, 26f, 26f, PadTarget.Dpad).copy(deadZone = 0.2f),
+                btn("X", 53f, 20f, 11f), btn("Y", 65.5f, 15f, 11f), btn("RB", 78f, 14f, 11f), btn("LB", 90.5f, 15f, 11f),
+                btn("A", 51f, 34f, 11f), btn("B", 63.5f, 29f, 11f), btn("RT", 76f, 28f, 11f), btn("LT", 88.5f, 29f, 11f),
+            )
+            // Tilting the phone is the left stick (see motion); the D-pad is for the game's menus.
+            TiltRacing -> listOf(
+                trig("Brake", 12f, 26f, 18f, 32f, "LT").copy(analog = true),
+                trig("Gas", 88f, 26f, 18f, 32f, "RT").copy(analog = true),
+                pill("Gear −", 30f, 36f, "X", 12f, 8f), pill("Gear +", 70f, 36f, "B", 12f, 8f),
+                pill("Camera", 32f, 15f, "Y", 12f, 6f), pill("Menu", 68f, 15f, w = 12f, h = 6f),
+                at(PadKind.Dpad, "D-pad", 50f, 21f, 14f, 14f, PadTarget.Dpad),
+                pill("Handbrake", 50f, 38f, "A", 17f, 8f),
+            )
+            Flight -> listOf(
+                pill("Yaw −", 9f, 6f, "LB", 12f, 7f), pill("Yaw +", 24f, 6f, "RB", 12f, 7f),
+                pill("Map", 78f, 6f, "View", 11f, 6f), pill("Menu", 92f, 6f, w = 11f, h = 6f),
+                trig("Throttle", 10f, 27f, 14f, 30f, "RT").copy(analog = true), trig("Brake", 25f, 30f, 11f, 24f, "LT").copy(analog = true),
+                at(PadKind.Stick, "Look", 41f, 34f, 14f, 14f, PadTarget.RightStick),
+                btn("Fire", 61f, 34f, 11f, "A"), btn("B", 61f, 20f, 10f), btn("X", 49f, 20f, 10f), btn("Y", 37f, 20f, 10f),
+                at(PadKind.Stick, "Fly", 83f, 28f, 26f, 26f, PadTarget.LeftStick),
+            )
+            // Like a drone transmitter: throttle and turning on the left, tilting on the right.
+            Drone -> listOf(
+                pill("LB", 8f, 5f, w = 12f, h = 7f), pill("LT", 22f, 5f, w = 12f, h = 7f),
+                pill("RT", 78f, 5f, w = 12f, h = 7f), pill("RB", 92f, 5f, w = 12f, h = 7f),
+                at(PadKind.Stick, "L", 20f, 27f, 32f, 32f, PadTarget.LeftStick).copy(deadZone = 0.04f),
+                at(PadKind.Stick, "R", 80f, 27f, 32f, 32f, PadTarget.RightStick).copy(deadZone = 0.04f),
+                pill("A", 44f, 16f, w = 10f, h = 7f), pill("B", 56f, 16f, w = 10f, h = 7f),
+                pill("X", 44f, 26f, w = 10f, h = 7f), pill("Y", 56f, 26f, w = 10f, h = 7f), pill("Menu", 50f, 36f, w = 14f, h = 7f),
+            )
+            Classic -> listOf(
+                pill("L", 12f, 6f, "LB", 18f, 7f), pill("R", 88f, 6f, "RB", 18f, 7f),
+                at(PadKind.Dpad, "D-pad", 19f, 27f, 25f, 25f, PadTarget.Dpad),
+                pill("Select", 43f, 37f, "View", 11f, 6f), pill("Start", 57f, 37f, "Menu", 11f, 6f),
+                btn("B", 81f, 36f, 11.5f, "A"), btn("A", 92f, 26f, 11.5f, "B"), btn("Y", 70f, 26f, 11.5f, "X"), btn("X", 81f, 16f, 11.5f, "Y"),
             )
             Empty -> emptyList()
         }

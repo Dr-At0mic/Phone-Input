@@ -213,12 +213,12 @@ private fun guideSections(downloadShort: String) = listOf(
     GuideSection(
         PmIcons.Gamepad, stringResource(Res.string.settings_guide_pad),
         listOf(
-            stringResource(Res.string.pad_experimental_note),
             stringResource(Res.string.settings_guide_pad_1),
             stringResource(Res.string.settings_guide_pad_2),
             stringResource(Res.string.settings_guide_pad_3),
             stringResource(Res.string.settings_guide_pad_4),
             stringResource(Res.string.settings_guide_pad_5),
+            stringResource(Res.string.pad_safety_body),
         ),
     ),
     GuideSection(

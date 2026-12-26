@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -223,7 +224,15 @@ private val FaceTop = Color(0xFF1B222B)
 private val FaceBottom = Color(0xFF10151B)
 
 /** A / B / X / Y keep their familiar colors, softened to the app's palette. Renamed ones ("Gear +") stay neutral. */
-private fun labelColor(c: PadControl): Color = when ((c.target as? PadTarget.Button)?.bit.takeIf { c.label.length == 1 }) {
+private fun labelColor(c: PadControl): Color = when (c.label) {
+    "△" -> PmColors.Accent
+    "○" -> PmColors.Danger
+    "✕" -> PmColors.Iris
+    "□" -> Color(0xFFE6A3D0)
+    else -> letterColor(c)
+}
+
+private fun letterColor(c: PadControl): Color = when ((c.target as? PadTarget.Button)?.bit.takeIf { c.label.length == 1 }) {
     PadButton.A -> PmColors.Accent
     PadButton.B -> PmColors.Danger
     PadButton.X -> PmColors.Iris
@@ -261,7 +270,8 @@ private fun DrawScope.drawControl(c: PadControl, stage: PadStage, p: PadPalette,
             if (on) drawCircle(p.main.copy(alpha = 0.22f), r * 1.18f, o, a)
             if (on) drawCircle(p.main, r, o, a) else drawCircle(face, r, o, a)
             drawCircle(if (on) p.main else LineDim, r - line.width / 2, o, a, line)
-            label(if (on) p.on else labelColor(c), w * 0.42f)
+            val ink = if (on) p.on else labelColor(c)
+            if (c.label in SHAPES) drawShape(c.label, o, w * 0.19f, ink, a, maxOf(1f, w * 0.035f)) else label(ink, w * 0.42f)
         }
         PadKind.Pill, PadKind.Trigger -> {
             val radius = CornerRadius(min(w, h) * if (c.kind == PadKind.Pill) 0.5f else 0.32f)
@@ -342,6 +352,27 @@ private fun DrawScope.drawControl(c: PadControl, stage: PadStage, p: PadPalette,
                 drawLine(p.main, Offset(o.x, o.y - r + rim * 0.15f), Offset(o.x, o.y - r + rim * 0.85f), rim * 0.35f, StrokeCap.Round, alpha = a)
             }
         }
+    }
+}
+
+private val SHAPES = setOf("△", "○", "✕", "□")
+
+/** The PlayStation-style shapes, drawn because fonts give them very different sizes. */
+private fun DrawScope.drawShape(shape: String, o: Offset, r: Float, color: Color, alpha: Float, width: Float) {
+    val stroke = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    when (shape) {
+        "○" -> drawCircle(color, r, o, alpha, stroke)
+        "□" -> drawRect(color, o - Offset(r, r) * 0.9f, Size(r, r) * 1.8f, alpha, stroke)
+        "✕" -> for (s in listOf(-1f, 1f)) drawLine(color, o - Offset(r, r * s) * 0.88f, o + Offset(r, r * s) * 0.88f, width, StrokeCap.Round, alpha = alpha)
+        "△" -> drawPath(
+            Path().apply {
+                moveTo(o.x, o.y - r * 1.1f)
+                lineTo(o.x + r * 1.08f, o.y + r * 0.78f)
+                lineTo(o.x - r * 1.08f, o.y + r * 0.78f)
+                close()
+            },
+            color, alpha, stroke,
+        )
     }
 }
 
