@@ -15,7 +15,11 @@ You need both. Get the latest version of each from [Releases](https://github.com
 1. **Install the computer app.**
    - **Windows:** run `PhoneInput-<version>.exe` (or the `.msi`). If Windows says *"Windows protected your PC"*, click **More info → Run anyway** (the installer isn't signed yet). When PhoneInput offers to install the free **VB-CABLE** driver, say yes; it's needed for the microphone.
    - **Linux:** install `phoneinput_<version>_amd64.deb` (Debian/Ubuntu) or `phoneinput-<version>.x86_64.rpm` (Fedora/openSUSE).
-2. **Install the phone app**: `PhoneInput-<version>.apk` (Android 8.0 or newer). When the app opens for the first time it shows you the download link for the computer app. Tap **Send link** to send it to your computer.
+2. **Install the phone app** (Android 8.0 or newer), in one of two ways:
+   - **From Google Play (early access):** join the [Phone Input Beta group](https://groups.google.com/g/phone-input-beta), tap **Become a tester** on the [testing page](https://play.google.com/apps/testing/app.phoneinput), then install it from the link on that page. Use the same Google account for all three. [Steps and help](README.md#get-it-from-google-play-early-access).
+   - **From GitHub:** download and open `PhoneInput-<version>.apk` from [Releases](https://github.com/Dr-At0mic/Phone-Input/releases/latest).
+
+   When the app opens for the first time it shows you the download link for the computer app. Tap **Send link** to send it to your computer.
 3. **Open PhoneInput on both.**
 
 ## 2. Connect

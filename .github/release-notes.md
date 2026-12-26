@@ -22,7 +22,9 @@ The new ones (in bold) appear in the controller's menu by themselves. Layouts yo
 - Update both apps: the computer app shows the warning only from this version on.
 - Use USB or Wi-Fi for the controller. It hasn't been tested over Bluetooth.
 
-**Android: "App blocked to protect your device".** On some phones Google Play Protect blocks this APK, because Basic-mode screen control uses Android's Accessibility service. The [README](https://github.com/Dr-At0mic/Phone-Input#app-blocked-to-protect-your-device-on-android) explains why, and how to get PhoneInput from Google Play instead.
+**Prefer Google Play?** The Android app is in early access there. With one Google account: join the [Phone Input Beta group](https://groups.google.com/g/phone-input-beta), tap **Become a tester** on the [testing page](https://play.google.com/apps/testing/app.phoneinput), then install it from the link on that page. A new version can take a few days to arrive there. [Steps and help](https://github.com/Dr-At0mic/Phone-Input#get-it-from-google-play-early-access)
+
+**Android says "App blocked to protect your device"?** On some phones Google Play Protect blocks this APK, because Basic-mode screen control uses Android's Accessibility service. Get the app from Google Play as above; [why this happens](https://github.com/Dr-At0mic/Phone-Input#app-blocked-to-protect-your-device-on-android).
 
 Please [report any problems](https://github.com/Dr-At0mic/Phone-Input/issues). Not included yet: clipboard sync. Screen sharing doesn't work over Bluetooth.
 

@@ -4,9 +4,9 @@
 
 A free, open-source alternative to WO Mic, AudioRelay and DroidCam's audio: no ads, no account, no time limits.
 
-[**Download the latest release**](https://github.com/Dr-At0mic/Phone-Input/releases/latest) (Android APK, Windows EXE/MSI, Linux DEB/RPM) · Android on [Google Play early access](https://play.google.com/apps/test/app.phoneinput/10700) · **New here? Read the [user guide](USER_GUIDE.md).** You need the app on both the phone and the computer (or just the computer: any phone's browser can be the mic).
+[**Download the latest release**](https://github.com/Dr-At0mic/Phone-Input/releases/latest) (Android APK, Windows EXE/MSI, Linux DEB/RPM) · [**Get the Android app from Google Play (early access)**](#get-it-from-google-play-early-access) · **New here? Read the [user guide](USER_GUIDE.md).** You need the app on both the phone and the computer (or just the computer: any phone's browser can be the mic).
 
-> **Android says "App blocked to protect your device" when you install the APK?** Google Play Protect blocks the GitHub APK on some phones, because one optional feature uses Android's Accessibility service. **Fix:** join the [Phone Input Beta group](https://groups.google.com/g/phone-input-beta), tap **Become a tester** on the [testing page](https://play.google.com/apps/testing/app.phoneinput), then install PhoneInput from the [Google Play early access download](https://play.google.com/apps/test/app.phoneinput/10700). [More details](#app-blocked-to-protect-your-device-on-android).
+> **Android says "App blocked to protect your device" when you install the APK?** Google Play Protect blocks the GitHub APK on some phones, because one optional feature uses Android's Accessibility service. **Fix:** [get it from Google Play early access](#get-it-from-google-play-early-access) instead. [More details](#app-blocked-to-protect-your-device-on-android).
 
 **Why PhoneInput**
 
@@ -76,19 +76,30 @@ Get the latest build from [Releases](https://github.com/Dr-At0mic/Phone-Input/re
 | Linux (Debian / Ubuntu) — beta | `phoneinput_<version>_amd64.deb` |
 | Linux (Fedora / openSUSE) — beta | `phoneinput-<version>.x86_64.rpm` |
 
+### Get it from Google Play (early access)
+
+PhoneInput is in early access on Google Play, so you can't find it by searching there yet. Join once and it installs and updates like any other app. It's free.
+
+1. **Join the group.** Open the [Phone Input Beta group](https://groups.google.com/g/phone-input-beta), sign in and tap **Join group**. Anyone can join.
+2. **Become a tester.** Open the [testing page](https://play.google.com/apps/testing/app.phoneinput) and tap **Become a tester**.
+3. **Install it.** On the same page, tap the link to download it on Google Play, or open [PhoneInput on Google Play](https://play.google.com/store/apps/details?id=app.phoneinput) on your phone. Tap **Install**.
+4. **Get the computer app** for Windows or Linux from [Releases](https://github.com/Dr-At0mic/Phone-Input/releases/latest). You need both.
+
+| If you see | Do this |
+|---|---|
+| "App not available" or "Item not found" | Use the **same Google account** for the group, the testing page and the Play Store on your phone. Then wait a few minutes and try again. |
+| The testing page has no **Become a tester** button | Join the group first (step 1), then reload the page. |
+| The app won't install over the one from GitHub | Uninstall that one first. The two are signed differently. This also removes your settings and controller layouts, so share the layouts you want to keep first. |
+
+New versions reach Google Play after Google's review, so it can be a little behind GitHub. The Play version leaves out **Basic mode** of screen control; everything else is the same.
+
 ### "App blocked to protect your device" on Android
 
 On some phones, Google Play Protect blocks the APK from this page: *"This app can request access to sensitive data"*. This happens most often in countries where Google's fraud protection is turned on for apps installed from a browser, chat app or file manager. It isn't a virus warning about PhoneInput. Play Protect blocks any app installed this way that can use Android's **Accessibility** service.
 
 PhoneInput uses Accessibility for one feature only: **Basic mode** of screen control, which lets the computer tap and type on your phone without USB or Wireless debugging. It stays off until you turn it on yourself in Settings › Accessibility. The Google Play version leaves this feature out, so Play Protect doesn't block it (full phone control over USB or Wireless debugging still works).
 
-If the APK won't install, get PhoneInput from Google Play instead. It's in testing there, so join the testers first:
-
-1. Join the **[Phone Input Beta group](https://groups.google.com/g/phone-input-beta)** (anyone can join) with your Google account.
-2. Open the **[testing page](https://play.google.com/apps/testing/app.phoneinput)** with the same account and tap **Become a tester**.
-3. Install PhoneInput from the **[Google Play early access download](https://play.google.com/apps/test/app.phoneinput/10700)**. The install button can take a few minutes to appear after you opt in.
-
-The Play version and the GitHub APK are signed differently, so uninstall one before installing the other.
+If the APK won't install, [get PhoneInput from Google Play](#get-it-from-google-play-early-access) instead.
 
 Windows: the installer adds PhoneInput to the Start Menu and the desktop. To start it automatically when you sign in, tick **Start with Windows** in its tray menu.
 
