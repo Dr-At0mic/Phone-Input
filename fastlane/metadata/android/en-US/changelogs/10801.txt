@@ -1,0 +1,2 @@
+• Several phones as controllers: the computer app now shows every phone with its player number and its own Stop button.
+• Game controller: no longer experimental since 1.8.0, with 13 layouts and a warning about online games.

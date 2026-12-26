@@ -2,6 +2,8 @@ Use your Android phone as a microphone, speaker, mouse, keyboard and game contro
 
 ## What's new
 
+**1.8.1: several phones as controllers.** When two or more phones were playing, the computer app's main screen was squeezed and hard to use. It now lists every phone with its player number and its own Stop button. The [guide](https://github.com/Dr-At0mic/Phone-Input/blob/main/USER_GUIDE.md#7-game-controller) explains step by step how to connect up to four phones. Only the computer app needs this update if your phone already has 1.8.0.
+
 **The game controller is no longer experimental, and has 9 new layouts.** Your phone is an Xbox 360 controller for the computer, now with 13 layouts to start from:
 
 | For | Layouts |

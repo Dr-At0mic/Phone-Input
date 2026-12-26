@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -769,38 +771,56 @@ private fun PadSafetyNote(onOpenPage: (String) -> Unit) {
 }
 
 /** Phones currently allowed to control the mouse and keyboard, each with a way to stop it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ControlCard(state: DesktopState, controller: DesktopController) {
-    val controlling = state.connected.filter { it.control == InputAccess.Allowed }
+    val controlling = state.connected.filter { it.control == InputAccess.Allowed }.sortedBy { state.pads[it.sessionId] ?: Int.MAX_VALUE }
     if (controlling.isEmpty()) return
-    Row(
+    // "Pixel 8 (player 1)": the number also tells phones of the same model apart.
+    val named = controlling.map { d -> state.pads[d.sessionId]?.let { stringResource(Res.string.pad_desktop_named, d.name, it) } ?: d.name }
+    val several = controlling.size > 1
+    Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(PmRadius.Tile)).background(PmColors.IrisBg).border(1.dp, PmColors.IrisLine, RoundedCornerShape(PmRadius.Tile))
             .padding(horizontal = 18.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        PulseDot(PmColors.Iris, pulsing = true, size = 8.dp)
-        Icon(if (state.pads.isEmpty()) PmIcons.Mouse else PmIcons.Gamepad, contentDescription = null, tint = PmColors.Iris, modifier = Modifier.size(20.dp))
-        val players = controlling.filter { it.sessionId in state.pads }.sortedBy { state.pads[it.sessionId] }
-            .map { stringResource(Res.string.pad_desktop_named, it.name, state.pads.getValue(it.sessionId)) }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                stringResource(Res.string.desktop_controlling, controlling.joinToString { it.name }),
-                color = PmColors.Text,
-                fontSize = 14.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (players.isNotEmpty()) {
-                Text(stringResource(Res.string.pad_desktop_playing, players.joinToString()), color = PmColors.IrisSoft, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                PadSafetyNote(onOpenPage = controller::openUrl)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PulseDot(PmColors.Iris, pulsing = true, size = 8.dp)
+            Icon(if (state.pads.isEmpty()) PmIcons.Mouse else PmIcons.Gamepad, contentDescription = null, tint = PmColors.Iris, modifier = Modifier.size(20.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(Res.string.desktop_controlling, controlling.joinToString { it.name }),
+                    color = PmColors.Text,
+                    fontSize = 14.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (controlling.any { it.sessionId in state.pads }) {
+                    Text(
+                        stringResource(Res.string.pad_desktop_playing, named.filterIndexed { i, _ -> controlling[i].sessionId in state.pads }.joinToString()),
+                        color = PmColors.IrisSoft,
+                        fontSize = 12.sp,
+                        lineHeight = 17.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    PadSafetyNote(onOpenPage = controller::openUrl)
+                }
             }
+            if (!several) StopControl(stringResource(Res.string.phone_stop)) { controller.setControl(controlling[0].sessionId, false) }
         }
-        controlling.forEach { d ->
-            OutlineButton(if (controlling.size > 1) stringResource(Res.string.desktop_stop_device, d.name) else stringResource(Res.string.phone_stop), onClick = { controller.setControl(d.sessionId, false) }, height = 36.dp, contentColor = PmColors.IrisSoft, borderColor = PmColors.IrisLine)
+        // Beside the text, a few phones' buttons would leave it no room.
+        if (several) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                controlling.forEachIndexed { i, d -> StopControl(stringResource(Res.string.desktop_stop_device, named[i])) { controller.setControl(d.sessionId, false) } }
+            }
         }
     }
 }
+
+@Composable
+private fun StopControl(label: String, onClick: () -> Unit) =
+    OutlineButton(label, onClick = onClick, height = 36.dp, contentColor = PmColors.IrisSoft, borderColor = PmColors.IrisLine)
 
 @Composable
 private fun SwitchChip(name: String, onClick: () -> Unit) {

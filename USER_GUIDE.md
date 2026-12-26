@@ -131,7 +131,15 @@ For the shortest delay use a **USB cable**. The small bar on top shows your play
 
 In the editor, a button can **hold**, **toggle** (tap on, tap off) or **turbo** (press repeatedly), or run a **combo** of up to 8 buttons in order. Sticks have a dead zone, a response curve and **Center where I touch**, which puts the stick where your thumb lands. **Undo** takes back each step; nothing is saved until **Done**.
 
-**More players:** connect up to four phones; each one gets its own player number.
+**More players:** up to four phones can play on one computer at the same time.
+
+1. Install PhoneInput on every phone and open it on the computer. The Windows driver is needed only once.
+2. Connect the first phone, for example with the QR code or over USB. Leave it connected.
+3. Connect the next phone the same way. All phones show up under **Phones** on the computer. Wi-Fi and USB can be mixed.
+4. On each phone open **Game controller**. The first time, click **Allow** on the computer for each one.
+5. The bar on top of each phone shows its player number. Then choose local or split-screen play in the game.
+
+Numbers are given in the order the phones open **Game controller**. The game must support several controllers on one computer. **Active mic** and **Standby** only concern the microphone: every phone plays, whatever it says there.
 
 ## 8. Troubleshooting
 
